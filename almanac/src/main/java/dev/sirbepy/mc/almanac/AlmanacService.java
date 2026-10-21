@@ -7,11 +7,14 @@ import dev.sirbepy.mc.almanac.model.Catalog;
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.model.PieceSet;
 import dev.sirbepy.mc.almanac.model.SetIds;
+import dev.sirbepy.mc.almanac.model.Category;
+import dev.sirbepy.mc.almanac.reward.Blessing;
 import dev.sirbepy.mc.almanac.reward.Reward;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -31,6 +34,7 @@ public final class AlmanacService {
     private AlmanacConfig config;
     private final AlmanacStore store;
     private Consumer<UUID> onChange = id -> { };
+    private BiConsumer<UUID, Blessing> onBlessing = (id, blessing) -> { };
 
     public AlmanacService(Catalog catalog, AlmanacConfig config, AlmanacStore store) {
         this.catalog = catalog;
@@ -84,16 +88,56 @@ public final class AlmanacService {
         this.onChange = listener;
     }
 
+    /** Called once per newly granted Archivist's Blessing, after its title and aura are equipped. */
+    public void onBlessing(BiConsumer<UUID, Blessing> listener) {
+        this.onBlessing = listener;
+    }
+
+    /** True when the activity has sets and the player owns every piece of every one of them. */
+    public boolean hasAllSets(UUID player, Category category) {
+        var sets = catalog.setsOf(category);
+        PlayerCollection collection = store.get(player);
+        return !sets.isEmpty() && sets.stream().allMatch(set -> isComplete(collection, set));
+    }
+
+    /** Whether the player's collection currently earns {@code reward}. */
+    public boolean earned(UUID player, Reward reward) {
+        return reward.isCosmetic() ? hasAllSets(player, reward.completion()) : hasSet(player, reward.setId());
+    }
+
+    /**
+     * Grants the Archivist's Blessing of every activity the player has finished and not been blessed for.
+     * The flag is stored, so a later reset or a changed catalog never takes a title back or grants it twice.
+     * A first title or aura equips itself, so the new look shows without a trip to the menu.
+     */
+    private void syncBlessings(UUID player) {
+        var state = store.get(player).rewards();
+        for (Blessing blessing : Blessing.values()) {
+            if (!hasAllSets(player, blessing.category()) || !state.grantBlessing(blessing.id())) {
+                continue;
+            }
+            if (state.equippedTitle() == null) {
+                state.setEquippedTitle(blessing.titleId());
+            }
+            if (state.equippedAura() == null) {
+                state.setEquippedAura(blessing.aura().id());
+            }
+            store.save(player);
+            onBlessing.accept(player, blessing);
+        }
+    }
+
     /**
      * Queues every unique reward whose set the player has completed and never been handed, returning the
      * ones newly queued. Safe to repeat: a delivered or already waiting reward is skipped, which is also
      * what picks up sets finished before the reward existed.
      */
     public List<Reward> syncRewards(UUID player) {
+        syncBlessings(player);
         var state = store.get(player).rewards();
         List<Reward> queued = new java.util.ArrayList<>();
         for (Reward reward : Reward.values()) {
-            if (hasSet(player, reward.setId()) && state.queue(reward.id())) {
+            if (earned(player, reward) && state.queue(reward.id())) {
                 queued.add(reward);
             }
         }

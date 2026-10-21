@@ -2,6 +2,7 @@ package dev.sirbepy.mc.almanac;
 
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.model.PieceSet;
+import dev.sirbepy.mc.almanac.reward.Blessing;
 import dev.sirbepy.mc.almanac.reward.Reward;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -44,6 +45,14 @@ public final class Announcer {
 
     public void rewardReady(Player player, Reward reward) {
         send(player, "reward-ready", Placeholder.unparsed("reward", reward.label()));
+    }
+
+    public void blessing(Player player, Blessing blessing) {
+        send(player, "blessing-earned", Placeholder.unparsed("title", blessing.title()));
+        if (blessing == Blessing.BREEDING) {
+            send(player, "pet-skin-ready");
+        }
+        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 0.8f);
     }
 
     public void send(Audience audience, String key, TagResolver... extra) {

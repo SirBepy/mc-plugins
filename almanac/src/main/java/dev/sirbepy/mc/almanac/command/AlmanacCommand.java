@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.sirbepy.mc.almanac.AlmanacService;
 import dev.sirbepy.mc.almanac.Announcer;
 import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
+import dev.sirbepy.mc.almanac.gui.PrestigeMenus;
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.reward.EggMarket;
 import dev.sirbepy.mc.almanac.reward.GooseKeeper;
@@ -26,15 +27,17 @@ public final class AlmanacCommand {
 
     private final AlmanacService service;
     private final AlmanacMenus menus;
+    private final PrestigeMenus prestige;
     private final Announcer announcer;
     private final RewardClaims claims;
     private final EggMarket eggs;
     private final Runnable reload;
 
-    public AlmanacCommand(AlmanacService service, AlmanacMenus menus, Announcer announcer, RewardClaims claims,
+    public AlmanacCommand(AlmanacService service, AlmanacMenus menus, PrestigeMenus prestige, Announcer announcer, RewardClaims claims,
                           EggMarket eggs, Runnable reload) {
         this.service = service;
         this.menus = menus;
+        this.prestige = prestige;
         this.announcer = announcer;
         this.claims = claims;
         this.eggs = eggs;
@@ -45,6 +48,7 @@ public final class AlmanacCommand {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("almanac")
                 .executes(this::open)
                 .then(Commands.literal("claim").executes(this::claim))
+                .then(Commands.literal("prestige").executes(this::openPrestige))
                 .then(Commands.literal("sell").then(Commands.literal("eggs").executes(this::sellEggs)))
                 .then(Commands.literal("reload")
                         .requires(AlmanacCommand::isAdmin)
@@ -85,6 +89,15 @@ public final class AlmanacCommand {
     private int open(CommandContext<CommandSourceStack> c) {
         if (c.getSource().getSender() instanceof Player player) {
             menus.open(player);
+        } else {
+            announcer.send(c.getSource().getSender(), "players-only");
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int openPrestige(CommandContext<CommandSourceStack> c) {
+        if (c.getSource().getSender() instanceof Player player) {
+            prestige.open(player);
         } else {
             announcer.send(c.getSource().getSender(), "players-only");
         }

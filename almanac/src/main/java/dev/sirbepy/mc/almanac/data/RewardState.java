@@ -17,6 +17,11 @@ public final class RewardState {
     private long gooseClaimedAt;
     private long eggDay = -1;
     private int eggsSold;
+    private final Set<String> blessings = new LinkedHashSet<>();
+    private String equippedTitle;
+    private String equippedAura;
+    private String petSkin;
+    private UUID petSkinPet;
 
     /** False when the reward is already waiting or was already delivered. */
     public boolean queue(String rewardId) {
@@ -94,4 +99,64 @@ public final class RewardState {
         eggDay = day;
         eggsSold = sold;
     }
+
+    /** False when the activity's blessing was already granted; the flag survives an admin reset like the rewards do. */
+    public boolean grantBlessing(String blessingId) {
+        return blessings.add(blessingId);
+    }
+
+    public boolean hasBlessing(String blessingId) {
+        return blessings.contains(blessingId);
+    }
+
+    public Set<String> blessings() {
+        return Collections.unmodifiableSet(blessings);
+    }
+
+    void restoreBlessings(Set<String> ids) {
+        blessings.addAll(ids);
+    }
+
+    /** The title the player chose ({@link #NONE} for no title), or null when they never chose. */
+    public String equippedTitle() {
+        return equippedTitle;
+    }
+
+    public void setEquippedTitle(String titleId) {
+        equippedTitle = titleId;
+    }
+
+    public String equippedAura() {
+        return equippedAura;
+    }
+
+    public void setEquippedAura(String auraId) {
+        equippedAura = auraId;
+    }
+
+    /** True once the one-time pet-skin pick was used; it is never reset, so no relog or admin reset re-arms it. */
+    public boolean petSkinUsed() {
+        return petSkin != null;
+    }
+
+    public String petSkin() {
+        return petSkin;
+    }
+
+    public UUID petSkinPet() {
+        return petSkinPet;
+    }
+
+    public void usePetSkin(String skin, UUID pet) {
+        petSkin = skin;
+        petSkinPet = pet;
+    }
+
+    void restorePetSkin(String skin, UUID pet) {
+        petSkin = skin;
+        petSkinPet = pet;
+    }
+
+    /** Stored as the chosen title when the player turned their title off, to tell it from "never chose". */
+    public static final String NONE = "none";
 }

@@ -8,9 +8,15 @@ import dev.sirbepy.mc.almanac.model.Category;
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.model.PieceSet;
 import dev.sirbepy.mc.almanac.model.Tier;
+import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
+import dev.sirbepy.mc.almanac.gui.PrestigeMenus;
+import dev.sirbepy.mc.almanac.pet.PetSkins;
+import dev.sirbepy.mc.almanac.reward.Aura;
+import dev.sirbepy.mc.almanac.reward.AuraService;
 import dev.sirbepy.mc.almanac.reward.EggMarket;
 import dev.sirbepy.mc.almanac.reward.GooseKeeper;
 import dev.sirbepy.mc.almanac.reward.RewardClaims;
+import dev.sirbepy.mc.almanac.reward.TitleService;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -27,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.logging.Logger;
@@ -51,6 +58,15 @@ public abstract class AlmanacTestBase {
     protected GooseKeeper geese;
     protected RewardClaims claims;
     protected EggMarket eggs;
+    protected TitleService titles;
+    protected AuraService auras;
+    protected PetSkins pets;
+    protected AlmanacMenus menus;
+    protected PrestigeMenus prestige;
+    /** Every aura puff the tick task asked for, as "player:aura". */
+    protected final List<String> puffs = new ArrayList<>();
+    /** Every title tag shown or hidden through the sink, as "name" or "-". */
+    protected final List<String> shownTitles = new ArrayList<>();
 
     @BeforeEach
     void setUpAlmanac() {
@@ -68,6 +84,27 @@ public abstract class AlmanacTestBase {
         geese = new GooseKeeper(service, () -> now);
         claims = new RewardClaims(service, geese);
         eggs = new EggMarket(service, () -> now);
+        titles = new TitleService(service);
+        titles.attach(new TitleService.Sink() {
+            @Override
+            public void show(java.util.UUID player, net.kyori.adventure.text.Component tag) {
+                shownTitles.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(tag).trim());
+            }
+
+            @Override
+            public void hide(java.util.UUID player) {
+                shownTitles.add("-");
+            }
+        });
+        auras = new AuraService(service, (player, aura) -> puffs.add(player.getName() + ":" + aura.id()));
+        pets = new PetSkins(service);
+        menus = new AlmanacMenus(service);
+        prestige = new PrestigeMenus(service, titles, auras, pets, announcer, () -> menus);
+        menus.prestige(prestige);
+        service.onBlessing((id, blessing) -> {
+            titles.refresh(id);
+            auras.refresh(id);
+        });
     }
 
     @AfterEach

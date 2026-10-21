@@ -40,7 +40,7 @@ class CommandTest extends AlmanacTestBase {
     @BeforeEach
     void setUpCommand() {
         FakeRegistrar registrar = new FakeRegistrar();
-        new AlmanacCommand(service, new AlmanacMenus(service), announcer, claims, eggs, reloads::incrementAndGet).registerInto(registrar);
+        new AlmanacCommand(service, menus, prestige, announcer, claims, eggs, reloads::incrementAndGet).registerInto(registrar);
         dispatcher = registrar.dispatcher;
         consoleSender = server.getConsoleSender();
         console = new FakeSourceStack(consoleSender);

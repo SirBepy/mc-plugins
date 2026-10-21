@@ -6,6 +6,10 @@ import dev.sirbepy.mc.almanac.config.AlmanacConfig;
 import dev.sirbepy.mc.almanac.data.AlmanacStore;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
 import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
+import dev.sirbepy.mc.almanac.gui.PrestigeMenus;
+import dev.sirbepy.mc.almanac.listener.PetSkinListener;
+import dev.sirbepy.mc.almanac.pet.PetSkins;
+import dev.sirbepy.mc.almanac.reward.AuraService;
 import dev.sirbepy.mc.almanac.listener.AnimalListener;
 import dev.sirbepy.mc.almanac.listener.BreedingListener;
 import dev.sirbepy.mc.almanac.listener.FishingListener;
@@ -53,7 +57,8 @@ public final class AlmanacPlugin extends JavaPlugin {
         pm.registerEvents(new HarvestListener(service, engine, announcer, random), this);
         pm.registerEvents(new FishingListener(service, engine, announcer), this);
         pm.registerEvents(new BreedingListener(engine, announcer), this);
-        pm.registerEvents(new SessionListener(store, engine), this);
+        AuraService auras = new AuraService(service);
+        pm.registerEvents(new SessionListener(store, engine, auras), this);
 
         GooseKeeper geese = new GooseKeeper(service, System::currentTimeMillis);
         ShinyListener shinies = new ShinyListener(service, random);
@@ -62,17 +67,33 @@ public final class AlmanacPlugin extends JavaPlugin {
             titles.attach(NamesTitleSink.load(getServer()));
         }
         service.onChange(titles::refresh);
+        service.onBlessing((id, blessing) -> {
+            titles.refresh(id);
+            auras.refresh(id);
+            var online = getServer().getPlayer(id);
+            if (online != null) {
+                announcer.blessing(online, blessing);
+            }
+        });
+        PetSkins petSkins = new PetSkins(service);
+        PrestigeMenus prestige = new PrestigeMenus(service, titles, auras, petSkins, announcer, () -> menus);
+        menus.prestige(prestige);
+        pm.registerEvents(new PetSkinListener(petSkins, announcer), this);
         pm.registerEvents(shinies, this);
         pm.registerEvents(new AnimalListener(geese, shinies), this);
         pm.registerEvents(new ShearListener(service), this);
         pm.registerEvents(new MonumentListener(announcer), this);
-        pm.registerEvents(new JoinListener(service, titles, announcer), this);
+        pm.registerEvents(new JoinListener(service, titles, auras, announcer), this);
         // Chunks loaded before this plugin enabled (the spawn area) never fire EntitiesLoadEvent for us.
         getServer().getWorlds().forEach(world -> {
             geese.onLoad(world.getEntities());
             shinies.onLoad(world.getEntities());
         });
-        getServer().getOnlinePlayers().forEach(player -> titles.refresh(player.getUniqueId()));
+        getServer().getOnlinePlayers().forEach(player -> {
+            titles.refresh(player.getUniqueId());
+            auras.refresh(player.getUniqueId());
+        });
+        getServer().getScheduler().runTaskTimer(this, auras::tick, 100L, service.config().auraIntervalTicks());
         getServer().getScheduler().runTaskTimer(this, () -> {
             geese.tick();
             shinies.tick();
@@ -80,7 +101,7 @@ public final class AlmanacPlugin extends JavaPlugin {
 
         ServiceAlmanacApi.register(getServer().getServicesManager(), this, service);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
-                event -> new AlmanacCommand(service, menus, announcer,
+                event -> new AlmanacCommand(service, menus, prestige, announcer,
                         new RewardClaims(service, geese), new EggMarket(service, System::currentTimeMillis), this::reload).registerInto(event.registrar()));
     }
 

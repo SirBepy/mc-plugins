@@ -232,3 +232,39 @@ Phase 2 (2026-10-22). No rate or bonus value changed.
   is re-applied on join and on every pieces change.
 - **sets.yml:** the bonus lines changed from "Coming soon" to the real text; as in phase 1 a live `sets.yml` must be
   replaced by hand, then `/almanac reload`.
+
+Phase 3 (2026-10-22). No rate, set or bonus value changed; no stat buff anywhere.
+- **Archivist's Blessing** is a per-activity flag (`prestige.blessings` in the player file: `farming`, `fishing`, `breeding`),
+  granted by the same idempotent sync as the pending rewards (set completion, join, `/almanac claim`), so an activity finished
+  before phase 3 is blessed on the next join. A blessing means all sets of the activity in `sets.yml` (farming 4, fishing 2,
+  breeding 4). Like the reward flags it survives `admin reset`, so a reset never takes a title or aura back and a re-finish never
+  grants it twice. Granting it announces it and equips the title and aura if the player had chosen none yet.
+- **Auras: no reuse.** `endfight/.../reward/DragonAuraService` is bound to endfight's own `DragonAura` enum and
+  `RewardProgressStore`, and an `:almanac` dependency on `:endfight` would be wrong, so Almanac has its own `reward/AuraService`.
+  It keeps a map of only the online players who wear an aura and one repeating task (`aura.interval-ticks`, default 10) visits
+  just those, so cost scales with wearers, not with the server. Verdant: composter leaves, happy-villager sparkles and gold dust.
+  Deep: bubble pops, falling water and blue dust. Legends: gold dust, hearts and notes. Spectators and invisible players emit nothing.
+- **Titles:** Master Breeder is now one of the choices rather than always shown. A player who never chose still sees Master
+  Breeder while they own the set (unchanged behaviour); a choice (including "no title") is stored in `prestige.title`.
+  Titles go through the same `almanac-title` Names prefix, so only one shows at a time.
+- **Menu and command:** `/almanac prestige` (and a Titles and Auras button on the main page once the player has anything to
+  choose) opens a 5-row page: titles, auras, "no title", "no aura", and the pet-skin button while the pick is unspent.
+- **Cosmetics** are `PAPER` head items (HEAD equippable, no asset id, so no armour value) stamped with the custom_model_data
+  string `cosmetic_almanac_<reward id>` (`cosmetic_almanac_verdant_wreath`, `_maritime_hat`, `_pastoral_headpiece`). The pack
+  selects on that literal string in a new `assets/minecraft/items/paper.json`, whose fallback is the vanilla paper model, so
+  plain paper is unchanged. This differs from the phase 2 unique items (`item_model` component) because 2.6 asks for the
+  cosmetic-token wiring; nothing else about paper changes. They are delivered by `/almanac claim` like the phase 2 items and are
+  never tradable.
+- **Pet skin = vanilla variants, no fallback needed.** The 26.2 API has real variant setters (javap-checked): `Wolf.setVariant`
+  (9 variants), `Cat.setCatType` (11), `Parrot.setVariant` (5). The pick is armed in the menu (in memory only, dropped on quit)
+  and spent by right-clicking one of the player's own tamed pets of that kind: the variant is applied, the pet gets PDC
+  `almanac:pet_skin` = the player's UUID, and `prestige.pet-skin` records the spent pick in the player file. Spent forever:
+  surviving relog, `admin reset` and finishing the sets again; the pet must be tamed and owned by the clicker, so a wild or
+  someone else's animal never takes it. Limits: a pet that later dies or is traded keeps or loses the coat with the animal and the
+  pick does not come back; horses, llamas and other animals without a tame owner are not offered; whether Bedrock clients (Geyser)
+  show the variants was not checked.
+- **Config:** new keys `aura.interval-ticks` and the `messages.*` for the blessing, the three titles and the pet-skin flow; a live
+  `config.yml` that lacks them falls back to the jar defaults.
+- **Unverified (no 26.3 client):** the three headpiece models and icons, the aura particles' look and the pack's paper.json on a
+  real client. The pack test checks that every cosmetic key the plugin stamps is selected, every model and texture resolves, every
+  element is inside the model bounds and no worn element overlaps the skin's hat layer.

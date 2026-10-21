@@ -40,6 +40,9 @@ public final class RewardItems {
     /** On a baby animal: present (1) when it was born shiny. */
     public static final NamespacedKey SHINY = key("almanac:shiny");
 
+    /** On a cosmetic headpiece: the reward id it came from. */
+    public static final NamespacedKey COSMETIC = key("almanac:cosmetic");
+
     private RewardItems() {
     }
 
@@ -65,6 +68,40 @@ public final class RewardItems {
         mark(meta, ANTLER_HELMET);
         item.setItemMeta(meta);
         return item;
+    }
+
+    /**
+     * An Archivist's Blessing headpiece. Paper with a head slot and no asset id, so it is worn as a 3D model
+     * and gives no armour (a netherite base would carry armour and toughness, which the council ruled out).
+     * The look is picked by the {@code cosmetic_<id>} custom_model_data string, like Market cosmetic tokens.
+     */
+    public static ItemStack cosmetic(Reward reward) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        meta.setMaxStackSize(1);
+        var data = meta.getCustomModelDataComponent();
+        data.setStrings(List.of(modelKey(reward)));
+        meta.setCustomModelDataComponent(data);
+        EquippableComponent equippable = meta.getEquippable();
+        equippable.setSlot(EquipmentSlot.HEAD);
+        equippable.setModel(null);
+        equippable.setEquipSound(Sound.ITEM_ARMOR_EQUIP_LEATHER);
+        meta.setEquippable(equippable);
+        name(meta, reward.label(), NamedTextColor.GOLD);
+        meta.lore(List.of(plain("Archivist's Blessing. Wear it on your head.", NamedTextColor.GRAY)));
+        meta.getPersistentDataContainer().set(COSMETIC, PersistentDataType.STRING, reward.id());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /** The literal custom_model_data string the pack's item definition selects on. */
+    public static String modelKey(Reward reward) {
+        return "cosmetic_almanac_" + reward.id();
+    }
+
+    public static boolean isCosmetic(ItemStack item, Reward reward) {
+        return item != null && item.hasItemMeta()
+                && reward.id().equals(item.getItemMeta().getPersistentDataContainer().get(COSMETIC, PersistentDataType.STRING));
     }
 
     public static ItemStack goldenEgg(int amount) {
@@ -95,6 +132,7 @@ public final class RewardItems {
         return switch (reward) {
             case ANTLER_HELMET -> antlerHelmet();
             case MONUMENT -> monument();
+            case VERDANT_WREATH, MARITIME_HAT, PASTORAL_HEADPIECE -> cosmetic(reward);
             case GOLDEN_GOOSE -> throw new IllegalArgumentException("The goose is spawned, not given");
         };
     }

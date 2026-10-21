@@ -43,6 +43,10 @@ shiny:
   inheritance-multiplier: 1.10
   sparkle-interval-ticks: 40
 
+aura:
+  # Ticks between puffs of a worn Archivist's Blessing aura. Only players wearing one are visited.
+  interval-ticks: 10
+
 goose:
   scale: 1.3
   lay-interval-minutes: 120
@@ -85,3 +89,13 @@ messages:
   monument-placed: "<prefix>Breeding Monument placed. Hit it to take it down again."
   monument-taken: "<prefix>You took the Breeding Monument down."
   title-master-breeder: "Master Breeder"
+  title-verdant-sovereign: "Verdant Sovereign"
+  title-master-of-the-deep: "Master of the Deep"
+  title-shepherd-of-legends: "Shepherd of Legends"
+  blessing-earned: "<prefix><gold>Archivist's Blessing: <title>!</gold> <gray>You earned the title, an aura and a headpiece. Pick them in /almanac, and collect the headpiece with /almanac claim.</gray>"
+  pet-skin-ready: "<prefix><green>You can give one pet a new coat. Open /almanac and choose Titles and Auras.</green>"
+  pet-skin-armed: "<prefix>Right-click one of your own tamed pets to give it the <skin> coat. This can be done only once."
+  pet-skin-applied: "<prefix>Your pet now wears the <skin> coat."
+  pet-skin-wrong-kind: "<prefix><red>That is the wrong kind of animal for the <skin> coat. Try again.</red>"
+  pet-skin-not-yours: "<prefix><red>That pet is not yours. Right-click one of your own tamed pets.</red>"
+  pet-skin-unavailable: "<prefix><red>You can't choose a pet skin right now.</red>"

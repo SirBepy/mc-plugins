@@ -34,6 +34,7 @@ public final class AlmanacConfig {
     private final double shinyCap;
     private final double shinyInheritance;
     private final long sparkleIntervalTicks;
+    private final long auraIntervalTicks;
     private final double gooseScale;
     private final long gooseLayIntervalMillis;
     private final long gooseReclaimMillis;
@@ -65,6 +66,7 @@ public final class AlmanacConfig {
         shinyCap = number(section, defaults, "shiny.cap");
         shinyInheritance = number(section, defaults, "shiny.inheritance-multiplier");
         sparkleIntervalTicks = Math.max(1, Math.round(number(section, defaults, "shiny.sparkle-interval-ticks")));
+        auraIntervalTicks = Math.max(1, Math.round(number(section, defaults, "aura.interval-ticks")));
         gooseScale = number(section, defaults, "goose.scale");
         gooseLayIntervalMillis = Math.round(number(section, defaults, "goose.lay-interval-minutes") * 60_000);
         gooseReclaimMillis = Math.round(number(section, defaults, "goose.reclaim-days") * 86_400_000L);
@@ -160,6 +162,11 @@ public final class AlmanacConfig {
 
     public double shinyInheritance() {
         return shinyInheritance;
+    }
+
+    /** How often every worn Archivist's Blessing aura puffs. */
+    public long auraIntervalTicks() {
+        return auraIntervalTicks;
     }
 
     public long sparkleIntervalTicks() {

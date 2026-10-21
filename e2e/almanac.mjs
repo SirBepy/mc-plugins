@@ -13,6 +13,8 @@ import {
 // does not; the real rates and caps are covered by the unit tests. The original config is restored.
 // Phase 2 adds: claiming the unique rewards (helmet, goose, monument), the goose laying and /almanac sell
 // eggs, shiny babies (chance 1.0 here), the Keeper of the Herd wool bonus and the Master Breeder title.
+// Phase 3 adds the Archivist's Blessing: the activity title and aura, the claimed headpiece, the
+// title/aura menu, and the one-time pet skin on an owned wolf.
 const PLATFORM_Y = 200;
 const { bx: BX, bz: BZ } = randomOrigin();
 const RUN = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
@@ -401,6 +403,133 @@ try {
     assert(!(await present(display)), 'the display left with it');
   });
 
+  // ---- phase 3: Archivist's Blessing ----
+  const ANGLERS = ['ai_cork_float', 'ai_tackle_box', 'ai_silver_lure', 'ai_tideglass'];
+  const MERCHANTS = ['me_brass_scale', 'me_ledger_page', 'me_trade_seal', 'me_pearl_abacus'];
+  const GENTLE_HAND = ['gh_soft_brush', 'gh_feed_bucket', 'gh_lullaby_whistle', 'gh_warm_blanket'];
+  const headpiece = (name) => `minecraft:paper[minecraft:custom_model_data={strings:["cosmetic_almanac_${name}"]}]`;
+  const savedFile = (b) => {
+    const file = path.join(playersDir, `${b.player.uuid}.yml`);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  };
+  const prestigeSlots = { hideTitle: 15, noAura: 24, petSkin: 31 };
+
+  await step('Fishing blessing: both fishing sets grant the title and aura, and the headpiece is claimed once and worn on the head', async () => {
+    await rcon.command(`minecraft:clear ${NAME}`);
+    const before = bot.lines.length;
+    await giveSet(ANGLERS);
+    await giveSet(MERCHANTS);
+    await waitForLine(bot, /Archivist's Blessing: Master of the Deep/, 5_000, before);
+    await waitFor(() => /blessings:\s*\n\s*- fishing/.test(savedFile(bot)), 'the blessing flag is saved');
+    assert(/aura: deep/.test(savedFile(bot)), 'the deep aura equipped itself');
+
+    const mark = bot.lines.length;
+    bot.chat('title check');
+    await waitForLine(bot, /Master of the Deep.*title check/, 5_000, mark);
+
+    bot.chat('/almanac claim');
+    await waitFor(() => hasItem(headpiece('maritime_hat')), 'the maritime hat is in the inventory');
+    const again = bot.lines.length;
+    bot.chat('/almanac claim');
+    // This player also owns Keeper of the Flock, so a repeat claim reports the goose instead of "nothing".
+    await waitForLine(bot, /Golden Goose is alive/, 5_000, again);
+    const count = await rcon.command(`minecraft:clear ${NAME} ${headpiece('maritime_hat')} 0`);
+    assert(/Found 1 matching|1 item/.test(count), `exactly one hat after two claims (got: ${count})`);
+
+    const hat = bot.inventory.items().find((i) => i.name === 'paper');
+    await bot.equip(hat, 'head');
+    await waitFor(async () => /Test passed/.test(await rcon.command(`minecraft:execute if items entity ${NAME} armor.head ${headpiece('maritime_hat')}`)),
+      'the hat equips to the head slot', 5_000);
+    const armor = await rcon.command(`minecraft:attribute ${NAME} minecraft:armor get`);
+    assert(/is 0(\.0)?$/.test(armor.trim()), `the hat gives no armour (got ${armor})`);
+  });
+
+  await step('/almanac prestige picks the worn title and aura, and the choice is saved', async () => {
+    const opened = nextWindow(bot);
+    bot.chat('/almanac prestige');
+    const window = await opened;
+    assert(/Titles and Auras/.test(titleOf(window)), `prestige page (got ${titleOf(window)})`);
+
+    // Slots 10 and 11 hold Master Breeder and Master of the Deep, in that order.
+    await bot.clickWindow(prestigeSlots.hideTitle, 0, 0);
+    await sleep(500);
+    const mark = bot.lines.length;
+    bot.chat('plain check');
+    const plain = await waitForLine(bot, /plain check/, 5_000, mark);
+    assert(!/Master of the Deep|Master Breeder/.test(plain), `no title after hiding it (got ${plain})`);
+    await sleep(500);
+    assert(/title: none/.test(savedFile(bot)), 'the hidden title is saved');
+
+    await bot.clickWindow(11, 0, 0);
+    await sleep(500);
+    const next = bot.lines.length;
+    bot.chat('worn check');
+    await waitForLine(bot, /Master of the Deep.*worn check/, 5_000, next);
+
+    // Let the server finish its atomic file replace before reading: on Windows a read that overlaps the move makes the save fail.
+    await bot.clickWindow(prestigeSlots.noAura, 0, 0);
+    await sleep(1_000);
+    assert(/aura: none/.test(savedFile(bot)), 'turning the aura off is saved');
+    await bot.clickWindow(19, 0, 0);
+    await sleep(1_000);
+    assert(/aura: deep/.test(savedFile(bot)), 'wearing the deep aura is saved');
+    bot.closeWindow(window);
+  });
+
+  await step('Breeding blessing: Shepherd of Legends grants the pastoral headpiece, and the one-time pet skin recolours one owned wolf', async () => {
+    await rcon.command(`minecraft:clear ${NAME}`);
+    const before = bot.lines.length;
+    await giveSet(GENTLE_HAND);
+    await waitForLine(bot, /Archivist's Blessing: Shepherd of Legends/, 5_000, before);
+    await waitForLine(bot, /give one pet a new coat/, 5_000, before);
+
+    const claimed = bot.lines.length;
+    bot.chat('/almanac claim');
+    await waitForLine(bot, /You claimed Pastoral Headpiece/, 5_000, claimed);
+    assert(await hasItem(headpiece('pastoral_headpiece')), 'the pastoral headpiece is in the inventory');
+
+    const hex = bot.player.uuid.replace(/-/g, '');
+    const ints = [0, 8, 16, 24].map((i) => Number(BigInt.asIntN(32, BigInt(`0x${hex.slice(i, i + 8)}`))));
+    await teleport(rcon, bot, BX - 3, PLATFORM_Y + 1, BZ + 3);
+    await rcon.command(`minecraft:summon minecraft:wolf ${BX - 3} ${PLATFORM_Y + 1} ${BZ + 4} {Tags:["almanac_e2e","almanac_pet"],NoAI:1b,Owner:[I;${ints.join(',')}]}`);
+    await sleep(600);
+    const pet = '@e[type=minecraft:wolf,tag=almanac_pet,limit=1]';
+    const variantBefore = await rcon.command(`minecraft:data get entity ${pet} variant`);
+    assert(!/snowy/.test(variantBefore), `the wolf starts un-snowy (got ${variantBefore})`);
+
+    // Menu path: prestige -> Pet skin -> Wolf -> the sixth coat (Snowy).
+    let opened = nextWindow(bot);
+    bot.chat('/almanac prestige');
+    let window = await opened;
+    assert(window.slots[prestigeSlots.petSkin]?.name === 'bone', `the pet skin button shows (got ${window.slots[prestigeSlots.petSkin]?.name})`);
+    opened = nextWindow(bot);
+    await bot.clickWindow(prestigeSlots.petSkin, 0, 0);
+    window = await opened;
+    opened = nextWindow(bot);
+    await bot.clickWindow(11, 0, 0);
+    window = await opened;
+    assert(/Pet Skin/.test(titleOf(window)), `skin list (got ${titleOf(window)})`);
+    const armed = bot.lines.length;
+    await bot.clickWindow(15, 0, 0);
+    await waitForLine(bot, /Right-click one of your own tamed pets/, 5_000, armed);
+
+    const wolf = Object.values(bot.entities).filter((e) => e.name === 'wolf').sort((a, b) => b.id - a.id)[0];
+    assert(wolf, 'the bot sees the wolf');
+    await bot.lookAt(wolf.position.offset(0, 0.5, 0), true);
+    await bot.activateEntity(wolf);
+    await waitForLine(bot, /Your pet now wears the Snowy Wolf coat/, 5_000, armed);
+    const variantAfter = await rcon.command(`minecraft:data get entity ${pet} variant`);
+    assert(/snowy/.test(variantAfter), `the wolf is snowy now (got ${variantAfter})`);
+    assert(/pet-skin:\s*\n\s*variant: wolf_snowy/.test(savedFile(bot)), 'the spent pick is saved');
+
+    // Spent: the button is gone and the menu offers no way to arm another pick.
+    opened = nextWindow(bot);
+    bot.chat('/almanac prestige');
+    window = await opened;
+    assert(window.slots[prestigeSlots.petSkin]?.name === 'black_stained_glass_pane', `no pet skin button once spent (got ${window.slots[prestigeSlots.petSkin]?.name})`);
+    bot.closeWindow(window);
+  });
+
   await step('admin reset empties the collection on disk', async () => {
     await rcon.command(`almanac admin reset ${NAME}`);
     await waitFor(() => Object.keys(savedPieces(bot)).length === 0, 'collection file emptied');
@@ -411,7 +540,7 @@ try {
   console.error(`FAIL after ${results.length} passed: ${error.message}`);
   process.exitCode = 1;
 } finally {
-  for (const type of ['chicken', 'sheep', 'interaction', 'item_display']) {
+  for (const type of ['chicken', 'sheep', 'wolf', 'interaction', 'item_display']) {
     await rcon.command(`minecraft:kill @e[type=minecraft:${type},x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..40]`).catch(() => {});
   }
   await rcon.command('minecraft:kill @e[type=minecraft:cow,x=' + BX + ',y=' + (PLATFORM_Y + 1) + ',z=' + BZ + ',distance=..40]').catch(() => {});

@@ -70,6 +70,19 @@ public final class AlmanacStore {
             }
         }
         rewards.restoreEggs(yaml.getLong("eggs.day", -1), yaml.getInt("eggs.sold"));
+        rewards.restoreBlessings(new LinkedHashSet<>(yaml.getStringList("prestige.blessings")));
+        rewards.setEquippedTitle(yaml.getString("prestige.title"));
+        rewards.setEquippedAura(yaml.getString("prestige.aura"));
+        String petSkin = yaml.getString("prestige.pet-skin.variant");
+        if (petSkin != null) {
+            UUID pet = null;
+            try {
+                pet = UUID.fromString(yaml.getString("prestige.pet-skin.pet", ""));
+            } catch (IllegalArgumentException ignored) {
+                // The pick stays spent even if the pet id was lost; only the record of which pet is gone.
+            }
+            rewards.restorePetSkin(petSkin, pet);
+        }
     }
 
     public void save(UUID id) {
@@ -89,6 +102,13 @@ public final class AlmanacStore {
         if (rewards.eggDay() >= 0) {
             yaml.set("eggs.day", rewards.eggDay());
             yaml.set("eggs.sold", rewards.eggsSold());
+        }
+        yaml.set("prestige.blessings", List.copyOf(rewards.blessings()));
+        yaml.set("prestige.title", rewards.equippedTitle());
+        yaml.set("prestige.aura", rewards.equippedAura());
+        if (rewards.petSkinUsed()) {
+            yaml.set("prestige.pet-skin.variant", rewards.petSkin());
+            yaml.set("prestige.pet-skin.pet", rewards.petSkinPet() == null ? null : rewards.petSkinPet().toString());
         }
         try {
             YamlFiles.saveAtomically(yaml, file(id));

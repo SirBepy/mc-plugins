@@ -24,6 +24,7 @@ public final class AlmanacMenus {
 
     public static final int[] CATEGORY_SLOTS = {10, 13, 16};
     public static final int STORAGE_SLOT = 22;
+    public static final int PRESTIGE_SLOT = 24;
     public static final int BACK_SLOT = 22;
     public static final int BONUS_SLOT = 4;
     public static final int[] ENTRY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
@@ -36,6 +37,12 @@ public final class AlmanacMenus {
     private static final TextColor HIGHLIGHT = NamedTextColor.GREEN;
 
     private final AlmanacService service;
+    private PrestigeMenus prestige;
+
+    /** Set after construction: the prestige menus link back here, so neither can be built first. */
+    public void prestige(PrestigeMenus prestige) {
+        this.prestige = prestige;
+    }
 
     public AlmanacMenus(AlmanacService service) {
         this.service = service;
@@ -63,6 +70,11 @@ public final class AlmanacMenus {
         menu.set(STORAGE_SLOT, Icons.named(new ItemStack(Material.CHEST), "Storage", NamedTextColor.GOLD,
                 List.of(owned.counts().size() + " different pieces owned", "!Click to see everything you own"), LORE, HIGHLIGHT),
                 (shown, click) -> show(player, storage(player, 0)));
+        if (prestige != null && prestige.hasAnything(player.getUniqueId())) {
+            menu.set(PRESTIGE_SLOT, Icons.named(new ItemStack(Material.NETHER_STAR), "Titles and Auras", NamedTextColor.GOLD,
+                    List.of("Choose the title and aura you wear.", "!Click to open"), LORE, HIGHLIGHT),
+                    (shown, click) -> prestige.open(player));
+        }
         menu.frame(Material.BLACK_STAINED_GLASS_PANE);
         return menu;
     }
