@@ -9,6 +9,11 @@ Writes into claudesmp-items/assets/claudesmp/:
     items/almanac/golden_egg.json, models/item/almanac/golden_egg.json, textures/item/almanac/golden_egg.png
     items/almanac/breeding_monument.json, models/item/almanac/breeding_monument.json  (vanilla block textures)
 
+    models/item/almanac/cosmetic_<name>_worn.json, cosmetic_<name>_icon.json and textures/item/almanac/cosmetic_<name>.png,
+    cosmetic_<name>_icon.png for the three Archivist's Blessing headpieces (verdant_wreath, maritime_hat,
+    pastoral_headpiece), picked by assets/minecraft/items/paper.json on the literal custom_model_data string
+    `cosmetic_almanac_<name>` (the same wiring as the Market's cosmetic tokens, docs/almanac.md 2.6)
+
     python server/resourcepacks/almanac_items.py
 
 Worn placement (see golden_halo.py, javap-verified): a head item's model point v (pixels) lands at
@@ -25,6 +30,7 @@ from pack_io import write_json
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
+MC_ITEMS = ROOT / "claudesmp-items" / "assets" / "minecraft" / "items"
 ASSETS = ROOT / "claudesmp-items" / "assets" / "claudesmp"
 ITEMS = ASSETS / "items" / "almanac"
 MODELS = ASSETS / "models" / "item" / "almanac"
@@ -193,6 +199,170 @@ def monument_model():
     }
 
 
+# ---- Archivist's Blessing headpieces (phase 3) ----
+#
+# Each worn model uses one 16x16 texture split into four 8x8 swatches: A top-left, B top-right, C bottom-left,
+# D bottom-right, so a cuboid picks its colour by uv region. Every band stands at least 1 head pixel (1.6 model
+# pixels) outside the head cube so the skin's hat layer (half-width 7.2 around x/z 8) cannot z-fight with it.
+
+SWATCH = {"A": [0, 0, 8, 8], "B": [8, 0, 16, 8], "C": [0, 8, 8, 16], "D": [8, 8, 16, 16]}
+COSMETICS = ("verdant_wreath", "maritime_hat", "pastoral_headpiece")
+BAND_IN = 8.8  # half-width of the inside of a band round the head, centred on x/z 8
+
+
+def cuboid(frm, to, swatch, tilt=None, origin=None):
+    element = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
+               "faces": {side: {"texture": "#tex", "uv": SWATCH[swatch]} for side in ("north", "south", "east", "west", "up", "down")}}
+    if tilt:
+        element["rotation"] = {"origin": [round(v, 3) for v in (origin or [(a + b) / 2 for a, b in zip(frm, to)])],
+                               "x": tilt[0], "y": tilt[1], "z": tilt[2]}
+    return element
+
+
+def ring(y0, y1, thick, swatch):
+    """Four bars round the head, inner face BAND_IN from the centre; the front/back bars cover the corners."""
+    lo, hi = 8 - BAND_IN, 8 + BAND_IN
+    return [cuboid((lo - thick, y0, lo - thick), (hi + thick, y1, lo), swatch),
+            cuboid((lo - thick, y0, hi), (hi + thick, y1, hi + thick), swatch),
+            cuboid((lo - thick, y0, lo), (lo, y1, hi), swatch),
+            cuboid((hi, y0, lo), (hi + thick, y1, hi), swatch)]
+
+
+def ring_points(count, radius, y):
+    """Points spread evenly round the head's perimeter on a square of half-width `radius`."""
+    points = []
+    for i in range(count):
+        t = (i / count) * 8 * radius
+        face, along = divmod(t, 2 * radius)
+        along -= radius
+        points.append([(8 + along, y, 8 - radius), (8 + radius, y, 8 + along), (8 - along, y, 8 + radius),
+                       (8 - radius, y, 8 - along)][int(face) % 4])
+    return points
+
+
+def wreath_model():
+    rng = random.Random(53)
+    elements = ring(12.4, 14.0, 1.6, "A")
+    mid = BAND_IN + 0.8
+    for x, y, z in ring_points(28, mid, 13.7):
+        tilt = (rng.uniform(-30, 30), rng.uniform(0, 90), rng.uniform(-30, 30))
+        elements.append(cuboid((x - 1.2, y - 0.5, z - 0.7), (x + 1.2, y + 0.9, z + 0.7), "B", tilt))
+    for x, y, z in ring_points(8, mid, 13.4):
+        elements.append(cuboid((x - 0.5, y, z - 0.5), (x + 0.5, y + 1.0, z + 0.5), "C"))
+    # Wheat ears lean outward at the four cardinal points, so the front pair frames the face.
+    for (x, z), lean in (((8, 8 - mid), (-14, 0, 0)), ((8, 8 + mid), (14, 0, 0)), ((8 - mid, 8), (0, 0, 14)), ((8 + mid, 8), (0, 0, -14))):
+        elements.append(cuboid((x - 0.5, 13.6, z - 0.5), (x + 0.5, 17.4, z + 0.5), "D", lean, (x, 13.6, z)))
+    return elements
+
+
+def maritime_model():
+    lo, hi = 8 - BAND_IN, 8 + BAND_IN
+    return [
+        cuboid((lo, 12.6, lo), (hi, 18.4, hi), "A"),                              # navy crown, wider than the skull
+        cuboid((lo - 0.1, 12.6, lo - 0.1), (hi + 0.1, 14.2, hi + 0.1), "B"),      # white band round its foot
+        cuboid((5.2, 12.9, lo - 0.3), (10.8, 13.9, lo - 0.1), "C"),               # gold badge plate on the front
+        cuboid((7.2, 13.0, lo - 0.5), (8.8, 13.8, lo - 0.3), "C"),
+        cuboid((lo - 0.3, 11.6, lo - 3.2), (hi + 0.3, 12.6, lo - 0.1), "D"),      # black peak jutting forward
+        cuboid((lo, 18.4, lo), (hi, 19.0, hi), "A"),
+        cuboid((7.2, 19.0, 7.2), (8.8, 20.0, 8.8), "C"),                          # gold button on top
+    ]
+
+
+def pastoral_model():
+    lo = 8 - BAND_IN
+    elements = ring(12.4, 13.8, 1.0, "A")                                         # gold circlet
+    elements += [
+        cuboid((6.8, 11.9, lo - 1.6), (9.2, 14.3, lo - 1.0), "B"),                # green jewel on the brow
+        cuboid((7.4, 13.8, lo - 1.0), (8.6, 17.6, lo), "A"),                      # central crest
+        cuboid((7.0, 17.6, lo - 0.4), (9.0, 18.6, lo + 0.6), "B"),
+    ]
+    for side in (-1, 1):
+        x = 8 + side * (BAND_IN + 0.9)
+        elements.append(cuboid((x - 1.4, 12.6, 6.6), (x + 1.4, 15.4, 9.4), "C"))    # wool tuft at each temple
+        elements.append(cuboid((x - 0.6, 15.4, 7.2), (x + 0.6, 16.6, 8.8), "C", (0, 0, side * 20)))
+        hx = x + side * 0.6
+        elements.append(cuboid((hx - 0.7, 13.6, 9.6), (hx + 0.7, 17.0, 11.0), "D", (-35, 0, side * 14)))
+    return elements
+
+
+def cosmetic_texture(name):
+    """Four 8x8 swatches with a little grain, per piece (A, B, C, D as the models use them)."""
+    palette = {
+        "verdant_wreath": [(92, 70, 38), (58, 138, 62), (196, 54, 64), (222, 182, 70)],      # vine, leaf, berry, wheat
+        "maritime_hat": [(24, 44, 92), (240, 240, 232), (236, 188, 52), (28, 28, 34)],       # navy, white, gold, black
+        "pastoral_headpiece": [(226, 178, 56), (74, 182, 104), (244, 238, 224), (176, 126, 48)],  # gold, green, wool, horn
+    }[name]
+    rng = random.Random(len(name))
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+    px = img.load()
+    for index, base in enumerate(palette):
+        ox, oy = (index % 2) * 8, (index // 2) * 8
+        for y in range(8):
+            for x in range(8):
+                grain = rng.randrange(-14, 15)
+                px[ox + x, oy + y] = tuple(max(0, min(255, c + grain)) for c in base) + (255,)
+    return img
+
+
+def cosmetic_icon(name):
+    """16x16 flat sprite for the inventory: the same piece seen from the front."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    tex = cosmetic_texture(name).load()
+    a, b, c, e = tex[3, 3], tex[11, 3], tex[3, 11], tex[11, 11]
+    if name == "verdant_wreath":
+        d.ellipse([2, 4, 13, 13], outline=a, width=2)
+        for x, y in ((2, 8), (4, 5), (7, 4), (10, 5), (13, 8), (4, 12), (7, 13), (10, 12)):
+            d.point((x, y), fill=b)
+            d.point((x, y + 1), fill=b)
+        d.point((5, 4), fill=c)
+        d.point((11, 12), fill=c)
+        for x, lean in ((2, -1), (7, 0), (12, 1)):
+            d.line([(x, 3), (x + lean, 0)], fill=e)
+    elif name == "maritime_hat":
+        d.rectangle([3, 3, 12, 9], fill=a)
+        d.rectangle([3, 8, 12, 9], fill=b)
+        d.rectangle([2, 10, 13, 11], fill=e)
+        d.rectangle([7, 8, 8, 9], fill=c)
+        d.point((7, 2), fill=c)
+    else:
+        d.rectangle([2, 9, 13, 11], fill=a)
+        d.rectangle([7, 7, 8, 8], fill=b)
+        d.rectangle([7, 3, 8, 7], fill=a)
+        d.rectangle([0, 6, 3, 10], fill=c)
+        d.rectangle([12, 6, 15, 10], fill=c)
+        d.point((1, 5), fill=e)
+        d.point((14, 5), fill=e)
+    return img
+
+
+def cosmetic_definition():
+    """paper.json: the vanilla paper model for plain paper, a head/inventory pair per cosmetic key."""
+    cases = []
+    for name in COSMETICS:
+        cases.append({"when": f"cosmetic_almanac_{name}", "model": {
+            "type": "minecraft:select", "property": "minecraft:display_context",
+            "cases": [{"when": "head", "model": {"type": "minecraft:model", "model": f"claudesmp:item/almanac/cosmetic_{name}_worn"}}],
+            "fallback": {"type": "minecraft:model", "model": f"claudesmp:item/almanac/cosmetic_{name}_icon"}}})
+    return {"model": {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases,
+                      "fallback": {"type": "minecraft:model", "model": "minecraft:item/paper"}}}
+
+
+def write_cosmetics():
+    builders = {"verdant_wreath": wreath_model, "maritime_hat": maritime_model, "pastoral_headpiece": pastoral_model}
+    identity = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
+    TEXTURES.mkdir(parents=True, exist_ok=True)
+    for name, build in builders.items():
+        texture = f"claudesmp:item/almanac/cosmetic_{name}"
+        write_json(MODELS / f"cosmetic_{name}_worn.json", {"textures": {"tex": texture, "particle": texture},
+                                                           "elements": build(), "display": {"head": identity}})
+        write_json(MODELS / f"cosmetic_{name}_icon.json", {"parent": "minecraft:item/generated",
+                                                           "textures": {"layer0": f"{texture}_icon"}})
+        cosmetic_texture(name).save(TEXTURES / f"cosmetic_{name}.png")
+        cosmetic_icon(name).save(TEXTURES / f"cosmetic_{name}_icon.png")
+    write_json(MC_ITEMS / "paper.json", cosmetic_definition())
+
+
 def main():
     write_json(MODELS / "antler_helmet_worn.json", worn_model())
     write_json(MODELS / "antler_helmet_icon.json", {"parent": "minecraft:item/generated",
@@ -210,6 +380,8 @@ def main():
                                            "textures": {"layer0": "claudesmp:item/almanac/golden_egg"}})
     write_json(ITEMS / "golden_egg.json", {"model": {"type": "minecraft:model", "model": "claudesmp:item/almanac/golden_egg"}})
     golden_egg().save(TEXTURES / "golden_egg.png")
+
+    write_cosmetics()
 
     write_json(MODELS / "breeding_monument.json", monument_model())
     write_json(ITEMS / "breeding_monument.json", {"model": {"type": "minecraft:model", "model": "claudesmp:item/almanac/breeding_monument"}})

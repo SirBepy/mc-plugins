@@ -1,0 +1,73 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "cosmetic_almanac_verdant_wreath",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "head",
+              "model": {
+                "type": "minecraft:model",
+                "model": "claudesmp:item/almanac/cosmetic_verdant_wreath_worn"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "claudesmp:item/almanac/cosmetic_verdant_wreath_icon"
+          }
+        }
+      },
+      {
+        "when": "cosmetic_almanac_maritime_hat",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "head",
+              "model": {
+                "type": "minecraft:model",
+                "model": "claudesmp:item/almanac/cosmetic_maritime_hat_worn"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "claudesmp:item/almanac/cosmetic_maritime_hat_icon"
+          }
+        }
+      },
+      {
+        "when": "cosmetic_almanac_pastoral_headpiece",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": "head",
+              "model": {
+                "type": "minecraft:model",
+                "model": "claudesmp:item/almanac/cosmetic_pastoral_headpiece_worn"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "claudesmp:item/almanac/cosmetic_pastoral_headpiece_icon"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/paper"
+    }
+  }
+}

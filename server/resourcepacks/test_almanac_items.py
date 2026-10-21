@@ -98,6 +98,49 @@ class AlmanacItemsTest(unittest.TestCase):
         self.assertEqual(max(e["to"][1] for e in elements), 24, "1.5 blocks, the Interaction's height")
         self.assertTrue(all(0 <= v <= 16 for e in elements for i, v in enumerate(e["from"] + e["to"]) if i % 3 != 1))
 
+    def test_every_cosmetic_key_the_plugin_stamps_is_selected_by_the_paper_definition(self):
+        source = REWARD_ITEMS.read_text(encoding="utf-8")
+        self.assertIn('"cosmetic_almanac_" + reward.id()', source)
+        ids = re.findall(r'^\s+(?:VERDANT_WREATH|MARITIME_HAT|PASTORAL_HEADPIECE)\("([a-z_]+)"',
+                         (ROOT / "almanac" / "src" / "main" / "java" / "dev" / "sirbepy" / "mc" / "almanac" / "reward" / "Reward.java")
+                         .read_text(encoding="utf-8"), re.M)
+        self.assertEqual(sorted(ids), sorted(almanac_items.COSMETICS))
+        definition = self.json("assets/minecraft/items/paper.json")["model"]
+        self.assertEqual(definition["property"], "minecraft:custom_model_data")
+        self.assertEqual(sorted(c["when"] for c in definition["cases"]), sorted(f"cosmetic_almanac_{n}" for n in ids))
+        self.assertEqual(definition["fallback"]["model"], "minecraft:item/paper", "plain paper keeps its vanilla look")
+
+    def test_each_cosmetic_is_worn_on_the_head_and_flat_everywhere_else(self):
+        definition = self.json("assets/minecraft/items/paper.json")["model"]
+        for case in definition["cases"]:
+            name = case["when"].removeprefix("cosmetic_almanac_")
+            inner = case["model"]
+            self.assertEqual(inner["property"], "minecraft:display_context")
+            self.assertEqual([c["when"] for c in inner["cases"]], ["head"])
+            self.assertEqual(inner["cases"][0]["model"]["model"], f"claudesmp:item/almanac/cosmetic_{name}_worn")
+            self.assertEqual(inner["fallback"]["model"], f"claudesmp:item/almanac/cosmetic_{name}_icon")
+            for ref in self.models_of(inner):
+                model = self.json(asset(ref, "models", "json"))
+                for texture in model["textures"].values():
+                    self.assertIn(asset(texture, "textures", "png"), self.entries, texture)
+
+    def test_cosmetics_stay_in_bounds_and_clear_the_skins_hat_layer(self):
+        for name in almanac_items.COSMETICS:
+            elements = self.json(f"assets/claudesmp/models/item/almanac/cosmetic_{name}_worn.json")["elements"]
+            self.assertGreater(len(elements), 4, name)
+            for e in elements:
+                self.assertTrue(all(-16 <= v <= 32 for v in e["from"] + e["to"]), (name, e))
+                slack = 0.0
+                if "rotation" in e:
+                    slack = sum((b - a) ** 2 for a, b in zip(e["from"], e["to"])) ** 0.5 / 2
+                # A piece either stays out of the hat layer's box (x/z 0.8..15.2, up to y 15.2) or wraps all of it
+                # horizontally, like a hat band; anything in between would z-fight with the skin.
+                overlaps = (e["from"][0] + slack < 15.2 and e["to"][0] - slack > 0.8 and e["from"][2] + slack < 15.2
+                            and e["to"][2] - slack > 0.8 and e["from"][1] + slack < HAT_TOP)
+                wraps = e["from"][0] < 0.8 and e["to"][0] > 15.2 and e["from"][2] < 0.8 and e["to"][2] > 15.2 and "rotation" not in e
+                inside = overlaps and not wraps
+                self.assertFalse(inside, (name, e))
+
 
 if __name__ == "__main__":
     unittest.main()
