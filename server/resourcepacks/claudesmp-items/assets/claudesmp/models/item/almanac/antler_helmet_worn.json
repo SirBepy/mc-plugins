@@ -1,0 +1,807 @@
+{
+  "textures": {
+    "antler": "claudesmp:item/almanac/antler",
+    "particle": "claudesmp:item/almanac/antler"
+  },
+  "elements": [
+    {
+      "from": [
+        3.8,
+        14.0,
+        7.8
+      ],
+      "to": [
+        5.4,
+        22.0,
+        9.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.6,
+          14.0,
+          8.6
+        ],
+        "x": 0.0,
+        "y": 0,
+        "z": 12
+      }
+    },
+    {
+      "from": [
+        2.2367,
+        21.8252,
+        7.9
+      ],
+      "to": [
+        3.6367,
+        27.3252,
+        9.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          2.936706473457925,
+          21.825180805870446,
+          8.6
+        ],
+        "x": 0.0,
+        "y": 0,
+        "z": -8
+      }
+    },
+    {
+      "from": [
+        3.4178,
+        16.7388,
+        8.0
+      ],
+      "to": [
+        4.6178,
+        20.3388,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          4.017847265710273,
+          16.738813282054657,
+          8.6
+        ],
+        "x": -20,
+        "y": 0,
+        "z": 62
+      }
+    },
+    {
+      "from": [
+        2.3367,
+        21.8252,
+        8.0
+      ],
+      "to": [
+        3.5367,
+        26.4252,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          2.936706473457925,
+          21.825180805870446,
+          8.6
+        ],
+        "x": 10,
+        "y": 0,
+        "z": 48
+      }
+    },
+    {
+      "from": [
+        2.8821,
+        24.994,
+        8.1
+      ],
+      "to": [
+        3.8821,
+        28.594,
+        9.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          3.382060396530134,
+          24.994038625843473,
+          8.6
+        ],
+        "x": 24,
+        "y": 0,
+        "z": 38
+      }
+    },
+    {
+      "from": [
+        10.6,
+        14.0,
+        7.8
+      ],
+      "to": [
+        12.2,
+        22.0,
+        9.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.4,
+          14.0,
+          8.6
+        ],
+        "x": 0.0,
+        "y": 0,
+        "z": -12
+      }
+    },
+    {
+      "from": [
+        12.3633,
+        21.8252,
+        7.9
+      ],
+      "to": [
+        13.7633,
+        27.3252,
+        9.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          13.063293526542076,
+          21.825180805870446,
+          8.6
+        ],
+        "x": 0.0,
+        "y": 0,
+        "z": 8
+      }
+    },
+    {
+      "from": [
+        11.3822,
+        16.7388,
+        8.0
+      ],
+      "to": [
+        12.5822,
+        20.3388,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.982152734289727,
+          16.738813282054657,
+          8.6
+        ],
+        "x": -20,
+        "y": 0,
+        "z": -62
+      }
+    },
+    {
+      "from": [
+        12.4633,
+        21.8252,
+        8.0
+      ],
+      "to": [
+        13.6633,
+        26.4252,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          13.063293526542076,
+          21.825180805870446,
+          8.6
+        ],
+        "x": 10,
+        "y": 0,
+        "z": -48
+      }
+    },
+    {
+      "from": [
+        12.1179,
+        24.994,
+        8.1
+      ],
+      "to": [
+        13.1179,
+        28.594,
+        9.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#antler",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#antler",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.617939603469866,
+          24.994038625843473,
+          8.6
+        ],
+        "x": 24,
+        "y": 0,
+        "z": -38
+      }
+    }
+  ],
+  "display": {
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}
