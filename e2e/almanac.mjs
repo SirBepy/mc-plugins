@@ -43,6 +43,11 @@ goose:
   # About two seconds, so the suite can watch an egg get laid.
   lay-interval-minutes: 0.03
 `;
+// Both bots connect from 127.0.0.1, so the same-IP rule is switched off for the trade itself.
+const TRADE_CONFIG = `${TEST_CONFIG}trade:
+  block-same-ip: false
+`;
+const tradesFile = path.join(runDir, 'plugins', 'Almanac', 'trades.yml');
 
 const rcon = await Rcon.connect();
 const bots = [];
@@ -528,6 +533,52 @@ try {
     window = await opened;
     assert(window.slots[prestigeSlots.petSkin]?.name === 'black_stained_glass_pane', `no pet skin button once spent (got ${window.slots[prestigeSlots.petSkin]?.name})`);
     bot.closeWindow(window);
+  });
+
+  await step('trading: same-IP is refused, then a two-bot trade swaps spares, starts the 24 h wait and persists it', async () => {
+    const partner = await createBot(OUTSIDER);
+    bots.push(partner);
+    await rcon.command(`minecraft:gamemode survival ${OUTSIDER}`);
+    await teleport(rcon, partner, BX + 3.5, PLATFORM_Y + 1, BZ + 3.5);
+    await rcon.command(`almanac admin reset ${NAME}`);
+    await rcon.command(`almanac admin reset ${OUTSIDER}`);
+    await rcon.command(`almanac admin give ${NAME} gt_trowel`);
+    await rcon.command(`almanac admin give ${NAME} gt_trowel`);
+    await rcon.command(`almanac admin give ${OUTSIDER} mb_field_notes`);
+    await rcon.command(`almanac admin give ${OUTSIDER} mb_field_notes`);
+    await sleep(500);
+
+    // Both bots share 127.0.0.1, so the default rule blocks the request.
+    let mark = bot.lines.length;
+    bot.chat(`/almanac trade ${OUTSIDER}`);
+    await waitForLine(bot, /same connection/, 5_000, mark);
+
+    await reloadWith(TRADE_CONFIG);
+    const slotOf = (window, itemName, from) => window.slots.findIndex((it, i) => i >= from && it && it.name === itemName);
+    const mine = nextWindow(bot);
+    const theirs = nextWindow(partner);
+    bot.chat(`/almanac trade ${OUTSIDER}`);
+    await waitForLine(partner, /wants to trade/, 5_000, 0);
+    partner.chat(`/almanac trade ${NAME}`);
+    const myWindow = await mine;
+    const partnerWindow = await theirs;
+    assert(/Almanac trade/.test(titleOf(myWindow)), `trade screen (got ${titleOf(myWindow)})`);
+
+    await bot.clickWindow(slotOf(myWindow, 'iron_shovel', 36), 0, 0);
+    await partner.clickWindow(slotOf(partnerWindow, 'writable_book', 36), 0, 0);
+    await sleep(500);
+    await bot.clickWindow(13, 0, 0);
+    await sleep(500);
+    assert(savedPieces(bot).gt_trowel === 2, 'one confirmation changes nothing');
+    await partner.clickWindow(13, 0, 0);
+    await waitFor(() => savedPieces(bot).mb_field_notes === 1 && savedPieces(bot).gt_trowel === 1, 'the pieces moved on disk');
+    await waitFor(() => savedPieces(partner).gt_trowel === 1 && savedPieces(partner).mb_field_notes === 1, 'the partner file matches');
+    await waitFor(() => fs.existsSync(tradesFile), 'the pair wait is saved in trades.yml');
+
+    mark = bot.lines.length;
+    bot.chat(`/almanac trade ${OUTSIDER}`);
+    await waitForLine(bot, /already traded/, 5_000, mark);
+    await reloadWith(TEST_CONFIG);
   });
 
   await step('admin reset empties the collection on disk', async () => {

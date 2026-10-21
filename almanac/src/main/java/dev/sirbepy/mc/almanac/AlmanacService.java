@@ -12,6 +12,7 @@ import dev.sirbepy.mc.almanac.reward.Blessing;
 import dev.sirbepy.mc.almanac.reward.Reward;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -33,7 +34,7 @@ public final class AlmanacService {
     private Catalog catalog;
     private AlmanacConfig config;
     private final AlmanacStore store;
-    private Consumer<UUID> onChange = id -> { };
+    private final List<Consumer<UUID>> changeListeners = new java.util.ArrayList<>();
     private BiConsumer<UUID, Blessing> onBlessing = (id, blessing) -> { };
 
     public AlmanacService(Catalog catalog, AlmanacConfig config, AlmanacStore store) {
@@ -73,19 +74,23 @@ public final class AlmanacService {
         if (completed.isPresent()) {
             syncRewards(player);
         }
-        onChange.accept(player);
+        fireChange(player);
         return new Grant(piece, count, completed);
     }
 
     public void reset(UUID player) {
         store.get(player).clear();
         store.save(player);
-        onChange.accept(player);
+        fireChange(player);
+    }
+
+    private void fireChange(UUID player) {
+        changeListeners.forEach(listener -> listener.accept(player));
     }
 
     /** Called after a player's pieces change (a grant or a reset), so titles can follow set ownership. */
     public void onChange(Consumer<UUID> listener) {
-        this.onChange = listener;
+        changeListeners.add(listener);
     }
 
     /** Called once per newly granted Archivist's Blessing, after its title and aura are equipped. */
@@ -145,6 +150,67 @@ public final class AlmanacService {
             store.save(player);
         }
         return queued;
+    }
+
+    /** How many copies of the piece the player may give away: duplicates only, and never a soulbound piece. */
+    public int tradable(UUID player, String pieceId) {
+        Piece piece = catalog.piece(pieceId).orElse(null);
+        if (piece == null || piece.soulbound()) {
+            return 0;
+        }
+        return Math.max(0, store.get(player).count(pieceId) - 1);
+    }
+
+    /** What a swap did: {@code ok} false means nothing changed; the lists are the sets each side just finished. */
+    public record Swap(boolean ok, List<PieceSet> completedForFirst, List<PieceSet> completedForSecond) {
+        static final Swap FAILED = new Swap(false, List.of(), List.of());
+    }
+
+    /**
+     * Moves {@code firstGives} to {@code second} and {@code secondGives} to {@code first} as one step. Both
+     * offers are checked against what each player owns right now (so an offer made earlier, or after an admin
+     * reset, can't be honoured past what is really there) before anything moves, and a failed save puts both
+     * collections back, so the swap happens completely or not at all. Callers run on the main thread, which is
+     * the lock: nothing else can change a collection between the check and the write.
+     */
+    public Swap swap(UUID first, Map<String, Integer> firstGives, UUID second, Map<String, Integer> secondGives) {
+        if (first.equals(second) || firstGives.isEmpty() && secondGives.isEmpty()
+                || !covers(first, firstGives) || !covers(second, secondGives)) {
+            return Swap.FAILED;
+        }
+        PlayerCollection a = store.get(first);
+        PlayerCollection b = store.get(second);
+        Map<String, Integer> beforeA = new java.util.LinkedHashMap<>(a.counts());
+        Map<String, Integer> beforeB = new java.util.LinkedHashMap<>(b.counts());
+        List<PieceSet> doneA = completedSets(first);
+        List<PieceSet> doneB = completedSets(second);
+        move(a, b, firstGives);
+        move(b, a, secondGives);
+        if (!store.save(first) || !store.save(second)) {
+            a.restore(beforeA);
+            b.restore(beforeB);
+            store.save(first);
+            store.save(second);
+            return Swap.FAILED;
+        }
+        List<PieceSet> newA = completedSets(first).stream().filter(set -> !doneA.contains(set)).toList();
+        List<PieceSet> newB = completedSets(second).stream().filter(set -> !doneB.contains(set)).toList();
+        syncRewards(first);
+        syncRewards(second);
+        fireChange(first);
+        fireChange(second);
+        return new Swap(true, newA, newB);
+    }
+
+    private boolean covers(UUID player, Map<String, Integer> gives) {
+        return gives.entrySet().stream().allMatch(give -> give.getValue() > 0 && give.getValue() <= tradable(player, give.getKey()));
+    }
+
+    private static void move(PlayerCollection from, PlayerCollection to, Map<String, Integer> gives) {
+        gives.forEach((pieceId, amount) -> {
+            from.remove(pieceId, amount);
+            to.add(pieceId, amount);
+        });
     }
 
     private PieceSet setOf(Piece piece) {

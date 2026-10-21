@@ -73,6 +73,29 @@ public final class Catalog {
         return value == null ? fallback : value.toString();
     }
 
+    /**
+     * Things the menus would silently clip: a set with more pieces than a set page has slots, a category
+     * with more sets than its page has, more categories than the main page has buttons.
+     */
+    public List<String> layoutWarnings(int maxPiecesPerSet, int maxSetsPerCategory, int maxCategories) {
+        List<String> warnings = new ArrayList<>();
+        for (PieceSet set : sets.values()) {
+            if (set.pieces().size() > maxPiecesPerSet) {
+                warnings.add("Set '" + set.id() + "' has " + set.pieces().size() + " pieces but its page shows only " + maxPiecesPerSet + ".");
+            }
+        }
+        for (Category category : Category.values()) {
+            int count = setsOf(category).size();
+            if (count > maxSetsPerCategory) {
+                warnings.add("Category '" + category.key() + "' has " + count + " sets but its page shows only " + maxSetsPerCategory + ".");
+            }
+        }
+        if (Category.values().length > maxCategories) {
+            warnings.add("There are " + Category.values().length + " categories but the main page has room for " + maxCategories + ".");
+        }
+        return warnings;
+    }
+
     public Optional<PieceSet> set(String id) {
         return Optional.ofNullable(sets.get(id));
     }

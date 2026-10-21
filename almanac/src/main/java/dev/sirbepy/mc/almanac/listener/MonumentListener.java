@@ -99,6 +99,10 @@ public final class MonumentListener implements Listener {
             return;
         }
         event.setCancelled(true);
+        // A second hit that lands after the first already took it down must not hand the item out again.
+        if (!hit.isValid()) {
+            return;
+        }
         Player player = event.getPlayer();
         if (!owner.equals(player.getUniqueId()) && !player.hasPermission("almanac.admin")) {
             announcer.send(player, "monument-denied");

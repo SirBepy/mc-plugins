@@ -43,6 +43,27 @@ public final class PlayerCollection {
         }
     }
 
+    /** Adds {@code amount} copies and returns the new count; used by trades, which move several at once. */
+    public int add(String pieceId, int amount) {
+        return counts.merge(pieceId, amount, Integer::sum);
+    }
+
+    /** Removes {@code amount} copies, never below zero; a piece at zero is forgotten entirely. */
+    public void remove(String pieceId, int amount) {
+        int left = count(pieceId) - amount;
+        if (left > 0) {
+            counts.put(pieceId, left);
+        } else {
+            counts.remove(pieceId);
+        }
+    }
+
+    /** Puts the counts back to a copy taken earlier, so a trade that failed to save leaves no trace. */
+    public void restore(Map<String, Integer> snapshot) {
+        counts.clear();
+        counts.putAll(snapshot);
+    }
+
     public void clear() {
         counts.clear();
     }

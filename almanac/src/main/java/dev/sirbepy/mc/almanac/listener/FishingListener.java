@@ -25,7 +25,9 @@ public final class FishingListener implements Listener {
         this.announcer = announcer;
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // HIGHEST so a plugin that sets the hook's wait to an absolute value at NORMAL has already done so: scaling
+    // runs last and shortens whatever the final value is, instead of being overwritten.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCast(PlayerFishEvent event) {
         if (event.getState() != PlayerFishEvent.State.FISHING
                 || !service.hasSet(event.getPlayer().getUniqueId(), SetIds.ANGLERS_INSTINCT)) {

@@ -20,7 +20,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock;
 
+import java.io.File;
 import java.util.Collection;
+import java.util.UUID;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -40,7 +42,10 @@ class CommandTest extends AlmanacTestBase {
     @BeforeEach
     void setUpCommand() {
         FakeRegistrar registrar = new FakeRegistrar();
-        new AlmanacCommand(service, menus, prestige, announcer, claims, eggs, reloads::incrementAndGet).registerInto(registrar);
+        new AlmanacCommand(service, menus, prestige, announcer, claims, eggs, trades, () -> {
+            reloads.incrementAndGet();
+            return null;
+        }).registerInto(registrar);
         dispatcher = registrar.dispatcher;
         consoleSender = server.getConsoleSender();
         console = new FakeSourceStack(consoleSender);
@@ -116,6 +121,45 @@ class CommandTest extends AlmanacTestBase {
         giveSet(alice, "green_thumb");
         dispatcher.execute("almanac admin reset Alice", console);
         assertEquals(0, totalOwned(alice));
+    }
+
+    @Test
+    void adminEditsOfAnOfflinePlayerAreSavedAndNotLeftInTheCache() throws Exception {
+        UUID offline = UUID.randomUUID();
+        File players = new File(dataDir.toFile(), "players");
+        dispatcher.execute("almanac admin give " + offline + " gt_trowel", console);
+        assertFalse(service.store().isLoaded(offline));
+        assertTrue(new dev.sirbepy.mc.almanac.data.AlmanacStore(players, java.util.logging.Logger.getLogger("t")).get(offline).owns("gt_trowel"));
+
+        dispatcher.execute("almanac admin regrant " + offline + " antler_helmet", console);
+        assertFalse(service.store().isLoaded(offline));
+        assertTrue(new dev.sirbepy.mc.almanac.data.AlmanacStore(players, java.util.logging.Logger.getLogger("t")).get(offline)
+                .rewards().isPending("antler_helmet"));
+
+        dispatcher.execute("almanac admin reset " + offline, console);
+        assertFalse(service.store().isLoaded(offline));
+        assertFalse(new dev.sirbepy.mc.almanac.data.AlmanacStore(players, java.util.logging.Logger.getLogger("t")).get(offline).owns("gt_trowel"));
+    }
+
+    @Test
+    void tradeNeedsAnOnlineTargetAndAPlayerSender() throws Exception {
+        dispatcher.execute("almanac trade Nobody", new FakeSourceStack(alice));
+        assertTrue(plain(alice.nextComponentMessage()).contains("not online"));
+        dispatcher.execute("almanac trade Alice", console);
+        assertTrue(consoleSender.nextMessage().contains("Only players"));
+        var bob = server.addPlayer("Bob");
+        dispatcher.execute("almanac trade Bob", new FakeSourceStack(alice));
+        assertTrue(trades.hasRequest(alice.getUniqueId(), bob.getUniqueId()));
+    }
+
+    @Test
+    void aFailedReloadIsReportedAndSuccessIsToo() throws Exception {
+        FakeRegistrar registrar = new FakeRegistrar();
+        new AlmanacCommand(service, menus, prestige, announcer, claims, eggs, trades, () -> "sets.yml is broken").registerInto(registrar);
+        registrar.dispatcher.execute("almanac reload", console);
+        assertTrue(consoleSender.nextMessage().contains("sets.yml is broken"));
+        dispatcher.execute("almanac reload", console);
+        assertTrue(consoleSender.nextMessage().contains("reloaded"));
     }
 
     @Test

@@ -58,6 +58,17 @@ eggs:
   # Golden eggs one player can sell per UTC day.
   daily-cap: 16
 
+trade:
+  # Players trade duplicates only; one finished trade per pair of players per this many hours.
+  # A cancelled, timed-out or failed trade does not start the wait.
+  cooldown-hours: 24
+  # Players connecting from the same IP address cannot trade (stops one person feeding their own alt).
+  block-same-ip: true
+  # Seconds an unanswered trade request stays open.
+  request-seconds: 60
+  # Seconds a trade menu can sit without a click before it is cancelled.
+  idle-seconds: 120
+
 messages:
   prefix: "<gradient:#7cd67c:#e8c872>Almanac</gradient> <dark_gray>|</dark_gray> "
   found: "<prefix>You found <piece> <gray>(<set>, <owned>/<total>)</gray>"
@@ -99,3 +110,21 @@ messages:
   pet-skin-wrong-kind: "<prefix><red>That is the wrong kind of animal for the <skin> coat. Try again.</red>"
   pet-skin-not-yours: "<prefix><red>That pet is not yours. Right-click one of your own tamed pets.</red>"
   pet-skin-unavailable: "<prefix><red>You can't choose a pet skin right now.</red>"
+  reload-failed: "<prefix><red>Reload failed, still using the previous settings: <reason></red>"
+  trade-self: "<prefix><red>You can't trade with yourself.</red>"
+  trade-offline: "<prefix><red><player> is not online.</red>"
+  trade-busy-self: "<prefix><red>Finish or close your current trade first.</red>"
+  trade-busy-other: "<prefix><red><player> is already in a trade.</red>"
+  trade-cooldown: "<prefix><red>You and <player> already traded. You can trade again in <hours> hour(s).</red>"
+  trade-same-ip: "<prefix><red>You can't trade with a player on the same connection as you.</red>"
+  trade-request-sent: "<prefix>Trade request sent to <player>. It expires in <seconds> seconds."
+  trade-request-pending: "<prefix><gray>You already asked <player>. Wait for their answer.</gray>"
+  trade-request-received: "<prefix><player> wants to trade Almanac duplicates. <accept>"
+  trade-accept-button: "<green><bold>[Click to accept]</bold></green>"
+  trade-request-expired: "<prefix><gray>Your trade request to <player> expired.</gray>"
+  trade-opened: "<prefix>Trading with <player>. Add pieces, then both press Confirm."
+  trade-cancelled: "<prefix><red>The trade with <player> was cancelled. Nothing changed.</red>"
+  trade-timed-out: "<prefix><red>The trade with <player> timed out. Nothing changed.</red>"
+  trade-failed: "<prefix><red>The trade with <player> failed because a piece was no longer available. Nothing changed.</red>"
+  trade-empty: "<prefix><red>Offer at least one piece before confirming.</red>"
+  trade-done: "<prefix>Trade with <player> complete: you gave <gave> and got <got>. <gray>You can trade with them again in <hours> hours.</gray>"

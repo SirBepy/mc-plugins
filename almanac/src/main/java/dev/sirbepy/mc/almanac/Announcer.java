@@ -34,13 +34,15 @@ public final class Announcer {
                 Placeholder.unparsed("total", String.valueOf(set.pieces().size())),
                 Placeholder.unparsed("count", String.valueOf(grant.count())));
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.4f);
-        grant.completed().ifPresent(done -> {
-            messages.send(player, "set-complete", prefix(),
-                    Placeholder.unparsed("set", done.name()),
-                    Placeholder.unparsed("bonus", done.bonus()));
-            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-            Reward.forSet(done.id()).ifPresent(reward -> rewardReady(player, reward));
-        });
+        grant.completed().ifPresent(done -> setCompleted(player, done));
+    }
+
+    public void setCompleted(Player player, PieceSet done) {
+        service.config().messages().send(player, "set-complete", prefix(),
+                Placeholder.unparsed("set", done.name()),
+                Placeholder.unparsed("bonus", done.bonus()));
+        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        Reward.forSet(done.id()).ifPresent(reward -> rewardReady(player, reward));
     }
 
     public void rewardReady(Player player, Reward reward) {

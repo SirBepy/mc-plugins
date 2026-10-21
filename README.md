@@ -52,6 +52,7 @@ modpack, the server assembly and deploy tooling, and the bot-driven end-to-end t
 | 🛒 | **[Market](market/)** | Spawn market stalls with daily rotating buyers, a Wanted board and Cosmetic Tokens for your own custom item looks. | `/market` |
 | 🎭 | **[Classes](classes/)** | Pick one of 7 RPG classes, level it to 25, spend points in a talent tree and cast real abilities. | `/class tree` |
 | ⚔️ | **[Guild](guild/)** | The Adventurer's Guild: daily and weekly contracts, server-wide bounties and ranks from E to S. | `/guild` |
+| 📖 | **[Almanac](almanac/)** | Collect pieces while farming, fishing and breeding, finish sets for bonuses, titles and auras, and trade spares with friends. | `/almanac` |
 | 🏰 | **[EndFight](endfight/)** | An illager cult fortress built around the End's pillars, standing between you and the dragon. | `/endfight status` |
 | 👹 | **[Minibosses](minibosses/)** | The Sentinel, the Tyrant and the Sovereign, world bosses hidden across the map with unique loot. | explore |
 | 🧜 | **[Merfolk](merfolk/)** | Turn villagers into merfolk with a nautilus shell and found a kingdom under the waves. | `/merfolk beds` |

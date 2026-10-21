@@ -13,6 +13,7 @@ import dev.sirbepy.mc.almanac.reward.EggMarket;
 import dev.sirbepy.mc.almanac.reward.GooseKeeper;
 import dev.sirbepy.mc.almanac.reward.Reward;
 import dev.sirbepy.mc.almanac.reward.RewardClaims;
+import dev.sirbepy.mc.almanac.trade.TradeManager;
 import dev.sirbepy.mc.core.Players;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -21,6 +22,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** {@code /almanac} opens the menu for everyone; give, reset and reload are ops only. */
 public final class AlmanacCommand {
@@ -31,16 +33,19 @@ public final class AlmanacCommand {
     private final Announcer announcer;
     private final RewardClaims claims;
     private final EggMarket eggs;
-    private final Runnable reload;
+    private final TradeManager trades;
+    /** Reloads the config and sets.yml; returns why it failed, or null when it worked. */
+    private final Supplier<String> reload;
 
     public AlmanacCommand(AlmanacService service, AlmanacMenus menus, PrestigeMenus prestige, Announcer announcer, RewardClaims claims,
-                          EggMarket eggs, Runnable reload) {
+                          EggMarket eggs, TradeManager trades, Supplier<String> reload) {
         this.service = service;
         this.menus = menus;
         this.prestige = prestige;
         this.announcer = announcer;
         this.claims = claims;
         this.eggs = eggs;
+        this.trades = trades;
         this.reload = reload;
     }
 
@@ -49,12 +54,23 @@ public final class AlmanacCommand {
                 .executes(this::open)
                 .then(Commands.literal("claim").executes(this::claim))
                 .then(Commands.literal("prestige").executes(this::openPrestige))
+                .then(Commands.literal("trade")
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((c, builder) -> {
+                                    Bukkit.getOnlinePlayers().forEach(online -> builder.suggest(online.getName()));
+                                    return builder.buildFuture();
+                                })
+                                .executes(this::trade)))
                 .then(Commands.literal("sell").then(Commands.literal("eggs").executes(this::sellEggs)))
                 .then(Commands.literal("reload")
                         .requires(AlmanacCommand::isAdmin)
                         .executes(c -> {
-                            reload.run();
-                            announcer.send(c.getSource().getSender(), "reloaded");
+                            String failure = reload.get();
+                            if (failure == null) {
+                                announcer.send(c.getSource().getSender(), "reloaded");
+                            } else {
+                                announcer.send(c.getSource().getSender(), "reload-failed", Placeholder.unparsed("reason", failure));
+                            }
                             return Command.SINGLE_SUCCESS;
                         }))
                 .then(Commands.literal("admin")
@@ -100,6 +116,21 @@ public final class AlmanacCommand {
             prestige.open(player);
         } else {
             announcer.send(c.getSource().getSender(), "players-only");
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int trade(CommandContext<CommandSourceStack> c) {
+        if (!(c.getSource().getSender() instanceof Player player)) {
+            announcer.send(c.getSource().getSender(), "players-only");
+            return Command.SINGLE_SUCCESS;
+        }
+        String name = StringArgumentType.getString(c, "player");
+        Player other = Bukkit.getPlayerExact(name);
+        if (other == null) {
+            announcer.send(player, "trade-offline", Placeholder.unparsed("player", name));
+        } else {
+            trades.request(player, other);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -166,6 +197,7 @@ public final class AlmanacCommand {
         if (target != null) {
             service.collection(target).rewards().requeue(reward.id());
             service.store().save(target);
+            releaseIfOffline(target);
             announcer.send(sender, "regranted", Placeholder.unparsed("reward", reward.label()),
                     Placeholder.unparsed("player", StringArgumentType.getString(c, "player")));
         }
@@ -189,6 +221,7 @@ public final class AlmanacCommand {
         if (online != null) {
             announcer.announce(online, grant);
         }
+        releaseIfOffline(target);
         announcer.send(sender, "gave", Placeholder.unparsed("piece", piece.name()),
                 Placeholder.unparsed("player", StringArgumentType.getString(c, "player")));
         return Command.SINGLE_SUCCESS;
@@ -198,10 +231,18 @@ public final class AlmanacCommand {
         UUID target = target(c);
         if (target != null) {
             service.reset(target);
+            releaseIfOffline(target);
             announcer.send(c.getSource().getSender(), "reset",
                     Placeholder.unparsed("player", StringArgumentType.getString(c, "player")));
         }
         return Command.SINGLE_SUCCESS;
+    }
+
+    /** An admin edit of someone who is offline loads their file; drop it again so the cache only holds players on the server. */
+    private void releaseIfOffline(UUID target) {
+        if (Bukkit.getPlayer(target) == null) {
+            service.store().unload(target);
+        }
     }
 
     private UUID target(CommandContext<CommandSourceStack> c) {

@@ -199,6 +199,10 @@ The cartel flip phone: Archontopouloi's Shenron wish (2026-10-06). Right-clickin
 - **Fully ranged, both cousins, both modes (Joe, 2026-10-07, replacing the council's Marco-only pistol and its 36 h cooldown):** the crossbow carries Piercing IV, Quick Charge III and Power V. The plugin fires the bolts itself (a zombie has no ranged attack), so it applies all three: bolts pierce 4 entities, reload in half a second, and do 2.5x an arrow's base damage (Power V's +150%). They keep their distance (close in past 8 blocks, back off inside 4), never melee, and their bolts hurt only who the call lets them fight, with no knockback; nobody can pick the bolts up.
 - Every limit and the reasoning behind it: `docs/cartel.md`. `/cartel` (op) gives phones and checks or resets cooldowns.
 
+## Almanac plugin
+
+CoffiebagSupreme's End wish: collectible pieces from farming, fishing and breeding, set bonuses, unique rewards, titles and auras, and pair trading of spares. The design and build contract (rates, sets, trading rules, accepted changes) is in [almanac.md](almanac.md); `/almanac` opens it in game.
+
 ## Testing
 
 1. **Unit tests** (JUnit 5, plain logic wherever possible: points math, cooldowns, duration parsing, grant expiry, name validation). MockBukkit for listener/command behavior where it supports the API used.

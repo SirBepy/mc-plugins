@@ -17,6 +17,8 @@ import dev.sirbepy.mc.almanac.reward.EggMarket;
 import dev.sirbepy.mc.almanac.reward.GooseKeeper;
 import dev.sirbepy.mc.almanac.reward.RewardClaims;
 import dev.sirbepy.mc.almanac.reward.TitleService;
+import dev.sirbepy.mc.almanac.trade.TradeLedger;
+import dev.sirbepy.mc.almanac.trade.TradeManager;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -63,6 +65,10 @@ public abstract class AlmanacTestBase {
     protected PetSkins pets;
     protected AlmanacMenus menus;
     protected PrestigeMenus prestige;
+    protected TradeLedger ledger;
+    protected TradeManager trades;
+    /** Player name to the IP the trade rules see; a name not listed has no known address. */
+    protected final java.util.Map<String, String> addresses = new java.util.HashMap<>();
     /** Every aura puff the tick task asked for, as "player:aura". */
     protected final List<String> puffs = new ArrayList<>();
     /** Every title tag shown or hidden through the sink, as "name" or "-". */
@@ -101,6 +107,9 @@ public abstract class AlmanacTestBase {
         menus = new AlmanacMenus(service);
         prestige = new PrestigeMenus(titles, auras, pets, announcer, () -> menus);
         menus.prestige(prestige);
+        ledger = new TradeLedger(new File(dataDir.toFile(), "trades.yml"), Logger.getLogger("almanac-test"));
+        trades = new TradeManager(service, ledger, announcer, () -> now, player -> addresses.get(player.getName()));
+        service.onChange(trades::onCollectionChanged);
         service.onBlessing((id, blessing) -> {
             titles.refresh(id);
             auras.refresh(id);

@@ -126,12 +126,24 @@ One equipped aura/title per player, chosen in the GUI.
   variants cannot do it, fall back to a name-tag style "skin" label and write the limit in section 9.
 
 ### 2.9 Trading (phase 4)
-`/almanac trade <player>` opens a shared trade menu for both; both confirm; one critical section
-under a lock applies the swap atomically or not at all. Only duplicates and non-soulbound pieces are
-tradable. One completed session per player pair per 24 h, key = sorted UUID pair, stored in
-`trades.yml` (survives restarts and relogs). Alt block: players sharing an IP cannot trade (config
-`trade.block-same-ip`). A cancelled or failed trade does not start the cooldown. One-time rewards
-(titles, cosmetics, goose, helmet, monument, pet-skin) are never tradable.
+`/almanac trade <player>` asks the other player (a clickable accept line); when they run `/almanac trade <you>` back, or
+click it, a shared trade menu opens for both. Each side adds spare pieces from its own picker, both press Confirm, and
+`AlmanacService.swap` applies both offers in one step or not at all. Only duplicates (count beyond 1) of non-soulbound
+pieces are tradable, so a player's last copy of any piece, and with it every set bonus, stays theirs. One completed
+session per player pair per 24 h, key = sorted UUID pair, stored in `trades.yml` (survives restarts and relogs). Alt
+block: players sharing an IP cannot trade (config `trade.block-same-ip`). A cancelled, timed-out, disconnected or failed
+trade does not start the wait. One-time rewards (titles, cosmetics, goose, helmet, monument, pet-skin) are never
+tradable because they are flags, not pieces.
+
+How it stays safe:
+- The menu holds icons only and the core menu listener cancels every raw click and drag, so there is no item to take.
+- A player is in at most one session; a player has one outgoing request, and a new one replaces the old; crossed
+  requests (A asks B while B asks A) open a single session. Requests expire (`trade.request-seconds`), idle menus
+  cancel (`trade.idle-seconds`).
+- Any change to either offer clears both confirmations. Closing the menu, quitting, a reload or a timeout cancels.
+- At the final step both offers are re-checked against what each player owns now; a failed check or a failed save
+  (both collections are rolled back) cancels with no cooldown.
+- A piece received can finish a set; the receiver gets that set's normal reward queue and message.
 
 ### 2.10 Persistence and safety rules for every phase
 - All state is per UUID, written on change and on quit, atomic file replace.
@@ -161,7 +173,7 @@ Breeding Monument; pending-rewards claim; resource-pack models/textures for the 
 Master Breeder title. Tests + e2e.
 **Phase 3 (prestige):** titles, auras, cosmetics for the three activity completions; GUI for
 choosing title/aura; Archivist's Blessing claims; the pet-skin pick. Tests + e2e.
-**Phase 4 (trading and hardening):** pair trading with persistent cooldown, same-IP block, atomicity;
+**Phase 4 (trading and hardening, built 2026-10-22):** pair trading with persistent cooldown, same-IP block, atomicity;
 exploit sweep (rapid events, relog/disconnect mid-trade, concurrent trade attempts, duplicate claims);
 docs; README row. Tests + e2e.
 
@@ -196,8 +208,8 @@ left open.
   older on-disk config falls back to the jar's default.
 - **`sets.yml` is copied out only when absent.** A later piece or set change in the jar does not reach an
   existing live `plugins/Almanac/sets.yml`; the hub must replace that file by hand (then `/almanac reload`).
-- **Phase 1 commands:** `/almanac`, `/almanac reload`, `/almanac admin give|reset`. `trade` is not registered
-  until phase 4 (`claim` and `sell eggs` arrived in phase 2).
+- **Phase 1 commands:** `/almanac`, `/almanac reload`, `/almanac admin give|reset`. `trade` arrived in phase 4
+  (`claim` and `sell eggs` in phase 2).
 - **Admin permission** is `almanac.admin` (op default). The e2e suite swaps in a config where every chance
   is 1.0 and restores it afterwards.
 
@@ -268,3 +280,28 @@ Phase 3 (2026-10-22). No rate, set or bonus value changed; no stat buff anywhere
 - **Unverified (no 26.3 client):** the three headpiece models and icons, the aura particles' look and the pack's paper.json on a
   real client. The pack test checks that every cosmetic key the plugin stamps is selected, every model and texture resolves, every
   element is inside the model bounds and no worn element overlaps the skin's hat layer.
+
+Phase 4 (2026-10-22). No rate, set or bonus value changed.
+- **Trading as built** is section 2.9. Choices the contract left open: a gift is allowed (one side may offer nothing, but at
+  least one piece must be on the table); at most 16 distinct pieces per side (the menu's offer slots); the request is an
+  answer-by-command handshake with a clickable accept line, `trade.request-seconds` 60 and `trade.idle-seconds` 120; no
+  distance or world requirement. New config: `trade.cooldown-hours` 24, `trade.block-same-ip` true, `trade.request-seconds`,
+  `trade.idle-seconds`, plus `trade-*` and `reload-failed` messages (a live config without them falls back to the jar).
+- **Same-IP rule limit:** it compares the connecting address the server sees. Players behind a shared proxy or tunnel look
+  identical, and an address Paper cannot read (null) is never treated as a match.
+- **A completed swap writes `trades.yml` after the collections.** If that one write fails the wait still holds until restart
+  and the failure is logged; the swap itself is not undone.
+- **Reload is all or nothing.** `/almanac reload` reads config.yml and sets.yml together; an unreadable file, or a sets.yml
+  with no usable set, leaves the previous catalog and settings running and reports why (`Reloader`). A good reload cancels
+  open trades. The aura and sparkle task intervals are read at startup only.
+- **Catalog layout warnings** at load: a set with more than 7 pieces, a category with more than 7 sets, or more categories
+  than the main page has buttons (3) is logged, because the menus show no more than that. (Category is an enum of three,
+  so the last case cannot happen from sets.yml.)
+- **Admin edits of an offline player** (`give`, `reset`, `regrant`) are saved and then released from the cache, and no
+  name tag or aura is updated for someone who is not on the server.
+- **Change listeners:** `AlmanacService.onChange` now accepts several listeners (titles and open trades both need it).
+- **Angler's Instinct** scales the wait at `HIGHEST` priority so a plugin that pins the hook's wait absolutely at an earlier
+  priority is scaled rather than overwritten.
+- **Monument:** a hit on an already-removed hitbox is ignored, so a second hit in the same tick cannot hand the item out twice.
+- **Swept, no change needed:** farming and fishing rolls are one per vanilla event with no cooldown by design (breeding has
+  its 30 s window); claims, egg sales and pet skins already pay or spend in the same step they record it.

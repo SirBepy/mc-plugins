@@ -19,6 +19,9 @@ import dev.sirbepy.mc.almanac.listener.MonumentListener;
 import dev.sirbepy.mc.almanac.listener.ShearListener;
 import dev.sirbepy.mc.almanac.listener.ShinyListener;
 import dev.sirbepy.mc.almanac.listener.SessionListener;
+import dev.sirbepy.mc.almanac.listener.TradeListener;
+import dev.sirbepy.mc.almanac.trade.TradeLedger;
+import dev.sirbepy.mc.almanac.trade.TradeManager;
 import dev.sirbepy.mc.almanac.model.Catalog;
 import dev.sirbepy.mc.almanac.reward.EggMarket;
 import dev.sirbepy.mc.almanac.reward.GooseKeeper;
@@ -38,6 +41,7 @@ import java.util.Random;
 public final class AlmanacPlugin extends JavaPlugin {
 
     private AlmanacService service;
+    private TradeManager trades;
 
     @Override
     public void onEnable() {
@@ -46,7 +50,7 @@ public final class AlmanacPlugin extends JavaPlugin {
             saveResource("sets.yml", false);
         }
         AlmanacStore store = new AlmanacStore(new File(getDataFolder(), "players"), getLogger());
-        service = new AlmanacService(loadCatalog(), new AlmanacConfig(getConfig()), store);
+        service = new AlmanacService(startupCatalog(), new AlmanacConfig(getConfig()), store);
         Random random = new Random();
         DropEngine engine = new DropEngine(service, random, System::currentTimeMillis);
         Announcer announcer = new Announcer(service);
@@ -66,12 +70,20 @@ public final class AlmanacPlugin extends JavaPlugin {
         if (pm.isPluginEnabled("Names")) {
             titles.attach(NamesTitleSink.load(getServer()));
         }
-        service.onChange(titles::refresh);
+        trades = new TradeManager(service, new TradeLedger(new File(getDataFolder(), "trades.yml"), getLogger()), announcer,
+                System::currentTimeMillis, TradeManager::addressOf);
+        // An admin edit of an offline player changes their file only: there is no name tag or aura to update.
+        service.onChange(id -> {
+            if (getServer().getPlayer(id) != null) {
+                titles.refresh(id);
+            }
+            trades.onCollectionChanged(id);
+        });
         service.onBlessing((id, blessing) -> {
-            titles.refresh(id);
-            auras.refresh(id);
             var online = getServer().getPlayer(id);
             if (online != null) {
+                titles.refresh(id);
+                auras.refresh(id);
                 announcer.blessing(online, blessing);
             }
         });
@@ -79,6 +91,8 @@ public final class AlmanacPlugin extends JavaPlugin {
         PrestigeMenus prestige = new PrestigeMenus(titles, auras, petSkins, announcer, () -> menus);
         menus.prestige(prestige);
         pm.registerEvents(new PetSkinListener(petSkins, announcer), this);
+        pm.registerEvents(new TradeListener(trades), this);
+        getServer().getScheduler().runTaskTimer(this, trades::tick, 20L, 20L);
         pm.registerEvents(shinies, this);
         pm.registerEvents(new AnimalListener(geese, shinies), this);
         pm.registerEvents(new ShearListener(service), this);
@@ -102,27 +116,34 @@ public final class AlmanacPlugin extends JavaPlugin {
         ServiceAlmanacApi.register(getServer().getServicesManager(), this, service);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
                 event -> new AlmanacCommand(service, menus, prestige, announcer,
-                        new RewardClaims(service, geese), new EggMarket(service, System::currentTimeMillis), this::reload).registerInto(event.registrar()));
+                        new RewardClaims(service, geese), new EggMarket(service, System::currentTimeMillis), trades, this::reload).registerInto(event.registrar()));
     }
 
     @Override
     public void onDisable() {
+        if (trades != null) {
+            trades.cancelAll();
+        }
         if (service != null) {
             service.store().saveAll();
         }
     }
 
-    private Catalog loadCatalog() {
+    /** At startup a bad sets.yml leaves an empty Almanac (there is nothing older to keep) and says so loudly. */
+    private Catalog startupCatalog() {
         try {
-            return Catalog.parse(YamlFiles.load(new File(getDataFolder(), "sets.yml")), getLogger());
+            return Reloader.readCatalog(getDataFolder(), getLogger());
         } catch (IOException e) {
-            getLogger().severe("sets.yml is unreadable, the Almanac is empty until it is fixed: " + e.getMessage());
+            getLogger().severe("sets.yml is unusable, the Almanac is empty until it is fixed: " + e.getMessage());
             return Catalog.parse(new YamlConfiguration(), getLogger());
         }
     }
 
-    private void reload() {
-        reloadConfig();
-        service.reload(loadCatalog(), new AlmanacConfig(getConfig()));
+    private String reload() {
+        String failure = new Reloader(getDataFolder(), getLogger(), service, trades).reload();
+        if (failure == null) {
+            reloadConfig();
+        }
+        return failure;
     }
 }

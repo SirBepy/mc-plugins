@@ -85,10 +85,11 @@ public final class AlmanacStore {
         }
     }
 
-    public void save(UUID id) {
+    /** False when the file could not be written, so a caller that must not lose a change can roll it back. */
+    public boolean save(UUID id) {
         PlayerCollection collection = cache.get(id);
         if (collection == null) {
-            return;
+            return true;
         }
         YamlConfiguration yaml = new YamlConfiguration();
         collection.counts().forEach((pieceId, count) -> yaml.set("pieces." + pieceId, count));
@@ -112,9 +113,16 @@ public final class AlmanacStore {
         }
         try {
             YamlFiles.saveAtomically(yaml, file(id));
+            return true;
         } catch (IOException e) {
             log.log(Level.SEVERE, "Could not save the collection of " + id, e);
+            return false;
         }
+    }
+
+    /** True while the collection is cached, i.e. the player is online or an admin command has not released it. */
+    public boolean isLoaded(UUID id) {
+        return cache.containsKey(id);
     }
 
     /** Saves and drops the cached copy, so the next {@link #get} re-reads the file. */

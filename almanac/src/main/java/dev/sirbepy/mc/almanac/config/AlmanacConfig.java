@@ -40,6 +40,10 @@ public final class AlmanacConfig {
     private final long gooseReclaimMillis;
     private final double eggPrice;
     private final int eggDailyCap;
+    private final long tradeCooldownMillis;
+    private final boolean tradeBlockSameIp;
+    private final long tradeRequestMillis;
+    private final long tradeIdleMillis;
     private final Messages messages;
 
     public AlmanacConfig(ConfigurationSection section) {
@@ -72,6 +76,10 @@ public final class AlmanacConfig {
         gooseReclaimMillis = Math.round(number(section, defaults, "goose.reclaim-days") * 86_400_000L);
         eggPrice = number(section, defaults, "eggs.price");
         eggDailyCap = (int) Math.round(number(section, defaults, "eggs.daily-cap"));
+        tradeCooldownMillis = Math.round(number(section, defaults, "trade.cooldown-hours") * 3_600_000L);
+        tradeBlockSameIp = section.getBoolean("trade.block-same-ip", defaults.getBoolean("trade.block-same-ip", true));
+        tradeRequestMillis = Math.round(number(section, defaults, "trade.request-seconds") * 1000);
+        tradeIdleMillis = Math.round(number(section, defaults, "trade.idle-seconds") * 1000);
         messages = new Messages(mergedMessages(section, defaults));
     }
 
@@ -191,6 +199,25 @@ public final class AlmanacConfig {
 
     public int eggDailyCap() {
         return eggDailyCap;
+    }
+
+    /** How long a pair must wait after a completed trade before they can trade again. */
+    public long tradeCooldownMillis() {
+        return tradeCooldownMillis;
+    }
+
+    public boolean tradeBlockSameIp() {
+        return tradeBlockSameIp;
+    }
+
+    /** How long an unanswered trade request stays open. */
+    public long tradeRequestMillis() {
+        return tradeRequestMillis;
+    }
+
+    /** A trade menu with no click for this long is cancelled. */
+    public long tradeIdleMillis() {
+        return tradeIdleMillis;
     }
 
     public Messages messages() {
