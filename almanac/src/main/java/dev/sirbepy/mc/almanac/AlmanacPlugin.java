@@ -76,7 +76,7 @@ public final class AlmanacPlugin extends JavaPlugin {
             }
         });
         PetSkins petSkins = new PetSkins(service);
-        PrestigeMenus prestige = new PrestigeMenus(service, titles, auras, petSkins, announcer, () -> menus);
+        PrestigeMenus prestige = new PrestigeMenus(titles, auras, petSkins, announcer, () -> menus);
         menus.prestige(prestige);
         pm.registerEvents(new PetSkinListener(petSkins, announcer), this);
         pm.registerEvents(shinies, this);

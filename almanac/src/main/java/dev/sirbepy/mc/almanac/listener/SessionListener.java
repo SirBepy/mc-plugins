@@ -7,7 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-/** Frees a player's cached collection breeding cooldown and aura when they leave. */
+/** Frees a player's cached collection, breeding cooldown and aura when they leave. */
 public final class SessionListener implements Listener {
 
     private final AlmanacStore store;

@@ -1,10 +1,10 @@
 package dev.sirbepy.mc.almanac.listener;
 
 import dev.sirbepy.mc.almanac.Announcer;
+import dev.sirbepy.mc.almanac.pet.PetSkin;
 import dev.sirbepy.mc.almanac.pet.PetSkins;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -26,8 +26,8 @@ public final class PetSkinListener implements Listener {
     public void onClick(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
         var skin = skins.armed(player.getUniqueId());
-        // Only tameables are ours; clicking a villager or a chest minecart with a pick armed does what it always did.
-        if (skin == null || event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Tameable)) {
+        // Only the animals a skin exists for are ours; a horse, a villager or a minecart clicked with a pick armed does what it always did.
+        if (skin == null || event.getHand() != EquipmentSlot.HAND || PetSkin.of(event.getRightClicked().getType()).isEmpty()) {
             return;
         }
         // The player meant this click for the pet, not to sit it down or feed it.

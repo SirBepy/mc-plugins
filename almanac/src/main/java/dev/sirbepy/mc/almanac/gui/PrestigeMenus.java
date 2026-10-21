@@ -44,11 +44,9 @@ public final class PrestigeMenus {
     private final PetSkins pets;
     private final Announcer announcer;
     private final Supplier<AlmanacMenus> main;
-    private final dev.sirbepy.mc.almanac.AlmanacService service;
 
-    public PrestigeMenus(dev.sirbepy.mc.almanac.AlmanacService service, TitleService titles, AuraService auras, PetSkins pets,
+    public PrestigeMenus(TitleService titles, AuraService auras, PetSkins pets,
                          Announcer announcer, Supplier<AlmanacMenus> main) {
-        this.service = service;
         this.titles = titles;
         this.auras = auras;
         this.pets = pets;

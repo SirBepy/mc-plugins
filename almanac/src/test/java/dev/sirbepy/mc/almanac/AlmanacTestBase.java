@@ -99,7 +99,7 @@ public abstract class AlmanacTestBase {
         auras = new AuraService(service, (player, aura) -> puffs.add(player.getName() + ":" + aura.id()));
         pets = new PetSkins(service);
         menus = new AlmanacMenus(service);
-        prestige = new PrestigeMenus(service, titles, auras, pets, announcer, () -> menus);
+        prestige = new PrestigeMenus(titles, auras, pets, announcer, () -> menus);
         menus.prestige(prestige);
         service.onBlessing((id, blessing) -> {
             titles.refresh(id);
