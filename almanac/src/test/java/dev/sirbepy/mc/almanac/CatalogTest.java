@@ -54,7 +54,8 @@ class CatalogTest extends AlmanacTestBase {
         yaml.set("sets.s.pieces", List.of(
                 Map.of("id", "ok", "tier", "common", "icon", "WHEAT"),
                 Map.of("id", "badicon", "tier", "common", "icon", "NOT_A_MATERIAL"),
-                Map.of("id", "badtier", "tier", "mythic", "icon", "WHEAT")));
+                Map.of("id", "badtier", "tier", "mythic", "icon", "WHEAT"),
+                Map.of("id", "blockonly", "tier", "common", "icon", "WATER")));
         Catalog parsed = Catalog.parse(yaml, Logger.getLogger("test"));
         assertEquals(1, parsed.pieces().size());
     }

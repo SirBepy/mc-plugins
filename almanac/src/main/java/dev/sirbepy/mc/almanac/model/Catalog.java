@@ -59,7 +59,8 @@ public final class Catalog {
         String id = text(raw, "id", null);
         Optional<Tier> tier = Tier.parse(text(raw, "tier", ""));
         Material icon = Material.matchMaterial(text(raw, "icon", ""));
-        if (id == null || tier.isEmpty() || icon == null) {
+        // A block-only material (WATER, FIRE) can't be an ItemStack, so it would throw when a menu opens.
+        if (id == null || tier.isEmpty() || icon == null || !icon.isItem()) {
             log.warning("Skipping a piece in set '" + setId + "': needs an id, a tier and a valid icon (" + raw + ").");
             return null;
         }
