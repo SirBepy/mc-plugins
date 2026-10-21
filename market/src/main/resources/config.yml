@@ -193,3 +193,5 @@ messages:
   # Starter Shop Boost (Joe, 2026-10-11): shown on every boosted sale at a spawn stall.
   # <bonus> whole/cents dollars, <multiplier> e.g. 2.4.
   starter-boost-sale: "<green>+<bonus> Starter Boost (<multiplier>x)</green>"
+  # Almanac Merchant's Eye: the extra coins on a Fishmonger sale. <bonus> in dollars.
+  merchants-eye-sale: "<green>+<bonus> Merchant's Eye</green>"

@@ -25,4 +25,8 @@ dependencies {
     // softdepend, not a hard dependency, so this must never get bundled into market's shaded jar.
     compileOnly(project(":dragonballs"))
     testImplementation(project(":dragonballs"))
+
+    // Merchant's Eye reads the Almanac's bonus through a plain function in MarketPlugin; only the
+    // AlmanacApi interface is referenced there, behind an isPluginEnabled check. Not shaded.
+    compileOnly(project(":almanac"))
 }

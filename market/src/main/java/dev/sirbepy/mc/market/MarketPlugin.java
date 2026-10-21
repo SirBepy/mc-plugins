@@ -69,6 +69,10 @@ public final class MarketPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(watches, this);
         discordLinks = new MarketDiscordLinks(new File(getDataFolder(), "discord-links.yml"), getLogger());
         dealAnnouncer = new DealAnnouncer(market, watches, discordLinks, config::get, getServer());
+        // Before the Starter Boost, so it sees the Fishmonger's base pay and the Merchant's Eye top-up
+        // lands inside its own measured window (both listen at MONITOR, in registration order).
+        getServer().getPluginManager().registerEvents(new MerchantsEye(market, config::get, this::balance, this::pay,
+                id -> AlmanacBonus.merchant(getServer(), id)), this);
         starterBoost = new StarterBoost(market, config::get, this::balance, this::pay,
                 new File(getDataFolder(), "starter-boost.yml"), getLogger());
         getServer().getPluginManager().registerEvents(starterBoost, this);

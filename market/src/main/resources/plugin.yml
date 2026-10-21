@@ -9,7 +9,8 @@ author: sirbepy
 # DragonBalls: not for its own economy (Vault/VaultUnlocked cover that), but so the Homes/Cosmetics
 # shops can see dragonballs' DebtService (a wish-debt block) via the ServicesManager, the
 # same cross-plugin pattern guild already uses for Names' NamesApi.
-softdepend: [Vault, VaultUnlocked, DragonBalls]
+# Almanac: its Merchant's Eye set adds coins to Fishmonger sales (AlmanacApi via the ServicesManager).
+softdepend: [Vault, VaultUnlocked, DragonBalls, Almanac]
 
 permissions:
   market.price:
