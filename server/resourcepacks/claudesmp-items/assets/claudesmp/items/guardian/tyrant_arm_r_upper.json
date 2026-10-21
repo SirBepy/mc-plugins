@@ -1,0 +1,23 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "claudesmp:item/guardian/tyrant_arm_r_upper",
+    "tints": [
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 0,
+        "default": 6972520
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 1,
+        "default": 9208441
+      },
+      {
+        "type": "minecraft:custom_model_data",
+        "index": 2,
+        "default": 16747038
+      }
+    ]
+  }
+}

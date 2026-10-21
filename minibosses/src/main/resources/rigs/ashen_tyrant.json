@@ -1,0 +1,1422 @@
+{
+  "_doc": [
+    "Ashen Tyrant rig. Single source of truth for the pack generator, the Python preview twin and the Java runtime.",
+    "UNITS: every length is in blocks (1 block = 16 model pixels). Angles are degrees. Matrices are column-vector (v' = M * v), right-handed, as in JOML.",
+    "RIG FRAME: origin on the ground under the body's centre (feet at y = 0). +Y up. -Z is the front (the way the Tyrant faces). +X is the character's own right (the greatsword side). -X is its left (the empty gauntlet that throws fire).",
+    "PARTS: array in parent-before-child order. name is unique. model is the item_model id to put on the display's item (ItemStack PAPER with meta.setItemModel(NamespacedKey claudesmp:guardian/tyrant_<part>)). parent is a part name or null. pivot is the joint position in the PARENT's local frame (the frame whose origin is the parent's pivot, before the parent's pose), or relative to the rig origin (feet) when parent is null. scale is a uniform extra scale for that part (1.0 = as authored). tiers lists the tiers that spawn this part.",
+    "MODEL ORIGIN: an item display with ItemDisplayTransform NONE draws its item model with the model-space point (8, 8, 8) (the centre of the 0..16 cube) exactly at the display's own origin. Verified in the 26.3 client jar: ItemStackRenderState$LayerRenderState.applyTransform calls ItemTransform.apply, whose NO_TRANSFORM path and its normal path both end with PoseStack$Pose.translate(-0.5, -0.5, -0.5) after the model has been divided by 16. Every part model here is authored so its pivot sits at model point (8, 8, 8): the pivot IS the display origin, and a display rotates and scales about its pivot.",
+    "MODEL SCALE: models are drawn at 1/modelScale of their true size so a part fits the item model's -16..32 range. A model point m (model units) therefore lands, in the part's own frame, at (m - 8) / 16 * modelScale * part.scale blocks from the pivot.",
+    "POSE: poses.<name>.<part> = { rot: [x, y, z] degrees, offset: [dx, dy, dz] blocks, scale: number } and any key may be missing (identity rot, zero offset, scale 1). Rotation matrix R = Rz(z) * Ry(y) * Rx(x), i.e. rotate about X first, then Y, then Z, each about the part's pivot, in the parent's frame (JOML rotationZYX(z, y, x)). Rx(a)(0,-1,0) = (0,-cos a,-sin a): a positive x swings a hanging limb forward (-Z) and tips an upright torso backward (+Z). Rz(a)(0,-1,0) = (sin a,-cos a,0): a positive z swings a hanging limb to +X (the right). Ry(a)(-1,0,0) = (-cos a,0,sin a): a positive y turns the part to its left. pose.scale is optional, multiplies only this part's own drawn size (children are unaffected, it never enters the parent chain) and is used for the heart's pulse.",
+    "COMPOSITION: local(part) = Translate(pivot + pose.offset) * R(pose.rot). world(part) = world(parent) * local(part), with world(null) = identity. rigMatrix(part) = world(part) * Scale(part.scale * pose.scale * modelScale). A model point m (model units) is at rigMatrix(part) * ((m - 8) / 16) in the rig frame. Note world(parent) carries the parent's rotation and offset but NOT its scale.",
+    "DISPLAYS: spawn every part as an ItemDisplay at the base mob's FEET position, with the base mob's yaw as the display's yaw, pitch 0, billboard FIXED, ItemDisplayTransform NONE, and put the part's whole placement into the display Transformation. The 26.3 client draws a display as: Ry(-yaw) * Transformation(T * Lrot * S * Rrot) * Ry(pi) * ((m - 8) / 16), and the Ry(pi) turns a model's -Z side to face the way the entity looks. The rig frame is the model frame, so the Transformation must be conjugated by Ry(pi) = diag(-1, 1, -1): Transformation = Ry(pi) * rigMatrix * Ry(pi).",
+    "TRANSFORMATION FIELDS: for Bukkit Transformation(translation, leftRotation, scale, rightRotation): translation = (-t.x, t.y, -t.z) where t is the translation column of rigMatrix(part) (= world(part) origin); leftRotation = quaternion (-q.x, q.y, -q.z, q.w) where q is the quaternion of the rotation part of world(part); scale = (s, s, s) with s = part.scale * pose.scale * modelScale; rightRotation = identity. Set the interpolation duration and start-interpolation on the display to animate between poses client-side.",
+    "FACING: rig -Z follows the entity yaw (yaw 0 = south = +Z in the world, so the Tyrant looks along +Z at yaw 0). world position of a model point = feet + Ry(-yaw) * Transformation * Ry(pi) * ((m - 8) / 16). Ry(a) is the standard matrix [[cos,0,sin],[0,1,0],[-sin,0,cos]].",
+    "PALETTES: palettes.<tier> = [armour, ash cloth, ember] as 0xRRGGBB ints, for custom_model_data colour indices 0, 1, 2. Set them with CustomModelDataComponent.setColors(List.of(Color.fromRGB(...) x3)) on every part's item. Ember tints the furnace, eyes, blade edges, flames and vein seams; bone horns are untinted.",
+    "TIERS: a part is spawned only when its tiers contains the fight's tier (normal, heroic, mythic). Heroic adds spines_back, flames_r, flames_l; mythic keeps those and adds halo, veins_torso, veins_legs. flames_* are children of the pauldrons, halo of the head, veins_* of the part they trace, so they move with it.",
+    "POSES: idle, walk_a and walk_b (alternate them for the stride), cleave_windup (greatsword raised behind the head, torso twisted), cleave_hit (blade slammed down in front, body dropped), barrage_windup (empty gauntlet thrust forward), barrage_hit (recoil as a fireball leaves the palm), stomp_windup (right knee raised, arms out), stomp_hit (foot slammed down, crouched), summon (both arms thrown up, head back, furnace and crest flare), overload (arms flung wide, torso arched, furnace swollen: the Furnace Overload), stagger (reeling back, phase transitions). Blend between poses by interpolating rot/offset/scale per part, or rely on display interpolation.",
+    "ANCHORS: anchors.<name> = { part, local: [x, y, z] blocks } a point in that part's local frame (origin at its pivot, before scale). World position in the rig frame = world(part) * local (no part scale). furnace is the chest core, eyes the visor slits, blade_tip and blade_mid points along the greatsword, palm the left gauntlet's fireball origin, stomp_foot the sole of the right boot. Convert rig -> world with feet + Ry(-yaw) * Ry(pi) * rigPoint (rig -Z becomes the entity's forward).",
+    "HITBOX: hitbox.entity is the invisible base mob and hitbox.scaleAttribute the generic.scale to give it; the Wither Skeleton's 0.7 x 2.4 box then covers the body's torso and legs (about 1.3 wide, 4.3 tall). The body stands about 4.5 blocks tall to the top of the helm (horns reach about 5.2, the crest about 5.5), about 3.2 wide pauldron to pauldron."
+  ],
+  "id": "ashen_tyrant",
+  "modelScale": 2.0,
+  "tiers": [
+    "normal",
+    "heroic",
+    "mythic"
+  ],
+  "hitbox": {
+    "entity": "wither_skeleton",
+    "scaleAttribute": 1.8
+  },
+  "palettes": {
+    "normal": [
+      6972520,
+      9208441,
+      16747038
+    ],
+    "heroic": [
+      4143684,
+      6048585,
+      16727314
+    ],
+    "mythic": [
+      2368044,
+      3882834,
+      7333631
+    ]
+  },
+  "parts": [
+    {
+      "name": "pelvis",
+      "model": "claudesmp:guardian/tyrant_pelvis",
+      "parent": null,
+      "pivot": [
+        0.0,
+        1.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "leg_r",
+      "model": "claudesmp:guardian/tyrant_leg_r",
+      "parent": "pelvis",
+      "pivot": [
+        0.40625,
+        -0.25,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "leg_l",
+      "model": "claudesmp:guardian/tyrant_leg_l",
+      "parent": "pelvis",
+      "pivot": [
+        -0.40625,
+        -0.25,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "cloak",
+      "model": "claudesmp:guardian/tyrant_cloak",
+      "parent": "pelvis",
+      "pivot": [
+        0.0,
+        0.375,
+        0.59375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "torso",
+      "model": "claudesmp:guardian/tyrant_torso",
+      "parent": "pelvis",
+      "pivot": [
+        0.0,
+        0.375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "furnace",
+      "model": "claudesmp:guardian/tyrant_furnace",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        0.9375,
+        -0.4375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "pauldron_r",
+      "model": "claudesmp:guardian/tyrant_pauldron_r",
+      "parent": "torso",
+      "pivot": [
+        1.34375,
+        1.5,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "pauldron_l",
+      "model": "claudesmp:guardian/tyrant_pauldron_l",
+      "parent": "torso",
+      "pivot": [
+        -1.34375,
+        1.5,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "head",
+      "model": "claudesmp:guardian/tyrant_head",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        1.5,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "crest",
+      "model": "claudesmp:guardian/tyrant_crest",
+      "parent": "head",
+      "pivot": [
+        0.0,
+        0.75,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_r_upper",
+      "model": "claudesmp:guardian/tyrant_arm_r_upper",
+      "parent": "torso",
+      "pivot": [
+        1.28125,
+        1.375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_r_fore",
+      "model": "claudesmp:guardian/tyrant_arm_r_fore",
+      "parent": "arm_r_upper",
+      "pivot": [
+        -0.03125,
+        -0.9375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "hand_r",
+      "model": "claudesmp:guardian/tyrant_hand_r",
+      "parent": "arm_r_fore",
+      "pivot": [
+        0.0,
+        -0.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "blade",
+      "model": "claudesmp:guardian/tyrant_blade",
+      "parent": "hand_r",
+      "pivot": [
+        0.0,
+        -0.1875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_l_upper",
+      "model": "claudesmp:guardian/tyrant_arm_l_upper",
+      "parent": "torso",
+      "pivot": [
+        -1.28125,
+        1.375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_l_fore",
+      "model": "claudesmp:guardian/tyrant_arm_l_fore",
+      "parent": "arm_l_upper",
+      "pivot": [
+        0.03125,
+        -0.9375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "hand_l",
+      "model": "claudesmp:guardian/tyrant_hand_l",
+      "parent": "arm_l_fore",
+      "pivot": [
+        0.0,
+        -0.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "spines_back",
+      "model": "claudesmp:guardian/tyrant_spines_back",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        1.0,
+        0.5625
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "flames_r",
+      "model": "claudesmp:guardian/tyrant_flames_r",
+      "parent": "pauldron_r",
+      "pivot": [
+        0.03125,
+        0.5,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "flames_l",
+      "model": "claudesmp:guardian/tyrant_flames_l",
+      "parent": "pauldron_l",
+      "pivot": [
+        -0.03125,
+        0.5,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "halo",
+      "model": "claudesmp:guardian/tyrant_halo",
+      "parent": "head",
+      "pivot": [
+        0.0,
+        1.25,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    },
+    {
+      "name": "veins_torso",
+      "model": "claudesmp:guardian/tyrant_veins_torso",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    },
+    {
+      "name": "veins_legs",
+      "model": "claudesmp:guardian/tyrant_veins_legs",
+      "parent": "pelvis",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    }
+  ],
+  "poses": {
+    "idle": {
+      "torso": {
+        "rot": [
+          -4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          5.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          38.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -4.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "walk_a": {
+      "pelvis": {
+        "rot": [
+          0.0,
+          -4.0,
+          0.0
+        ],
+        "offset": [
+          0.0,
+          0.05,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -6.0,
+          5.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          6.0,
+          -4.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          24.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          -24.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -14.0,
+          0.0,
+          5.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          20.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "walk_b": {
+      "pelvis": {
+        "rot": [
+          0.0,
+          4.0,
+          0.0
+        ],
+        "offset": [
+          0.0,
+          0.05,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -6.0,
+          -5.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          6.0,
+          4.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          -24.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          24.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          22.0,
+          0.0,
+          5.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          46.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -14.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "cleave_windup": {
+      "pelvis": {
+        "rot": [
+          0.0,
+          8.0,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          12.0,
+          14.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -8.0,
+          -8.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          150.0,
+          0.0,
+          8.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -30.0,
+          0.0,
+          -26.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "cleave_hit": {
+      "pelvis": {
+        "rot": [
+          0.0,
+          -10.0,
+          0.0
+        ],
+        "offset": [
+          0.0,
+          -0.09375,
+          -0.0625
+        ]
+      },
+      "torso": {
+        "rot": [
+          -24.0,
+          -16.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          12.0,
+          6.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          24.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          46.0,
+          0.0,
+          4.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          -34.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          22.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "barrage_windup": {
+      "torso": {
+        "rot": [
+          -6.0,
+          -10.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          6.0,
+          10.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -8.0,
+          0.0,
+          12.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          60.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          82.0,
+          0.0,
+          -6.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "hand_l": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "barrage_hit": {
+      "torso": {
+        "rot": [
+          6.0,
+          -8.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -3.0,
+          8.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -8.0,
+          0.0,
+          14.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          60.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          96.0,
+          0.0,
+          -4.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "hand_l": {
+        "rot": [
+          -14.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.15
+      },
+      "cloak": {
+        "rot": [
+          12.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          12.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "stomp_windup": {
+      "pelvis": {
+        "offset": [
+          0.0,
+          0.03125,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          62.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -30.0,
+          0.0,
+          24.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          74.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -30.0,
+          0.0,
+          -24.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "stomp_hit": {
+      "pelvis": {
+        "offset": [
+          0.0,
+          -0.15625,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          30.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          50.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          -30.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          18.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "summon": {
+      "torso": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -18.0,
+          0.0,
+          120.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          60.0,
+          0.0,
+          20.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -18.0,
+          0.0,
+          -120.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "hand_l": {
+        "scale": 1.1
+      },
+      "furnace": {
+        "scale": 1.1
+      },
+      "cloak": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.15
+      }
+    },
+    "overload": {
+      "pelvis": {
+        "offset": [
+          0.0,
+          -0.0625,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          -8.0,
+          0.0,
+          6.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          -8.0,
+          0.0,
+          -6.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -10.0,
+          0.0,
+          62.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          58.0,
+          0.0,
+          24.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -10.0,
+          0.0,
+          -62.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "furnace": {
+        "scale": 1.28
+      },
+      "cloak": {
+        "rot": [
+          -14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          -14.0,
+          0.0,
+          0.0
+        ],
+        "scale": 1.25
+      }
+    },
+    "stagger": {
+      "pelvis": {
+        "rot": [
+          0.0,
+          -6.0,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          14.0,
+          -12.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -14.0,
+          10.0,
+          0.0
+        ]
+      },
+      "leg_r": {
+        "rot": [
+          -14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "leg_l": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -26.0,
+          0.0,
+          22.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "blade": {
+        "rot": [
+          46.0,
+          0.0,
+          14.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -20.0,
+          0.0,
+          -30.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cloak": {
+        "rot": [
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crest": {
+        "rot": [
+          -12.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "anchors": {
+    "furnace": {
+      "part": "furnace",
+      "local": [
+        0.0,
+        0.0,
+        -0.1875
+      ]
+    },
+    "eyes": {
+      "part": "head",
+      "local": [
+        0.0,
+        0.375,
+        -0.5625
+      ]
+    },
+    "blade_tip": {
+      "part": "blade",
+      "local": [
+        0.0,
+        -3.0,
+        0.0
+      ]
+    },
+    "blade_mid": {
+      "part": "blade",
+      "local": [
+        0.0,
+        -1.5,
+        0.0
+      ]
+    },
+    "palm": {
+      "part": "hand_l",
+      "local": [
+        0.0,
+        -0.625,
+        0.0
+      ]
+    },
+    "stomp_foot": {
+      "part": "leg_r",
+      "local": [
+        0.0,
+        -1.625,
+        -0.1875
+      ]
+    }
+  }
+}
