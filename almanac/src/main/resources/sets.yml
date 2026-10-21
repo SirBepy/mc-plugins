@@ -1,0 +1,99 @@
+# Almanac collections. Piece ids are unique across every set. tier: common | uncommon | rare.
+# icon is a vanilla material (custom models come later). soulbound: true makes a piece untradable
+# even as a duplicate. A set is complete once a player owns at least one of every piece in it.
+sets:
+  green_thumb:
+    name: Green Thumb
+    category: farming
+    bonus: "A 10% chance of one extra item whenever you harvest a fully grown crop."
+    pieces:
+      - { id: gt_trowel, name: "Worn Trowel", description: "Its handle is polished by a hundred spring plantings.", tier: common, icon: IRON_SHOVEL }
+      - { id: gt_seed_pouch, name: "Mossy Seed Pouch", description: "Smells of rain and turned earth.", tier: common, icon: WHEAT_SEEDS }
+      - { id: gt_watering_can, name: "Dented Watering Can", description: "Still leaks, but only where the weeds are.", tier: uncommon, icon: BUCKET }
+      - { id: gt_sprout_charm, name: "Sprout Charm", description: "A tiny clover pressed in glass.", tier: uncommon, icon: OAK_SAPLING }
+  master_botanist:
+    name: Master Botanist
+    category: farming
+    bonus: "Green Thumb's extra-item chance rises by 10 points. Does nothing without Green Thumb."
+    pieces:
+      - { id: mb_field_notes, name: "Field Notes", description: "Margins crowded with sketches of leaves.", tier: common, icon: WRITABLE_BOOK }
+      - { id: mb_pressed_fern, name: "Pressed Fern", description: "Flat, brittle and perfectly preserved.", tier: uncommon, icon: FERN }
+      - { id: mb_grafting_knife, name: "Grafting Knife", description: "Two trees, one branch, no arguments.", tier: uncommon, icon: SHEARS }
+      - { id: mb_orchid_specimen, name: "Orchid Specimen", description: "Catalogued under a name nobody can pronounce.", tier: rare, icon: BLUE_ORCHID }
+  harvesting_arts:
+    name: Harvesting Arts
+    category: farming
+    bonus: "Every farming, fishing and breeding drop chance is 50% higher."
+    pieces:
+      - { id: ha_scythe, name: "Reaper's Scythe", description: "Cuts a swathe a goblin could lie down in.", tier: common, icon: IRON_HOE }
+      - { id: ha_binding_twine, name: "Binding Twine", description: "Ties a sheaf so well it hums.", tier: uncommon, icon: STRING }
+      - { id: ha_harvest_bell, name: "Harvest Bell", description: "Rung at dusk to call the fields home.", tier: rare, icon: BELL }
+      - { id: ha_golden_sickle, name: "Golden Sickle", description: "Too fine to use, too proud to hang.", tier: rare, icon: GOLDEN_HOE }
+  bountiful_harvest:
+    name: Bountiful Harvest
+    category: farming
+    bonus: "Every farming, fishing and breeding drop chance is doubled."
+    pieces:
+      - { id: bh_cornucopia, name: "Cornucopia", description: "It has never once been empty.", tier: rare, icon: GOLDEN_CARROT }
+      - { id: bh_sheaf_crown, name: "Crown of Sheaves", description: "Worn by whoever cut the last stalk.", tier: rare, icon: HAY_BLOCK }
+      - { id: bh_honeyed_loaf, name: "Honeyed Loaf", description: "Baked from the first grain of the year.", tier: rare, icon: BREAD }
+      - { id: bh_orchard_key, name: "Orchard Key", description: "Opens a gate that is not on any map.", tier: rare, icon: TRIPWIRE_HOOK }
+      - { id: bh_amber_pumpkin, name: "Amber Pumpkin", description: "Glows faintly through the cold months.", tier: rare, icon: JACK_O_LANTERN }
+      - { id: bh_festival_banner, name: "Festival Banner", description: "Unfurled when the barns overflow.", tier: rare, icon: YELLOW_BANNER }
+  anglers_instinct:
+    name: "Angler's Instinct"
+    category: fishing
+    bonus: "Fish bite 15% sooner after you cast."
+    pieces:
+      - { id: ai_cork_float, name: "Cork Float", description: "Bobs a heartbeat before the bite.", tier: common, icon: FISHING_ROD }
+      - { id: ai_tackle_box, name: "Tackle Box", description: "Every hook in it has landed something.", tier: common, icon: CHEST }
+      - { id: ai_silver_lure, name: "Silver Lure", description: "Fish stare at it like it owes them money.", tier: uncommon, icon: IRON_NUGGET }
+      - { id: ai_tideglass, name: "Tideglass", description: "Shows the current, never the fish.", tier: rare, icon: HEART_OF_THE_SEA }
+  merchants_eye:
+    name: "Merchant's Eye"
+    category: fishing
+    bonus: "Coming soon: a better price when you sell fish at the market."
+    pieces:
+      - { id: me_brass_scale, name: "Brass Scale", description: "Tips in nobody's favour but yours.", tier: common, icon: IRON_INGOT }
+      - { id: me_ledger_page, name: "Dockside Ledger Page", description: "A column of prices, all crossed out and raised.", tier: uncommon, icon: PAPER }
+      - { id: me_trade_seal, name: "Harbour Trade Seal", description: "Stamped on a thousand crates.", tier: uncommon, icon: HONEYCOMB }
+      - { id: me_pearl_abacus, name: "Pearl Abacus", description: "Counts faster than the tide turns.", tier: rare, icon: ENDER_PEARL }
+  gentle_hand:
+    name: Gentle Hand
+    category: breeding
+    bonus: "Coming soon: baby animals are more likely to be shiny."
+    pieces:
+      - { id: gh_soft_brush, name: "Soft Brush", description: "Even the grumpiest goat leans into it.", tier: common, icon: BRUSH }
+      - { id: gh_feed_bucket, name: "Feed Bucket", description: "Rattles invitingly.", tier: common, icon: WHEAT }
+      - { id: gh_lullaby_whistle, name: "Lullaby Whistle", description: "Two notes, and the barn goes quiet.", tier: uncommon, icon: GOAT_HORN }
+      - { id: gh_warm_blanket, name: "Warm Blanket", description: "Knitted in the colours of a very small lamb.", tier: rare, icon: WHITE_CARPET }
+  master_breeder:
+    name: Master Breeder
+    category: breeding
+    bonus: "Coming soon: a placeable Breeding Monument and the Master Breeder title."
+    pieces:
+      - { id: mbr_pedigree_scroll, name: "Pedigree Scroll", description: "Seven generations of bad tempers, documented.", tier: common, icon: MAP }
+      - { id: mbr_breeding_ring, name: "Breeding Ring", description: "A chalk circle that seems to calm the herd.", tier: common, icon: LEAD }
+      - { id: mbr_stud_book, name: "Stud Book", description: "Names, dates and a lot of gossip.", tier: uncommon, icon: BOOK }
+      - { id: mbr_champion_ribbon, name: "Champion Ribbon", description: "Blue, with a coffee stain.", tier: uncommon, icon: BLUE_DYE }
+      - { id: mbr_blessed_cradle, name: "Blessed Cradle", description: "No foal born in it has ever been late.", tier: rare, icon: CHERRY_BOAT }
+  keeper_of_the_flock:
+    name: Keeper of the Flock
+    category: breeding
+    bonus: "Coming soon: a Golden Goose that lays golden eggs."
+    pieces:
+      - { id: kf_shepherds_crook, name: "Shepherd's Crook", description: "Bent exactly where a sheep needs it.", tier: common, icon: STICK }
+      - { id: kf_wool_spindle, name: "Wool Spindle", description: "Spins itself on quiet nights.", tier: uncommon, icon: STRING }
+      - { id: kf_feather_quill, name: "Goose Quill", description: "Writes only the truth, and badly.", tier: uncommon, icon: FEATHER }
+      - { id: kf_egg_basket, name: "Egg Basket", description: "Not one egg has ever cracked in it.", tier: rare, icon: EGG }
+      - { id: kf_golden_feather, name: "Golden Feather", description: "Plucked, the legend says, with permission.", tier: rare, icon: GOLD_NUGGET }
+  keeper_of_the_herd:
+    name: Keeper of the Herd
+    category: breeding
+    bonus: "Coming soon: an antlered helmet and more wool from shearing."
+    pieces:
+      - { id: kh_cowbell, name: "Brass Cowbell", description: "Heard across three valleys.", tier: common, icon: BELL }
+      - { id: kh_salt_lick, name: "Salt Lick", description: "The herd's favourite argument-settler.", tier: uncommon, icon: WHITE_CONCRETE_POWDER }
+      - { id: kh_horn_comb, name: "Horn Comb", description: "Carved from a stag that left it behind on purpose.", tier: uncommon, icon: BONE }
+      - { id: kh_leather_halter, name: "Leather Halter", description: "Worn smooth by honest work.", tier: rare, icon: LEATHER }
+      - { id: kh_antler_crest, name: "Antler Crest", description: "The herd bows when it is carried past.", tier: rare, icon: DEAD_BUSH }

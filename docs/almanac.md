@@ -1,0 +1,202 @@
+# Almanac (design and build contract)
+
+Source: CoffiebagSupreme's End wish "Almanac Collections", ruled GRANT_WITH_DEAL by the council on
+2026-10-21 (his original brief: `.for_bepy/council/coffiebag-end-wish.md`). This file is the contract
+between build phases. A phase builder reads this whole file, builds only its own phase, and must not
+change a contract item (section 2) without writing the change in section 9 "Contract changes" and
+telling the orchestrator.
+
+Not player-facing: design notes. Never put secrets or the council's deliberation here.
+
+## 1. What it is
+
+A new Paper plugin module `almanac` (package `dev.sirbepy.mc.almanac`). Players earn collectible
+"pieces" from three activities (farming, fishing, breeding). Owning every piece of a set activates
+that set's bonus. Finishing every set of an activity ("Archivist's Blessing") grants a title, an aura
+and a cosmetic. Pieces live in a per-player virtual storage (records, not ItemStacks), browsed in a
+GUI. Players can trade duplicates, one trade session per player pair per 24 h.
+
+## 2. Contract (do not change without section 9)
+
+### 2.1 Module, files, deps
+- Gradle module `:almanac`, `plugins { id("mc.plugin-conventions") }`, like `guild/build.gradle.kts`
+  (paper-api test dep, Vault compileOnly via jitpack). Add `"almanac"` to the include line in
+  `settings.gradle.kts` and `":almanac"` to `ourPluginProjects` in
+  `buildSrc/src/main/kotlin/ServerArtifacts.kt`. softdepend: `[Vault, VaultUnlocked, Names, DragonBalls, Towny]`.
+- Brigadier commands via LifecycleEvents.COMMANDS (not plugin.yml). `/almanac` (open menu),
+  `/almanac reload`, `/almanac trade <player>`, `/almanac claim` (pending rewards), `/almanac sell eggs`,
+  plus admin `/almanac admin give <player> <pieceId>` and `/almanac admin reset <player>` (op only).
+- Data: `plugins/Almanac/players/<uuid>.yml`, `plugins/Almanac/trades.yml`, written through core
+  `YamlFiles` with write-to-temp then atomic move. Config: `config.yml` (rates, caps, messages in
+  MiniMessage), `sets.yml` (sets and pieces). Config is the only place balance numbers live.
+- Reuse core: `gui.Menu`/`MenuListener`/`Icons`, `econ.VaultEconomy.find`, `YamlFiles`, `Messages`,
+  `Players`, `Inventories`. Titles through `NamesApi.setPrefix` (pattern: `guild/.../NamesTitleSink.java`,
+  re-set on join, not persisted by Names). Debt: any coin payout through Vault is paid to debt first
+  automatically (DebtPaydownEconomy); purchases (none planned) must check `DebtService.isInDebt`.
+- Public API for other plugins, registered in ServicesManager at enable:
+  `AlmanacApi { boolean hasSet(UUID, String setId); double merchantBonus(UUID); }` in package
+  `dev.sirbepy.mc.almanac.api`. Market consumes `merchantBonus` for Merchant's Eye (phase 2).
+
+### 2.2 Valid acquisition events (the only triggers)
+- Farming: `BlockBreakEvent` (ignoreCancelled) by a PLAYER on a fully grown `Ageable` crop
+  (age == maxAge). Not immature crops, not pistons/dispensers/water/explosions.
+- Fishing: `PlayerFishEvent` with state `CAUGHT_FISH` (or CAUGHT_ENTITY holding an item). Not empty casts.
+- Breeding: `EntityBreedEvent` with a Player breeder and a successfully spawned baby. Per-player
+  cooldown 30 s between breeding rolls (config `breeding.roll-cooldown-seconds`).
+- Planting, feeding without offspring, etc. never roll. Cancelled/unclaimed-denied events never roll
+  (Towny cancels those events itself, so `ignoreCancelled=true` is enough).
+
+### 2.3 Drop engine
+- One roll per valid event, in this order: (1) pick tier by independent chances, rarest first:
+  rare, uncommon, common; at most one piece drops per event. (2) choose a piece of that category
+  and tier; with `missing-bias` (default 0.7) pick among pieces the player lacks if any exist.
+- Base chances (config, `drops.<category>.<tier>`): farming common 0.12, uncommon 0.06, rare 0.02;
+  fishing common 0.12, uncommon 0.06, rare 0.02; breeding common 0.30, uncommon 0.20, rare 0.05.
+- Multiplier: `mult = 1 + (HarvestingArts ? 0.5 : 0) + (BountifulHarvest ? 1.0 : 0)` (additive, so
+  both = 2.5x), applied to the base chance of every category. Final chance per tier is capped at
+  `drops.max-final-chance` = 0.40. Bountiful Harvest and Harvesting Arts never touch shiny chance or
+  bonus-harvest chance. There is no "0.5% rule": the council voided it. Every rate is in config.
+- A piece has `id`, `name`, `description`, `category`, `set`, `tier`, `soulbound` (bool), `icon`
+  (vanilla material for phase 1; custom model later). Pieces drop straight into the player's storage
+  and show a chat/actionbar line; storage never touches the inventory so there is no full-inventory path.
+
+### 2.4 Sets (sets.yml; names fixed by the wish, member piece names are the builder's flavor)
+Farming: **Green Thumb** (4 pieces), **Master Botanist** (4), **Harvesting Arts** (4),
+**Bountiful Harvest** (6, all tier rare).
+Fishing: **Angler's Instinct** (4), **Merchant's Eye** (4).
+Breeding: **Gentle Hand** (4), **Master Breeder** (5), **Keeper of the Flock** (5), **Keeper of the Herd** (5).
+Archivist's Blessing is NOT a collectible set: it is the activity-completion meta reward (section 2.6).
+A set is complete when the player owns >= 1 of every piece. Completed-set pieces are soulbound:
+only duplicates (count beyond 1) are tradable; pieces flagged `soulbound: true` are never tradable.
+
+### 2.5 Set bonuses (all values in config under `bonuses.*`)
+| Set | Effect | Where |
+| --- | --- | --- |
+| Angler's Instinct | fish hook min/max wait time x0.85 (real bite timer, via `FishHook.setMinWaitTime/MaxWaitTime` on the cast event) | phase 1 |
+| Green Thumb | 10% chance of ONE extra item on a valid crop harvest, added to the drop list of that same break, never re-triggers | phase 1 |
+| Master Botanist | +0.10 (percentage points) to the Green Thumb chance only (so 0.20 with both); inert without Green Thumb | phase 1 |
+| Harvesting Arts | collectible multiplier +0.5 (section 2.3), all categories | phase 1 |
+| Bountiful Harvest | collectible multiplier +1.0 (section 2.3), all categories | phase 1 |
+| Merchant's Eye | +10% coins on market sales of fish (items the Fisher stall buys), via `AlmanacApi.merchantBonus`; Market applies it | phase 2 |
+| Gentle Hand | shiny chance +0.10 pp-style bonus, final shiny chance capped at 0.25 | phase 2 |
+| Master Breeder | placeable "Breeding Monument" item (section 2.7) + title "Master Breeder" | phase 2 |
+| Keeper of the Flock | one Golden Goose (section 2.7) | phase 2 |
+| Keeper of the Herd | antlered helmet (section 2.7) + shear wool bonus +50% (config) | phase 2 |
+No permanent max-health, sprint or swim buffs anywhere (council ruling). AuraSkills stays the power ceiling.
+
+### 2.6 Archivist's Blessing (phase 3)
+Completing all sets of an activity grants once (flag stored per player, UUID-bound, idempotent):
+- Farming: title **Verdant Sovereign**, a green-leaf/pollen/golden-crop particle aura, a wheat-and-vine wreath cosmetic.
+- Fishing: title **Master of the Deep**, a water/bubble aura, a maritime hat cosmetic.
+- Breeding: title **Shepherd of Legends**, a warm golden particle aura, a pastoral headpiece cosmetic;
+  plus the one-time pet-skin pick (section 2.8).
+Cosmetics follow the repo wiring: `custom_model_data` string `cosmetic_<id>` literal in the item
+definition's select `when` (see memory note on cosmetic wiring), models under
+`server/resourcepacks/claudesmp-items/`. Auras: check `endfight/.../reward/DragonAuraService.java` for a
+reusable API; if it is not exposed, write a small standalone aura task in almanac and note it in 9.
+One equipped aura/title per player, chosen in the GUI.
+
+### 2.7 Unique rewards (phase 2)
+- **Golden Goose**: a real `Chicken` with PDC `almanac:golden_goose` = owner UUID, scaled up (attribute
+  `generic.scale` ~1.3), custom name, sparkle particles, invulnerable, `setBreed(false)`, no vanilla egg.
+  It lays a "Golden Egg" item (egg item, custom model data) every `goose.lay-interval-minutes` (default
+  120) into the world next to it. One per player, owner-only claim via `/almanac claim`; if lost it can
+  be reclaimed no more than once per 7 days. Golden eggs are sold with `/almanac sell eggs`: 100 coins
+  each initially, max 16 eggs per player per day (config), via Vault deposit. Goose look: vanilla
+  chicken plus particles and scale for phase 2; a custom model is optional polish.
+- **Antlered helmet**: an item with an equippable component in the head slot, no `asset_id` so it
+  renders as a 3D head item (see memory note on armor look render facts), custom model with antlers,
+  PDC `almanac:antler_helmet`, delivered once. Wool bonus: `PlayerShearEntityEvent` on sheep gives
+  +50% extra wool (rounded, min +0), not applied to dispenser shears.
+- **Breeding Monument** (Master Breeder): a placeable item. On place it spawns an `ItemDisplay` (+ an
+  `Interaction` entity for hit-testing) tagged `almanac:monument` with owner UUID; only the owner (or
+  an op) can remove it, which returns the item. Persistent because the entities are saved with the chunk.
+- Delivery of every unique item goes through the pending-rewards list in the player file and
+  `/almanac claim`, so a full inventory or relog never loses or duplicates it. Claim flags are per UUID.
+
+### 2.8 Shiny animals (phase 2) and pet-skin pick (phase 3)
+- Shiny is a separate system: PDC `almanac:shiny` on the baby at `EntityBreedEvent`, visual = name
+  prefix "Shiny", a periodic sparkle particle, nothing else. Base chance `shiny.base` 0.02; Gentle Hand
+  adds `shiny.gentle-hand-bonus` 0.10 absolute, final cap `shiny.cap` 0.25. If at least one parent is
+  shiny the final chance is multiplied once by 1.10 (not once per shiny parent, so no runaway). A
+  shiny never counts as a collectible drop and a collectible drop never makes a shiny.
+- Pet-skin pick: no animal-skin system exists in the repo. Phase 3 builder investigates the vanilla
+  variant mechanism (wolf/cat variants and similar) and delivers a one-time, UUID-bound choice that
+  applies a chosen supported variant to one owned pet, persisted via PDC, cosmetic only. If vanilla
+  variants cannot do it, fall back to a name-tag style "skin" label and write the limit in section 9.
+
+### 2.9 Trading (phase 4)
+`/almanac trade <player>` opens a shared trade menu for both; both confirm; one critical section
+under a lock applies the swap atomically or not at all. Only duplicates and non-soulbound pieces are
+tradable. One completed session per player pair per 24 h, key = sorted UUID pair, stored in
+`trades.yml` (survives restarts and relogs). Alt block: players sharing an IP cannot trade (config
+`trade.block-same-ip`). A cancelled or failed trade does not start the cooldown. One-time rewards
+(titles, cosmetics, goose, helmet, monument, pet-skin) are never tradable.
+
+### 2.10 Persistence and safety rules for every phase
+- All state is per UUID, written on change and on quit, atomic file replace.
+- Idempotent grants: set bonuses are computed from owned pieces, one-time rewards from claim flags.
+- No ItemStack ever represents a collectible piece. Unique items carry PDC ids and claim flags.
+- Every behavior change ships with a unit test (MockBukkit, see `guild` tests) that fails without it.
+  E2E suite `e2e/almanac.mjs` registered in `e2e/run-all.mjs` (Mineflayer), extended each phase.
+- Builders do NOT deploy to live, restart, upload or change live config. Hub-only actions. A phase
+  ends with: build green (`./gradlew :almanac:build`), tests green, e2e run on the builder's own
+  e2e server (port 25567 or another free one, never stop a server you did not start), committed
+  with `/commit`, then a report to the orchestrator.
+- Docs: keep this file true; add a root README plugin-table row and a `docs/almanac.md` section
+  update when behavior changes; list player-safe changelog lines in the final report (the changelog
+  itself is posted by the hub after a live restart).
+
+## 3. Phases
+
+**Phase 1 (core):** module scaffold and registration; sets.yml with all sets and pieces (names/flavor);
+per-player store; drop engine for all three events (rare/uncommon/common, caps, multiplier, breeding
+cooldown, missing-bias); Almanac GUI (`/almanac`: category page, set page with owned/missing pieces,
+storage view, progress); set completion detection; `AlmanacApi`; bonuses Angler's Instinct, Green
+Thumb, Master Botanist, Harvesting Arts, Bountiful Harvest; admin give/reset; tests + e2e. Pieces use
+vanilla material icons.
+**Phase 2 (unique rewards):** Merchant's Eye (small change in `market/` to call `AlmanacApi`, soft dep);
+Gentle Hand and the shiny system; Golden Goose and golden egg selling; antlered helmet and wool bonus;
+Breeding Monument; pending-rewards claim; resource-pack models/textures for the helmet, egg, monument;
+Master Breeder title. Tests + e2e.
+**Phase 3 (prestige):** titles, auras, cosmetics for the three activity completions; GUI for
+choosing title/aura; Archivist's Blessing claims; the pet-skin pick. Tests + e2e.
+**Phase 4 (trading and hardening):** pair trading with persistent cooldown, same-IP block, atomicity;
+exploit sweep (rapid events, relog/disconnect mid-trade, concurrent trade attempts, duplicate claims);
+docs; README row. Tests + e2e.
+
+Verify chats: after phase 1 (fresh-context review plus integration check; Joe also opens the GUI in
+game before phase 2 starts) and after phase 4 (final). Builders self-test in between.
+
+## 4. Price and ruling (for the record)
+Council 3-0 GRANT_WITH_DEAL. Tribute ~100,000 coins (at least half paid upfront, rest as debt via
+`shenron charge`). Conditions already folded into this contract: 40% drop cap, no "at least 50%"
+breeding, golden-egg daily cap, no permanent stat buffs, 0.5% rule voided.
+
+## 9. Contract changes
+
+Phase 1 (2026-10-21). None of these change a rate, a set or a bonus value; they pin down what 2.2 and 2.5
+left open.
+- **"Fully grown crop" is an allowlist, not "any Ageable".** Wheat, carrots, potatoes, beetroots, nether
+  wart, cocoa, sweet berry bush, torchflower and pitcher crops. Fire, bamboo, kelp and vines are Ageable
+  too and reach max age without any farming, so they would be free rolls.
+- **Creative and spectator players never roll or get Green Thumb** (creative breaks drop nothing, so it is a
+  free roll otherwise). Survival and adventure only.
+- **Green Thumb** hooks `BlockDropItemEvent` (same break, after the loot is rolled) and adds +1 to the
+  first dropped stack; it never calls the drop engine, so it cannot re-trigger. On the e2e server mature
+  wheat's first drop is the wheat itself.
+- **Angler's Instinct** scales the hook's min/max wait on `PlayerFishEvent.State.FISHING` (the cast).
+  `FishHook.setMinWaitTime/setMaxWaitTime` exist on the 26.2 Paper API (javap-checked). The unit test uses a
+  fake hook; the real bite timing was NOT measured in game.
+- **Breeding cooldown** starts on every roll, hit or miss, and is per player and in memory only (a restart
+  clears it); `PlayerQuitEvent` forgets it.
+- **`bonuses.merchants-eye-coin-bonus` (0.10)** is a new config key so `AlmanacApi.merchantBonus` has its
+  number in config; the Market does not read it yet (phase 2).
+- **Messages** live under `messages.*` in config.yml with a `<prefix>` placeholder; a key missing from an
+  older on-disk config falls back to the jar's default.
+- **`sets.yml` is copied out only when absent.** A later piece or set change in the jar does not reach an
+  existing live `plugins/Almanac/sets.yml`; the hub must replace that file by hand (then `/almanac reload`).
+- **Phase 1 commands:** `/almanac`, `/almanac reload`, `/almanac admin give|reset`. `trade`, `claim` and
+  `sell eggs` are not registered until their phases.
+- **Admin permission** is `almanac.admin` (op default). The e2e suite swaps in a config where every chance
+  is 1.0 and restores it afterwards.

@@ -1,0 +1,98 @@
+package dev.sirbepy.mc.almanac.model;
+
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.logging.Logger;
+
+/** Every set and piece from sets.yml, indexed for the drop engine and the menus. */
+public final class Catalog {
+
+    private final Map<String, PieceSet> sets = new LinkedHashMap<>();
+    private final Map<String, Piece> pieces = new LinkedHashMap<>();
+
+    /** Skips (and logs) a broken set or piece instead of failing, so one typo can't disable the plugin. */
+    public static Catalog parse(ConfigurationSection root, Logger log) {
+        Catalog catalog = new Catalog();
+        ConfigurationSection section = root == null ? null : root.getConfigurationSection("sets");
+        if (section == null) {
+            log.warning("sets.yml has no 'sets' section; the Almanac has nothing to collect.");
+            return catalog;
+        }
+        for (String setId : section.getKeys(false)) {
+            ConfigurationSection def = section.getConfigurationSection(setId);
+            Optional<Category> category = def == null ? Optional.empty() : Category.parse(def.getString("category", ""));
+            if (category.isEmpty()) {
+                log.warning("Skipping set '" + setId + "': missing or unknown category.");
+                continue;
+            }
+            List<Piece> members = new ArrayList<>();
+            for (Map<?, ?> raw : def.getMapList("pieces")) {
+                Piece piece = piece(raw, setId, category.get(), log);
+                if (piece == null) {
+                    continue;
+                }
+                if (catalog.pieces.containsKey(piece.id())) {
+                    log.warning("Skipping duplicate piece id '" + piece.id() + "' in set '" + setId + "'.");
+                    continue;
+                }
+                members.add(piece);
+                catalog.pieces.put(piece.id(), piece);
+            }
+            if (members.isEmpty()) {
+                log.warning("Skipping set '" + setId + "': no valid pieces.");
+                continue;
+            }
+            catalog.sets.put(setId, new PieceSet(setId, def.getString("name", setId), category.get(),
+                    def.getString("bonus", ""), members));
+        }
+        return catalog;
+    }
+
+    private static Piece piece(Map<?, ?> raw, String setId, Category category, Logger log) {
+        String id = text(raw, "id", null);
+        Optional<Tier> tier = Tier.parse(text(raw, "tier", ""));
+        Material icon = Material.matchMaterial(text(raw, "icon", ""));
+        if (id == null || tier.isEmpty() || icon == null) {
+            log.warning("Skipping a piece in set '" + setId + "': needs an id, a tier and a valid icon (" + raw + ").");
+            return null;
+        }
+        return new Piece(id, text(raw, "name", id), text(raw, "description", ""), category, setId, tier.get(),
+                Boolean.parseBoolean(text(raw, "soulbound", "false")), icon);
+    }
+
+    private static String text(Map<?, ?> raw, String key, String fallback) {
+        Object value = raw.get(key);
+        return value == null ? fallback : value.toString();
+    }
+
+    public Optional<PieceSet> set(String id) {
+        return Optional.ofNullable(sets.get(id));
+    }
+
+    public Optional<Piece> piece(String id) {
+        return Optional.ofNullable(pieces.get(id));
+    }
+
+    public Collection<PieceSet> sets() {
+        return sets.values();
+    }
+
+    public Collection<Piece> pieces() {
+        return pieces.values();
+    }
+
+    public List<PieceSet> setsOf(Category category) {
+        return sets.values().stream().filter(set -> set.category() == category).toList();
+    }
+
+    public List<Piece> piecesOf(Category category, Tier tier) {
+        return pieces.values().stream().filter(piece -> piece.category() == category && piece.tier() == tier).toList();
+    }
+}

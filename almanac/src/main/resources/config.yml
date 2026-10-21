@@ -1,0 +1,43 @@
+# Almanac collections: CoffiebagSupreme's End wish. Design notes: docs/almanac.md (not for players).
+# Every balance number lives here; the sets and their pieces are in sets.yml. Players' collections
+# are saved under players/<uuid>.yml next to this file.
+
+drops:
+  # Chance per valid event (a fully grown crop broken, a fish caught, a baby born) that a piece of
+  # that tier drops. The rarest tier rolls first and at most one piece drops per event.
+  farming: { common: 0.12, uncommon: 0.06, rare: 0.02 }
+  fishing: { common: 0.12, uncommon: 0.06, rare: 0.02 }
+  breeding: { common: 0.30, uncommon: 0.20, rare: 0.05 }
+  # No chance ever goes above this, however many multipliers stack.
+  max-final-chance: 0.40
+  # Chance the dropped piece is one the player lacks, when they lack any in that tier.
+  missing-bias: 0.7
+
+breeding:
+  # One breeding roll per player per this many seconds, so a pen of animals can't be farmed.
+  roll-cooldown-seconds: 30
+
+bonuses:
+  # Multiplier on a fish hook's min and max bite time.
+  anglers-instinct-wait-multiplier: 0.85
+  # Chance of one extra item on a fully grown crop harvest.
+  green-thumb-chance: 0.10
+  # Percentage points on top of the Green Thumb chance for a player who also has Master Botanist.
+  master-botanist-bonus: 0.10
+  # Terms of the drop multiplier (1 + sum of owned sets' terms), all categories.
+  harvesting-arts-multiplier: 0.5
+  bountiful-harvest-multiplier: 1.0
+  # Share of extra coins on fish sales (read by the Market through AlmanacApi.merchantBonus).
+  merchants-eye-coin-bonus: 0.10
+
+messages:
+  prefix: "<gradient:#7cd67c:#e8c872>Almanac</gradient> <dark_gray>|</dark_gray> "
+  found: "<prefix>You found <piece> <gray>(<set>, <owned>/<total>)</gray>"
+  duplicate: "<prefix>You found <piece> <gray>again (x<count>)</gray>"
+  set-complete: "<prefix><gold>Set complete: <set>!</gold> <gray><bonus></gray>"
+  reloaded: "<prefix>Almanac config reloaded."
+  gave: "<prefix>Gave <piece> to <player>."
+  reset: "<prefix>Reset <player>'s collection."
+  unknown-piece: "<prefix><red>No piece with the id '<piece>'.</red>"
+  unknown-player: "<prefix><red>No player called '<player>' has joined this server.</red>"
+  players-only: "<prefix><red>Only players can open the Almanac.</red>"
