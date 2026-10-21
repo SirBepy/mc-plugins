@@ -1,4 +1,4 @@
-package dev.sirbepy.mc.minibosses.sentinel.attack;
+package dev.sirbepy.mc.minibosses.kit;
 
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.FightEffects;
@@ -9,7 +9,7 @@ import org.bukkit.entity.Mob;
  * lines up with the telegraph drawn on the ground. An unaware mob runs no AI (no walking, no melee)
  * but still takes knockback and gravity.
  */
-final class BodyHold {
+public final class BodyHold {
 
     private final FightEffects effects;
     private final Mob mob;
@@ -20,7 +20,7 @@ final class BodyHold {
         this.mob = mob;
     }
 
-    static BodyHold acquire(FightContext ctx) {
+    public static BodyHold acquire(FightContext ctx) {
         if (!(ctx.boss() instanceof Mob mob)) {
             return new BodyHold(ctx.effects(), null);
         }
@@ -28,8 +28,8 @@ final class BodyHold {
         return new BodyHold(ctx.effects(), mob);
     }
 
-    /** Idempotent; restores AI. The Sentinel is never unaware outside a hold, so "restored" is always aware. */
-    void release() {
+    /** Idempotent; restores AI. A Guardian is never unaware outside a hold, so "restored" is always aware. */
+    public void release() {
         if (released) {
             return;
         }

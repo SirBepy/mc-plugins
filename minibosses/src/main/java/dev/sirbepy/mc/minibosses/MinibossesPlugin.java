@@ -44,9 +44,6 @@ import dev.sirbepy.mc.minibosses.sovereign.VoidPullAbility;
 import dev.sirbepy.mc.minibosses.sovereign.VoidStepAbility;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
-import dev.sirbepy.mc.minibosses.tyrant.AshenStormAbility;
-import dev.sirbepy.mc.minibosses.tyrant.BlazeSummonAbility;
-import dev.sirbepy.mc.minibosses.tyrant.BlazeWaveAbility;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantDiscovery;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantFight;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantLoot;
@@ -108,9 +105,6 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         guardians = new GuardianRegistry(guardiansDir, getLogger());
         guardians.load();
         abilities = new GuardianAbilityRegistry();
-        abilities.register(new BlazeSummonAbility(this, new Random()));
-        abilities.register(new BlazeWaveAbility(new Random()));
-        abilities.register(new AshenStormAbility(this));
         abilities.register(new VoidStepAbility(this, new Random()));
         abilities.register(new RiftZonesAbility(this, new Random()));
         abilities.register(new VoidPullAbility(this));
@@ -135,13 +129,14 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         SummonCooldown cooldown = new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         sentinelDiscovery = new SentinelDiscovery(this, sentinelFight, cooldown, new Random(), picker, gate);
 
-        // Ashen Tyrant: all 3 tiers now real (Phase B), wired into Hall of Fame/Guild the same way
-        // the Sentinel's own follow-up dispatch did.
+        // Ashen Tyrant: rides the shared fight engine and a model rig like the Sentinel, wired into
+        // Hall of Fame/Guild the same way.
         DragonFighters tyrantFighters = new DragonFighters(new NamespacedKey(this, "tyrant-fighters"),
                 System::currentTimeMillis);
         ashenCore = new AshenCore(this);
         TyrantLoot tyrantLoot = new TyrantLoot(ashenCore);
-        tyrantFight = new TyrantFight(this, guardians, abilities, tyrantFighters, tyrantLoot, hallOfFame, getLogger());
+        tyrantFight = new TyrantFight(this, guardians, tyrantFighters, tyrantLoot, hallOfFame, getLogger(),
+                runtime, arenas, bedrock::isBedrock);
         dev.sirbepy.mc.minibosses.tyrant.SummonCooldown tyrantCooldown =
                 new dev.sirbepy.mc.minibosses.tyrant.SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         tyrantDiscovery = new TyrantDiscovery(this, tyrantFight, tyrantCooldown, new Random(), picker, gate);
@@ -192,8 +187,8 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new RelicActiveListener(relics, relicRanks,
                 System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)))), this);
 
-        // Shared boss-fight engine: one task ticks every live Guardian's attack loop. The Sentinel
-        // registers its resume plan in its own constructor; the other Guardians have none yet.
+        // Shared boss-fight engine: one task ticks every live Guardian's attack loop. The Sentinel and
+        // the Tyrant register their resume plans in their own constructors; the Sovereign has none yet.
         getServer().getPluginManager().registerEvents(runtime, this);
         getServer().getScheduler().runTaskTimer(this, runtime::tick, 1L, 1L);
         runtime.sweepStrays();

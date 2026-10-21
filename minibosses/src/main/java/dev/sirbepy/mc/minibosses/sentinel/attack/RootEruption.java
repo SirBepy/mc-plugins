@@ -7,6 +7,8 @@ import dev.sirbepy.mc.minibosses.engine.Shape;
 import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -54,7 +56,7 @@ public final class RootEruption implements BossAttack {
     private RunningAttack begin(FightContext ctx) {
         Tier tier = ctx.tier();
         int warn = SentinelTuning.rootWarnTicks(tier);
-        double base = AttackKit.baseDamage(ctx);
+        double base = SentinelKit.baseDamage(ctx);
 
         List<Player> fighters = new ArrayList<>(ctx.fighters());
         Collections.shuffle(fighters, ctx.rng());

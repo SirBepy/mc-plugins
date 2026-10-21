@@ -4,6 +4,8 @@ import dev.sirbepy.mc.minibosses.engine.BossAttack;
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.RunningAttack;
 import dev.sirbepy.mc.minibosses.engine.Shape;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelAnchors.Kind;
 import org.bukkit.Color;
 import org.bukkit.Location;

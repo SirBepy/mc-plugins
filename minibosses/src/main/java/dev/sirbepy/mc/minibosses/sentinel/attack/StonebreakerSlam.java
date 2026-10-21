@@ -7,6 +7,8 @@ import dev.sirbepy.mc.minibosses.engine.Shape;
 import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
 import org.bukkit.Color;
@@ -49,10 +51,10 @@ public final class StonebreakerSlam implements BossAttack {
         boolean mythic = tier == Tier.MYTHIC;
         int warn = SentinelTuning.slamWarnTicks(tier);
         double radius = SentinelTuning.SLAM_RADIUS * RigMath.tierSize(tier);
-        double base = AttackKit.baseDamage(ctx);
+        double base = SentinelKit.baseDamage(ctx);
 
         AttackKit.faceNearestFighter(ctx);
-        Location centre = AttackKit.slamPoint(ctx);
+        Location centre = SentinelKit.slamPoint(ctx);
         ctx.animator().play("slam_windup", warn);
         ctx.effects().sound(centre, Sound.BLOCK_STONE_BREAK, 2.0f, 0.5f);
 

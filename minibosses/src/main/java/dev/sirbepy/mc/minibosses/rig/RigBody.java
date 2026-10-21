@@ -24,7 +24,7 @@ import java.util.function.Predicate;
  */
 public final class RigBody implements Animator {
 
-    /** Re-checks the invisibility effect this often; milk or a cleared effect would otherwise unhide the Ravager. */
+    /** Re-checks the invisibility effect this often; milk or a cleared effect would otherwise unhide the base mob. */
     private static final int UPKEEP_TICKS = 20;
     /** Ticks between footstep thuds while the base walks. */
     private static final int STEP_TICKS = 12;
@@ -44,7 +44,7 @@ public final class RigBody implements Animator {
         double scale = baseScale(def, ctx.tier());
         prepareBase(scale);
         this.rig = new RigInstance(def, ctx);
-        this.standIn = new BedrockStandIn(ctx, isBedrock, scale);
+        this.standIn = new BedrockStandIn(ctx, isBedrock, scale, def.hitboxEntity());
     }
 
     /** The generic.scale of the base mob (and the stand-in): the rig's hitbox scale grown with the tier's body. */

@@ -7,16 +7,14 @@ import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
 import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightArea;
-import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
+import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.GuardianTierRow;
 import dev.sirbepy.mc.minibosses.registry.Tier;
-import dev.sirbepy.mc.minibosses.rig.BedrockStandIn;
-import dev.sirbepy.mc.minibosses.rig.RigBody;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
 import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelAnchors;
 import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelDefence;
@@ -36,7 +34,6 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Ravager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -59,7 +56,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -91,9 +87,8 @@ public final class SentinelFight implements Listener {
     private final Logger logger;
     private final GuardianRuntime runtime;
     private final ArenaRegistry arenas;
-    private final Predicate<UUID> isBedrock;
-    /** Empty when the rig file is missing or malformed: the Sentinel then fights as its plain Ravager. */
-    private final Optional<RigDefinition> rig;
+    /** The model bodies; with no rig file the Sentinel fights as its plain Ravager. */
+    private final RigBodies bodies;
 
     private final NamespacedKey guardianKey;
     private final NamespacedKey tierKey;
@@ -101,9 +96,6 @@ public final class SentinelFight implements Listener {
     private final NamespacedKey centerKey;
 
     private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
-    /** Live model bodies by boss UUID, for the join refresh and the stand-in hit forwarding. */
-    private final Map<UUID, RigBody> bodies = new ConcurrentHashMap<>();
-    private final Map<UUID, HitFlash> flashes = new ConcurrentHashMap<>();
 
     /** {@code abilities} is no longer read: the Sentinel's kit is its phase plan, not Guardian-file ability ids. */
     public SentinelFight(JavaPlugin plugin, GuardianRegistry guardians, GuardianAbilityRegistry abilities,
@@ -117,8 +109,7 @@ public final class SentinelFight implements Listener {
         this.logger = logger;
         this.runtime = runtime;
         this.arenas = arenas;
-        this.isBedrock = isBedrock;
-        this.rig = RigDefinition.load(GUARDIAN_ID, logger);
+        this.bodies = new RigBodies(plugin, logger, RigDefinition.load(GUARDIAN_ID, logger), isBedrock);
         this.guardianKey = new NamespacedKey(plugin, "guardian");
         this.tierKey = new NamespacedKey(plugin, "guardian_tier");
         this.testFightKey = TestFight.key(plugin);
@@ -191,27 +182,9 @@ public final class SentinelFight implements Listener {
                 .orElseGet(() -> FightArea.around(center, FALLBACK_HALF_WIDTH, FALLBACK_HEIGHT));
     }
 
-    /** Dresses the fight in the model rig; a rig that fails to build leaves the plain Ravager fighting. */
+    /** Dresses the fight in the model rig, after clearing the anchors a saved fight left standing. */
     private void attachBody(BossBrain brain) {
-        if (rig.isEmpty()) {
-            return;
-        }
-        FightContext ctx = brain.context();
-        SentinelAnchors.clearStale(ctx);
-        // A boss saved mid-attack must not wake up with its AI still held off.
-        if (ctx.boss() instanceof Mob mob) {
-            ctx.effects().hold(mob, false);
-        }
-        try {
-            RigBody body = new RigBody(rig.get(), ctx, isBedrock);
-            ctx.animator(body);
-            bodies.put(ctx.boss().getUniqueId(), body);
-            HitFlash flash = new HitFlash(body);
-            ctx.addTicker(flash);
-            flashes.put(ctx.boss().getUniqueId(), flash);
-        } catch (RuntimeException e) {
-            logger.log(Level.SEVERE, "Could not build the Sentinel's model; it fights without one", e);
-        }
+        bodies.attach(brain, SentinelAnchors::clearStale);
     }
 
     /** A boss found alive after a restart: same tier plan, the area it rose in, and the model rebuilt on its new brain. */
@@ -260,10 +233,7 @@ public final class SentinelFight implements Listener {
             mob.setTarget(player);
         }
         updateBossBar(boss);
-        HitFlash flash = flashes.get(boss.getUniqueId());
-        if (flash != null) {
-            flash.hit();
-        }
+        bodies.hit(boss.getUniqueId());
     }
 
     private void updateBossBar(LivingEntity boss) {
@@ -298,7 +268,7 @@ public final class SentinelFight implements Listener {
             return;
         }
         event.setCancelled(true);
-        Player attacker = event instanceof EntityDamageByEntityEvent byEntity ? playerBehind(byEntity.getDamager()) : null;
+        Player attacker = event instanceof EntityDamageByEntityEvent byEntity ? RigBodies.playerBehind(byEntity.getDamager()) : null;
         if (attacker != null) {
             anchorsOf(anchor).ifPresent(anchors -> anchors.hit(anchor, attacker));
         }
@@ -352,64 +322,32 @@ public final class SentinelFight implements Listener {
         if (bar != null) {
             bar.removeAll();
         }
-        bodies.remove(boss.getUniqueId());
-        flashes.remove(boss.getUniqueId());
+        bodies.forget(boss.getUniqueId());
     }
 
-    /**
-     * A Bedrock player hits the stand-in they can see: the hit never lands on it, it is replayed as
-     * the same player hitting the real boss, so credit, aggro and the boss bar behave as in a Java hit.
-     */
+    /** A Bedrock player hits the stand-in they can see; the hit is replayed on the real boss (see {@link RigBodies}). */
     @EventHandler(priority = EventPriority.LOW)
     public void onStandInDamage(EntityDamageEvent event) {
-        Optional<UUID> owner = BedrockStandIn.ownerOf(plugin, event.getEntity());
-        if (owner.isEmpty()) {
-            return;
-        }
-        event.setCancelled(true);
-        RigBody body = bodies.get(owner.get());
-        // The server sweeps entities it hid from a Java client too, and the stand-in sits on the
-        // boss, so a sword sweep at the boss always clips it; replaying that would hit twice.
-        if (body == null || !(event instanceof EntityDamageByEntityEvent byEntity)
-                || event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) {
-            return;
-        }
-        Player attacker = playerBehind(byEntity.getDamager());
-        LivingEntity boss = body.boss();
-        if (attacker != null && boss.isValid() && !boss.isDead()) {
+        bodies.standInDamaged(event, (boss, attacker) -> {
             // Credited and provoked here as well as through the damage event the server fires for the
             // replayed hit: both are idempotent, and neither then depends on that event's shape.
             fighters.addFighter(boss.getPersistentDataContainer(), attacker.getUniqueId());
             if (boss instanceof Mob mob) {
                 mob.setTarget(attacker);
             }
-            boss.damage(byEntity.getDamage(), attacker);
-        }
-    }
-
-    private static Player playerBehind(Entity damager) {
-        if (damager instanceof Player player) {
-            return player;
-        }
-        return damager instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter ? shooter : null;
+        });
     }
 
     /** The stand-in is a prop: if it dies anyway (a command), it pays nothing. */
     @EventHandler
     public void onStandInDeath(EntityDeathEvent event) {
-        if (event.getEntity().getScoreboardTags().contains(BedrockStandIn.TAG)) {
-            event.getDrops().clear();
-            event.setDroppedExp(0);
-        }
+        bodies.standInDied(event);
     }
 
     /** Keeps the stand-in hidden from a Java player who logs in mid-fight, and shown to a Bedrock one. */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        bodies.values().removeIf(body -> !body.standIn().entity().isValid());
-        for (RigBody body : bodies.values()) {
-            body.playerJoined(event.getPlayer());
-        }
+        bodies.playerJoined(event.getPlayer());
     }
 
     /** Who hurt this boss this fight - also exposed for tests, since {@link #onDeath} already uses

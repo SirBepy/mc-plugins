@@ -2,13 +2,19 @@ package dev.sirbepy.mc.minibosses.tyrant;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
+import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
+import dev.sirbepy.mc.minibosses.engine.BossBrain;
+import dev.sirbepy.mc.minibosses.engine.FightArea;
+import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
+import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.GuardianTierRow;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.rig.RigDefinition;
+import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -25,10 +31,12 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.WitherSkeleton;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -40,24 +48,24 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
  * Owns the Ashen Tyrant's spawn (with solo/group scaling via {@link TyrantScaling}), fighter
- * tracking, half-health ability trigger (all 3 tiers, see {@link BlazeSummonAbility},
- * {@link BlazeWaveAbility}, {@link AshenStormAbility}), a Fire-Aspect-style burn on every hit it
- * lands, and death handling - loot, the {@code minibosses} Hall of Fame, and the {@code guild}
- * {@code GuardianDefeatedEvent} contract hook, the same shape {@code sentinel.SentinelFight}'s own
- * Phase B dispatch established. A single {@link WitherSkeleton} stands in for the whole boss: chosen over a
+ * tracking, the per-tier attack kit it is started with (see {@link TyrantPlans}), the hit flash of its
+ * body, a Fire-Aspect-style burn on every hit it lands, and death handling - loot, the
+ * {@code minibosses} Hall of Fame, and the {@code guild} {@code GuardianDefeatedEvent} contract hook.
+ * Its model and the Bedrock stand-in are {@link RigBodies}'s.
+ *
+ * <p>A single {@link WitherSkeleton} stands in for the whole boss: chosen over a
  * {@link org.bukkit.entity.PiglinBrute} because a Wither Skeleton is the mob that actually spawns
- * inside a real Nether Fortress (a Piglin Brute guards Bastion Remnants, a different structure),
- * is naturally fire-immune so its own "fire attacks" theme never burns itself, and already carries
- * a stone sword and a humanoid "ancient warrior" silhouette with no extra AI code needed - the
- * same "reuse what the vanilla mob already does" judgment the Sentinel dispatch applied to its own
- * Ravager choice. Fire Aspect is applied by hand on every hit the boss lands (see {@link #onDamage})
- * rather than via an enchanted weapon, since a Wither Skeleton's own natural melee already applies
- * Wither and this dispatch does not attempt to suppress that vanilla side effect - both read as
- * "a cursed fortress warrior" without conflicting.
+ * inside a real Nether Fortress (a Piglin Brute guards Bastion Remnants, a different structure) and
+ * is naturally fire-immune, so the Tyrant's own fire attacks never burn it. The rig turns it
+ * invisible and scales it to cover the body. Between attacks it keeps its own AI (walking and
+ * melee); an attack holds the body still while it winds up. Fire Aspect is applied by hand on every
+ * hit the boss lands (see {@link #onDamage}) rather than via an enchanted weapon, since a Wither
+ * Skeleton's own natural melee already applies Wither - both read as "a cursed fortress warrior".
  */
 public final class TyrantFight implements Listener {
 
@@ -65,32 +73,43 @@ public final class TyrantFight implements Listener {
 
     static final int FIRE_TICKS = 100; // 5 seconds of burning, a Fire-Aspect-I-ish duration
 
+    /** Half the width and the height of the fight area where no arena is registered: the 30 block square the engine defaults to. */
+    private static final int FALLBACK_HALF_WIDTH = 15;
+    private static final int FALLBACK_HEIGHT = 20;
+
     private final GuardianRegistry guardians;
-    private final GuardianAbilityRegistry abilities;
     private final DragonFighters fighters;
     private final TyrantLoot loot;
     private final HallOfFame hallOfFame;
     private final Logger logger;
+    private final GuardianRuntime runtime;
+    private final ArenaRegistry arenas;
+    /** The model bodies; with no rig file the Tyrant fights as its plain Wither Skeleton. */
+    private final RigBodies bodies;
 
     private final NamespacedKey guardianKey;
     private final NamespacedKey tierKey;
-    private final NamespacedKey blazeSummonTriggeredKey;
     private final NamespacedKey testFightKey;
+    private final NamespacedKey centerKey;
 
     private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
 
-    public TyrantFight(JavaPlugin plugin, GuardianRegistry guardians, GuardianAbilityRegistry abilities,
-                        DragonFighters fighters, TyrantLoot loot, HallOfFame hallOfFame, Logger logger) {
+    public TyrantFight(JavaPlugin plugin, GuardianRegistry guardians, DragonFighters fighters, TyrantLoot loot,
+            HallOfFame hallOfFame, Logger logger, GuardianRuntime runtime, ArenaRegistry arenas,
+            Predicate<UUID> isBedrock) {
         this.guardians = guardians;
-        this.abilities = abilities;
         this.fighters = fighters;
         this.loot = loot;
         this.hallOfFame = hallOfFame;
         this.logger = logger;
+        this.runtime = runtime;
+        this.arenas = arenas;
+        this.bodies = new RigBodies(plugin, logger, RigDefinition.load(GUARDIAN_ID, logger), isBedrock);
         this.guardianKey = new NamespacedKey(plugin, "guardian");
         this.tierKey = new NamespacedKey(plugin, "guardian_tier");
         this.testFightKey = TestFight.key(plugin);
-        this.blazeSummonTriggeredKey = new NamespacedKey(plugin, "blaze_summon_triggered");
+        this.centerKey = new NamespacedKey(plugin, "spawn_center");
+        runtime.register(GUARDIAN_ID, this::resume);
     }
 
     /** Spawns a fresh Ashen Tyrant at {@code location} fought at {@code tier}; empty (and logged)
@@ -127,14 +146,18 @@ public final class TyrantFight implements Listener {
         if (attack != null) {
             attack.setBaseValue(damage);
         }
+        // Named for death messages; the nameplate itself stays hidden (the boss bar names it, and the
+        // model's invisible Wither Skeleton would otherwise float a tag over nothing).
         tyrant.customName(Component.text("The Ashen Tyrant", NamedTextColor.GRAY));
-        tyrant.setCustomNameVisible(true);
+        tyrant.setCustomNameVisible(false);
         // A boss fight can draw players out of range mid-engagement; it must not despawn under them.
         tyrant.setPersistent(true);
 
         PersistentDataContainer pdc = tyrant.getPersistentDataContainer();
         pdc.set(guardianKey, PersistentDataType.STRING, def.id());
         pdc.set(tierKey, PersistentDataType.STRING, tier.name());
+        // Kept so an arena-less fight keeps the same area after a restart.
+        pdc.set(centerKey, PersistentDataType.STRING, location.getX() + "," + location.getY() + "," + location.getZ());
 
         BossBar bar = Bukkit.createBossBar("The Ashen Tyrant (" + tier.displayName() + ")",
                 BarColor.RED, BarStyle.SOLID);
@@ -144,7 +167,40 @@ public final class TyrantFight implements Listener {
         }
         bossBars.put(tyrant.getUniqueId(), bar);
 
+        attachBody(runtime.start(tyrant, tier, TyrantPlans.forTier(tier), areaAround(location)));
+
         return Optional.of(tyrant);
+    }
+
+    /** The Tyrant's arena once one is registered, else the default square around where it rose. */
+    private FightArea areaAround(Location center) {
+        return arenas.get(GUARDIAN_ID).map(FightArea::of)
+                .orElseGet(() -> FightArea.around(center, FALLBACK_HALF_WIDTH, FALLBACK_HEIGHT));
+    }
+
+    /** Dresses the fight in the model rig. */
+    private void attachBody(BossBrain brain) {
+        bodies.attach(brain, ctx -> {
+        });
+    }
+
+    /** A boss found alive after a restart: same tier plan, the area it rose in, and the model rebuilt on its new brain. */
+    private Optional<GuardianRuntime.Resumed> resume(LivingEntity boss, Tier tier) {
+        return Optional.of(new GuardianRuntime.Resumed(TyrantPlans.forTier(tier), areaAround(storedCenter(boss)), this::attachBody));
+    }
+
+    private Location storedCenter(LivingEntity boss) {
+        String raw = boss.getPersistentDataContainer().get(centerKey, PersistentDataType.STRING);
+        if (raw != null) {
+            String[] parts = raw.split(",");
+            try {
+                return new Location(boss.getWorld(), Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
+                        Double.parseDouble(parts[2]));
+            } catch (RuntimeException e) {
+                logger.fine("Unreadable spawn centre '" + raw + "' on " + boss.getUniqueId() + "; using where it stands.");
+            }
+        }
+        return boss.getLocation();
     }
 
     /** True for a boss entity this class itself spawned - exposed so {@code TyrantDiscovery} can
@@ -172,8 +228,9 @@ public final class TyrantFight implements Listener {
                 // aggro here matches the Sentinel's own convention and keeps both bosses consistent.
                 mob.setTarget(player);
             }
-            updateBossBar(boss);
-            maybeTriggerBlazeSummon(boss, event.getFinalDamage());
+            // The event fires before the health drops, so the bar is drawn from what the boss will have left.
+            updateBossBar(boss, boss.getHealth() - event.getFinalDamage());
+            bodies.hit(boss.getUniqueId());
             return;
         }
         // The other direction: the Tyrant landing a hit on a player gets a Fire-Aspect-style burn,
@@ -184,44 +241,12 @@ public final class TyrantFight implements Listener {
         }
     }
 
-    private void updateBossBar(LivingEntity boss) {
+    private void updateBossBar(LivingEntity boss, double health) {
         BossBar bar = bossBars.get(boss.getUniqueId());
         AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
         if (bar != null && max != null && max.getValue() > 0) {
-            bar.setProgress(Math.max(0, Math.min(1, boss.getHealth() / max.getValue())));
+            bar.setProgress(Math.max(0, Math.min(1, health / max.getValue())));
         }
-    }
-
-    /** Fires every ability id this boss's own tier lists the first time the Tyrant's projected
-     * health crosses half its max - a PDC flag makes sure a long fight sitting at the threshold
-     * only triggers it once. An ability id with no registered {@code GuardianAbility} (any future
-     * tier row naming an id nobody implemented yet) is skipped, never a crash - see
-     * {@code GuardianAbilityRegistry}, same no-crash precedent {@code sentinel.SentinelFight}
-     * already proved. */
-    private void maybeTriggerBlazeSummon(LivingEntity boss, double incomingDamage) {
-        PersistentDataContainer pdc = boss.getPersistentDataContainer();
-        if (pdc.has(blazeSummonTriggeredKey, PersistentDataType.BOOLEAN)) {
-            return;
-        }
-        AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
-        if (max == null) {
-            return;
-        }
-        double projectedHealth = boss.getHealth() - incomingDamage;
-        if (projectedHealth > max.getValue() * 0.5) {
-            return;
-        }
-        GuardianDef def = guardians.get(GUARDIAN_ID).orElse(null);
-        if (def == null) {
-            return;
-        }
-        GuardianTierRow row = def.tiers().get(tierOf(boss));
-        for (String abilityId : row.abilityIds()) {
-            abilities.get(abilityId).ifPresentOrElse(ability -> ability.trigger(boss),
-                    () -> logger.fine("Ability '" + abilityId + "' for " + GUARDIAN_ID
-                            + " is not registered yet; skipping it."));
-        }
-        pdc.set(blazeSummonTriggeredKey, PersistentDataType.BOOLEAN, true);
     }
 
     @EventHandler
@@ -251,6 +276,32 @@ public final class TyrantFight implements Listener {
         if (bar != null) {
             bar.removeAll();
         }
+        bodies.forget(boss.getUniqueId());
+    }
+
+    /** A Bedrock player hits the stand-in they can see; the hit is replayed on the real boss (see {@link RigBodies}). */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onStandInDamage(EntityDamageEvent event) {
+        bodies.standInDamaged(event, (boss, attacker) -> {
+            // Credited and provoked here as well as through the damage event the server fires for the
+            // replayed hit: both are idempotent, and neither then depends on that event's shape.
+            fighters.addFighter(boss.getPersistentDataContainer(), attacker.getUniqueId());
+            if (boss instanceof Mob mob) {
+                mob.setTarget(attacker);
+            }
+        });
+    }
+
+    /** The stand-in is a prop: if it dies anyway (a command), it pays nothing. */
+    @EventHandler
+    public void onStandInDeath(EntityDeathEvent event) {
+        bodies.standInDied(event);
+    }
+
+    /** Keeps the stand-in hidden from a Java player who logs in mid-fight, and shown to a Bedrock one. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        bodies.playerJoined(event.getPlayer());
     }
 
     /** Who hurt this boss this fight - also exposed for tests, since {@link #onDeath} already uses

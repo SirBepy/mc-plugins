@@ -208,9 +208,39 @@ public final class RigInstance implements Animator {
         });
     }
 
-    /** What each tier sheds, as part names of the rig: moss and roots, crystals, then petals around a crown. */
+    /** What the body sheds, as part names of its own rig; a rig this class has no ambience for sheds nothing. */
     private void ambient() {
         Map<String, Vector3d> origins = RigMath.partOrigins(def, tier, pose);
+        switch (def.id()) {
+            case "overgrown_sentinel" -> overgrownAmbient(origins);
+            case "ashen_tyrant" -> ashenAmbient(origins);
+            default -> {
+            }
+        }
+    }
+
+    /** Embers from the furnace and crest, ash off the cloak; flames join on Heroic and soul fire on Mythic. */
+    private void ashenAmbient(Map<String, Vector3d> origins) {
+        switch (tier) {
+            case NORMAL -> {
+                dust(pick(origins, "furnace", "crest"), glow(), 0.8f);
+                mote(pick(origins, "cloak", "pauldron_l"), Particle.ASH);
+            }
+            case HEROIC -> {
+                dust(pick(origins, "furnace", "flames_r", "flames_l"), glow(), 0.8f);
+                dust(pick(origins, "flames_r", "flames_l"), paleGlow(), 0.6f);
+                mote(pick(origins, "flames_r", "flames_l", "cloak"), Particle.SMALL_FLAME);
+            }
+            case MYTHIC -> {
+                dust(pick(origins, "halo", "veins_torso", "furnace"), glow(), 0.8f);
+                dust(pick(origins, "halo", "flames_r", "flames_l"), paleGlow(), 0.6f);
+                mote(pick(origins, "halo", "flames_r", "flames_l"), Particle.SOUL_FIRE_FLAME);
+            }
+        }
+    }
+
+    /** What each tier sheds, as part names of the rig: moss and roots, crystals, then petals around a crown. */
+    private void overgrownAmbient(Map<String, Vector3d> origins) {
         switch (tier) {
             case NORMAL -> {
                 dust(pick(origins, "vines_r", "vines_l", "roots_back", "roots_low"), moss(), 0.9f);

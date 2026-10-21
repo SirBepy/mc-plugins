@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.minibosses.tyrant;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import net.kyori.adventure.text.Component;
@@ -83,7 +84,8 @@ public final class TyrantDiscovery implements Listener {
 
     @EventHandler
     public void onWitherSkeletonKilled(EntityDeathEvent event) {
-        if (!(event.getEntity() instanceof WitherSkeleton skeleton) || fight.isOurs(skeleton)) {
+        // A fight entity is the boss's own Bedrock stand-in (also a Wither Skeleton), never a wild one.
+        if (!(event.getEntity() instanceof WitherSkeleton skeleton) || fight.isOurs(skeleton) || FightEntities.isTemp(skeleton)) {
             return;
         }
         Player killer = event.getEntity().getKiller();

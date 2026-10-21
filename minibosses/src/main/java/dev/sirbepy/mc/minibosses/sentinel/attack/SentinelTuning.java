@@ -14,11 +14,7 @@ public final class SentinelTuning {
 
     /** The value that belongs to {@code tier}. */
     public static <T> T byTier(Tier tier, T normal, T heroic, T mythic) {
-        return switch (tier) {
-            case NORMAL -> normal;
-            case HEROIC -> heroic;
-            case MYTHIC -> mythic;
-        };
+        return tier.by(normal, heroic, mythic);
     }
 
     /**
@@ -196,9 +192,4 @@ public final class SentinelTuning {
         int[] gaps = byTier(tier, new int[] {50, 40, 30}, new int[] {40, 32, 24}, new int[] {32, 26, 20});
         return gaps[phase];
     }
-
-    // --- Body ---
-
-    /** Ticks the body glows red after a hit; hits during the glow do not restart it. */
-    public static final int HIT_FLASH_TICKS = 3;
 }

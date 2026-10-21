@@ -1,8 +1,7 @@
-package dev.sirbepy.mc.minibosses.sentinel;
+package dev.sirbepy.mc.minibosses.kit;
 
 import dev.sirbepy.mc.minibosses.engine.FightTicker;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
-import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelTuning;
 import org.bukkit.Color;
 import org.bukkit.entity.ItemDisplay;
 
@@ -12,20 +11,23 @@ import org.bukkit.entity.ItemDisplay;
  * the glow is up does not restart it, so the displays are updated at most once on and once off per
  * glow however fast the boss is being hit.
  */
-final class HitFlash implements FightTicker {
+public final class HitFlash implements FightTicker {
+
+    /** Ticks the body glows red after a hit; hits during the glow do not restart it. */
+    public static final int TICKS = 3;
 
     private final RigBody body;
     private int left;
 
-    HitFlash(RigBody body) {
+    public HitFlash(RigBody body) {
         this.body = body;
     }
 
-    void hit() {
+    public void hit() {
         if (left > 0) {
             return;
         }
-        left = SentinelTuning.HIT_FLASH_TICKS;
+        left = TICKS;
         for (ItemDisplay part : body.rig().displays().values()) {
             if (part.isValid()) {
                 part.setGlowColorOverride(Color.RED);

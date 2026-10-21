@@ -2,23 +2,30 @@ package dev.sirbepy.mc.minibosses.tyrant;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
-import dev.sirbepy.mc.minibosses.hof.HallOfFame;
-import dev.sirbepy.mc.minibosses.progress.GuardianKills;
-import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.arena.Arena;
 import dev.sirbepy.mc.minibosses.arena.ArenaFights;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
+import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
+import dev.sirbepy.mc.minibosses.engine.TestFight;
+import dev.sirbepy.mc.minibosses.hof.HallOfFame;
+import dev.sirbepy.mc.minibosses.kit.MockAttributes;
+import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
+import dev.sirbepy.mc.minibosses.progress.GuardianKills;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.summon.TierPicker;
+import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BossBar;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
-import org.bukkit.entity.Blaze;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.WitherSkeleton;
 import org.bukkit.event.EventHandler;
@@ -27,6 +34,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,45 +48,54 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Foundation coverage for the Ashen Tyrant: proves the real shipped
+ * Coverage for the Ashen Tyrant's fight shell: proves the real shipped
  * {@code guardians/ashen_tyrant.yml} loads with all 3 tiers (not a hand-duplicated copy, same
- * convention as {@code sentinel.SentinelFightTest}), that a Normal-tier fight can be simulated end
- * to end (spawn, fighter tracking via the generalized {@code core.dragon.DragonFighters}, the
- * Normal-tier blaze-summon ability firing once at half health and actually spawning a Blaze, a
- * kill dropping the Ashen Core), and that the discovery hook's cooldown blocks a repeat summon.
- * No MockBukkit-free unit test here: every case needs a live world/entity/player double.
+ * convention as {@code sentinel.SentinelFightTest}), that a spawn is an invisible-ready Wither Skeleton
+ * carrying the Guardian's marks with the engine's attack loop started for it, that a fight can be
+ * simulated end to end (fighter tracking via the generalized {@code core.dragon.DragonFighters}, a
+ * kill dropping the Ashen Core), that solo/group scaling changes the boss's own stats at summon time,
+ * that a kill wires into the {@code minibosses} Hall of Fame and fires the {@code guild}
+ * {@code GuardianDefeatedEvent}, and that the discovery hook's cooldown blocks a repeat summon. The
+ * body, the attacks and the plans have their own tests next to this one.
  */
 class TyrantFightTest {
 
     private static final NamespacedKey KEY = new NamespacedKey("test", "tyrant-fighters");
+    private static final Logger LOG = Logger.getLogger("minibosses-test");
 
     private ServerMock server;
     private PluginMock plugin;
     private WorldMock world;
     private PlayerMock alice;
     private GuardianRegistry guardians;
-    private GuardianAbilityRegistry abilities;
+    private GuardianRuntime runtime;
     private TyrantFight fight;
     private AshenCore ashenCore;
     private HallOfFame hallOfFame;
-    private GuardianKills kills;
     private TierPicker picker;
     private ArenaRegistry arenas;
     private SummonGate gate;
     private ArenaFights arenaFights;
+    private final RecordingEffects effects = new RecordingEffects();
     private final AtomicLong clock = new AtomicLong(0);
 
     @BeforeEach
@@ -91,24 +108,22 @@ class TyrantFightTest {
         Path guardiansDir = tempDir.resolve("guardians");
         Files.createDirectories(guardiansDir);
         copyBundledTyrantYaml(guardiansDir);
-        guardians = new GuardianRegistry(guardiansDir.toFile(), Logger.getLogger("minibosses-test"));
+        guardians = new GuardianRegistry(guardiansDir.toFile(), LOG);
         guardians.load();
-
-        abilities = new GuardianAbilityRegistry();
-        abilities.register(new BlazeSummonAbility(plugin, new Random(0)));
-        abilities.register(new BlazeWaveAbility(new Random(0)));
-        abilities.register(new AshenStormAbility(plugin));
 
         ashenCore = new AshenCore(plugin);
         TyrantLoot loot = new TyrantLoot(ashenCore);
         DragonFighters fighters = new DragonFighters(KEY, clock::get);
-        hallOfFame = new HallOfFame(tempDir.toFile(), Logger.getLogger("minibosses-test"));
-        kills = new GuardianKills(tempDir.toFile(), Logger.getLogger("minibosses-test"));
+        hallOfFame = new HallOfFame(tempDir.toFile(), LOG);
+        GuardianKills kills = new GuardianKills(tempDir.toFile(), LOG);
         picker = new TierPicker(guardians, kills);
-        arenas = new ArenaRegistry(tempDir.toFile(), Logger.getLogger("minibosses-test"), guardians);
+        arenas = new ArenaRegistry(tempDir.toFile(), LOG, guardians);
         arenaFights = new ArenaFights(plugin, arenas, clock::get);
         gate = new SummonGate(arenas, arenaFights);
-        fight = new TyrantFight(plugin, guardians, abilities, fighters, loot, hallOfFame, Logger.getLogger("minibosses-test"));
+        runtime = new GuardianRuntime(plugin, Random::new, effects, player -> true);
+        server.getPluginManager().registerEvents(runtime, plugin);
+        fight = new TyrantFight(plugin, guardians, fighters, loot, hallOfFame, LOG, runtime, arenas, id -> false);
+        server.getPluginManager().registerEvents(fight, plugin);
     }
 
     @AfterEach
@@ -123,28 +138,36 @@ class TyrantFightTest {
         }
     }
 
+    /** The Tyrants in the world; the Bedrock stand-in is a second Wither Skeleton but a fight entity, never a Guardian. */
+    private List<WitherSkeleton> tyrants() {
+        return world.getEntitiesByClass(WitherSkeleton.class).stream().filter(w -> !FightEntities.isTemp(w)).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private BossBar barOf(LivingEntity boss) throws ReflectiveOperationException {
+        Field bars = TyrantFight.class.getDeclaredField("bossBars");
+        bars.setAccessible(true);
+        return ((Map<UUID, BossBar>) bars.get(fight)).get(boss.getUniqueId());
+    }
+
     @Test
-    void theRealGuardianYamlLoadsWithAllThreeTiersAndANormalTierRealAbility() {
+    void theRealGuardianYamlLoadsWithAllThreeTiersAndNoAbilityIds() {
         GuardianDef def = guardians.get("ashen_tyrant").orElseThrow();
 
         assertEquals("ashen_tyrant", def.id());
         assertEquals("The Ashen Tyrant", def.displayName());
         assertEquals(World.Environment.NETHER, def.dimension());
         assertEquals(3, def.tiers().size());
-
-        var normal = def.tiers().get(Tier.NORMAL);
-        assertEquals(List.of(BlazeSummonAbility.ID), normal.abilityIds());
-        assertEquals(140.0, normal.health());
-
-        var heroic = def.tiers().get(Tier.HEROIC);
-        assertEquals(List.of(BlazeSummonAbility.ID, "ashen_tyrant_blaze_wave"), heroic.abilityIds());
-
-        var mythic = def.tiers().get(Tier.MYTHIC);
-        assertEquals(List.of(BlazeSummonAbility.ID, "ashen_tyrant_blaze_wave", "ashen_tyrant_ashen_storm"),
-                mythic.abilityIds());
-        // Phase B: both Heroic and Mythic's own ability ids now resolve to real implementations.
-        assertTrue(abilities.get(BlazeWaveAbility.ID).isPresent());
-        assertTrue(abilities.get(AshenStormAbility.ID).isPresent());
+        assertEquals(140.0, def.tiers().get(Tier.NORMAL).health());
+        assertEquals(300.0, def.tiers().get(Tier.HEROIC).health());
+        assertEquals(560.0, def.tiers().get(Tier.MYTHIC).health());
+        assertEquals(9.0, def.tiers().get(Tier.NORMAL).damage());
+        assertEquals(16.0, def.tiers().get(Tier.HEROIC).damage());
+        assertEquals(25.0, def.tiers().get(Tier.MYTHIC).damage());
+        // The kit is the phase plan; the file's ability lists stay parseable but empty.
+        for (Tier tier : Tier.values()) {
+            assertEquals(List.of(), def.tiers().get(tier).abilityIds(), tier + " lists no ability ids");
+        }
     }
 
     private LivingEntity spawnNormal() {
@@ -158,27 +181,126 @@ class TyrantFightTest {
         boss.setHealth(Math.max(0, boss.getHealth() - damage));
     }
 
+    // --- the spawn ---
+
     @Test
-    void aNormalTierFightTracksFightersAndSummonsABlazeAtHalfHealth() {
+    void aSpawnIsAWitherSkeletonMarkedAsTheTyrantAtItsTierWithTheEngineLoopRunning() {
         LivingEntity boss = spawnNormal();
-        assertEquals(140.0, boss.getHealth());
-        assertEquals(0, world.getEntitiesByClass(Blaze.class).size(), "no blaze before the threshold");
 
-        // Above half health (140 -> 100): no blaze summon yet.
-        melee(boss, 40);
-        assertEquals(0, world.getEntitiesByClass(Blaze.class).size(), "blaze summon must not fire before the threshold");
-
-        // Crosses half health (100 -> 60): the ability triggers and starts its periodic summon loop.
-        melee(boss, 40);
-        server.getScheduler().performTicks((int) BlazeSummonAbility.SUMMON_INTERVAL_TICKS + 1);
-        assertEquals(1, world.getEntitiesByClass(Blaze.class).size(),
-                "crossing half health must start the blaze-summon loop and spawn its first blaze");
-
-        assertEquals(java.util.Set.of(alice.getUniqueId()), fight.fightersOf(boss));
+        assertTrue(boss instanceof WitherSkeleton);
+        assertTrue(fight.isOurs(boss));
+        var pdc = boss.getPersistentDataContainer();
+        assertEquals("ashen_tyrant", pdc.get(new NamespacedKey(plugin, "guardian"), PersistentDataType.STRING));
+        assertEquals("NORMAL", pdc.get(new NamespacedKey(plugin, "guardian_tier"), PersistentDataType.STRING));
+        assertEquals("0.0,64.0,0.0", pdc.get(new NamespacedKey(plugin, "spawn_center"), PersistentDataType.STRING));
+        assertTrue(boss.isPersistent(), "a fight that draws players away must not despawn the boss");
+        assertFalse(boss.isCustomNameVisible(), "the boss bar names it, not a tag floating over the model");
+        assertTrue(runtime.isRunning(boss.getUniqueId()), "the attack loop starts with the spawn");
+        var brain = runtime.get(boss.getUniqueId()).orElseThrow();
+        assertEquals(Tier.NORMAL, brain.context().tier());
+        assertEquals(3, TyrantPlans.forTier(Tier.NORMAL).phaseCount());
     }
 
     @Test
-    void aCancelledHitDoesNotCountAsAFighterOrTriggerBlazeSummon() {
+    void aSpawnAtEachTierCarriesThatTiersHealthAndTierMark() {
+        alice.teleport(new Location(world, 0, 64, 0));
+        for (Tier tier : Tier.values()) {
+            LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), tier).orElseThrow();
+
+            assertEquals(guardians.get("ashen_tyrant").orElseThrow().tiers().get(tier).health(), boss.getHealth());
+            assertEquals(tier, runtime.get(boss.getUniqueId()).orElseThrow().context().tier());
+            assertEquals(tier.name(), boss.getPersistentDataContainer()
+                    .get(new NamespacedKey(plugin, "guardian_tier"), PersistentDataType.STRING));
+            boss.remove();
+            runtime.end(boss.getUniqueId(), "test");
+        }
+    }
+
+    @Test
+    void theBossBarIsTheTyrantsNameAndTierInNetherRed() throws ReflectiveOperationException {
+        alice.teleport(new Location(world, 0, 64, 0));
+        LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.HEROIC).orElseThrow();
+
+        BossBar bar = barOf(boss);
+
+        assertNotNull(bar);
+        assertEquals("The Ashen Tyrant (Heroic)", bar.getTitle());
+        assertEquals(BarColor.RED, bar.getColor());
+        assertEquals(1.0, bar.getProgress());
+        assertTrue(bar.getPlayers().contains(alice), "whoever is near sees it");
+    }
+
+    @Test
+    void theBossBarFollowsTheBossHealthAndGoesOnDeath() throws ReflectiveOperationException {
+        LivingEntity boss = spawnNormal();
+        // MockBukkit's Wither Skeleton has no max-health attribute; a live one always does.
+        MockAttributes.give(boss, Attribute.MAX_HEALTH, 140.0);
+        BossBar bar = barOf(boss);
+
+        melee(boss, 70);
+
+        assertEquals(0.5, bar.getProgress(), 1e-9, "70 of 140 health is half the bar");
+
+        fight.onDeath(new EntityDeathEvent(boss,
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
+        assertTrue(bar.getPlayers().isEmpty(), "the bar is cleared when the boss dies");
+        assertEquals(null, barOf(boss));
+    }
+
+    @Test
+    void withAnArenaTheFightIsHeldInsideItAndWithoutOneAroundWhereItRose() {
+        alice.teleport(new Location(world, 5, 64, 5));
+        arenas.set(Arena.ofCorners("ashen_tyrant", world, -10, 60, -10, 20, 80, 20));
+
+        LivingEntity boss = fight.spawn(new Location(world, 5, 64, 5), Tier.NORMAL).orElseThrow();
+
+        var area = runtime.get(boss.getUniqueId()).orElseThrow().context().area();
+        assertTrue(area.contains(new Location(world, 19, 70, 19)));
+        assertFalse(area.contains(new Location(world, 21, 70, 5)), "the arena's box, not the 30 block square");
+    }
+
+    // --- fighters, loot, burn ---
+
+    @Test
+    void aFightTracksFighters() {
+        LivingEntity boss = spawnNormal();
+        assertEquals(140.0, boss.getHealth());
+
+        melee(boss, 40);
+        melee(boss, 40); // 140 -> 60: the old one-shot half-health abilities used to fire here
+
+        assertEquals(Set.of(alice.getUniqueId()), fight.fightersOf(boss));
+        assertEquals(0, world.getEntitiesByClass(org.bukkit.entity.Blaze.class).size(),
+                "the retired half-health blaze summon must not fire");
+    }
+
+    @Test
+    void aHitMakesTheBossTurnOnWhoeverStruckIt() {
+        LivingEntity boss = spawnNormal();
+
+        melee(boss, 5);
+
+        assertEquals(alice, ((org.bukkit.entity.Mob) boss).getTarget());
+    }
+
+    @Test
+    void aHitMakesTheBodyGlowRedForAMoment() {
+        LivingEntity boss = spawnNormal();
+        var displays = world.getEntitiesByClass(org.bukkit.entity.ItemDisplay.class);
+        assertFalse(displays.isEmpty());
+        assertTrue(displays.stream().noneMatch(org.bukkit.entity.Display::isGlowing));
+
+        melee(boss, 5);
+
+        assertTrue(displays.stream().allMatch(org.bukkit.entity.Display::isGlowing), "every part glows");
+        for (int i = 0; i < dev.sirbepy.mc.minibosses.kit.HitFlash.TICKS; i++) {
+            runtime.tick();
+        }
+        assertTrue(displays.stream().noneMatch(org.bukkit.entity.Display::isGlowing), "and it fades");
+    }
+
+    @Test
+    void aCancelledHitDoesNotCountAsAFighter() {
         LivingEntity boss = spawnNormal();
 
         EntityDamageByEntityEvent cancelled = new EntityDamageByEntityEvent(alice, boss,
@@ -186,11 +308,8 @@ class TyrantFightTest {
                 DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), 100);
         cancelled.setCancelled(true);
         fight.onDamage(cancelled);
-        server.getScheduler().performTicks((int) BlazeSummonAbility.SUMMON_INTERVAL_TICKS + 1);
 
-        assertEquals(0, world.getEntitiesByClass(Blaze.class).size(),
-                "a cancelled hit must never start the blaze-summon loop");
-        assertEquals(java.util.Set.of(), fight.fightersOf(boss),
+        assertEquals(Set.of(), fight.fightersOf(boss),
                 "a cancelled hit must never credit its attacker as a fighter");
     }
 
@@ -210,7 +329,7 @@ class TyrantFightTest {
     void aNormalTierKillDropsTheAshenCore() {
         LivingEntity boss = spawnNormal();
         EntityDeathEvent death = new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>());
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
 
         fight.onDeath(death);
 
@@ -231,45 +350,6 @@ class TyrantFightTest {
         ashenCore.tick(alice);
         assertTrue(!alice.hasPotionEffect(org.bukkit.potion.PotionEffectType.FIRE_RESISTANCE),
                 "no relic held, no passive effect");
-    }
-
-    // --- Heroic's blaze wave + Mythic's ashen storm ---
-
-    @Test
-    void aHeroicTierFightSummonsAFourBlazeWaveAtHalfHealthAlongsideTheNormalTrickle() {
-        alice.teleport(new Location(world, 0, 64, 0));
-        LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.HEROIC).orElseThrow();
-        assertEquals(300.0, boss.getHealth());
-        assertEquals(0, world.getEntitiesByClass(Blaze.class).size(), "no blaze before the threshold");
-
-        // Crosses half of Heroic's 300 health (300 -> 100): triggers both the Normal trickle's
-        // periodic loop (ashen_tyrant_blaze_summon, still listed for Heroic) and the new wave
-        // (ashen_tyrant_blaze_wave), which spawns its 4 Blazes immediately, not on a timer.
-        melee(boss, 200);
-        assertEquals(BlazeWaveAbility.WAVE_SIZE, world.getEntitiesByClass(Blaze.class).size(),
-                "crossing half health must spawn the Heroic wave's Blazes immediately");
-
-        // The Normal trickle is also still registered for Heroic; its first pulse lands one tick
-        // later and adds one more Blaze on top of the wave's 4.
-        server.getScheduler().performTicks((int) BlazeSummonAbility.SUMMON_INTERVAL_TICKS + 1);
-        assertEquals(BlazeWaveAbility.WAVE_SIZE + 1, world.getEntitiesByClass(Blaze.class).size(),
-                "the Normal trickle must keep running alongside the Heroic wave");
-    }
-
-    @Test
-    void aMythicTierFightStartsTheAshenStormAtHalfHealthAndItDamagesAndBurnsNearbyPlayers() {
-        alice.teleport(new Location(world, 0, 64, 0));
-        LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.MYTHIC).orElseThrow();
-        assertEquals(560.0, boss.getHealth());
-        double healthBefore = alice.getHealth();
-
-        // Crosses half of Mythic's 560 health (560 -> 200): triggers ashen_tyrant_ashen_storm
-        // alongside the trickle and the wave.
-        melee(boss, 360);
-        server.getScheduler().performTicks((int) AshenStormAbility.PULSE_INTERVAL_TICKS + 1);
-
-        assertTrue(alice.getHealth() < healthBefore, "the ashen storm's first pulse must damage a nearby player");
-        assertTrue(alice.getFireTicks() > 0, "the ashen storm's first pulse must also burn a nearby player");
     }
 
     // --- Solo/group scaling (TyrantScaling) ---
@@ -312,8 +392,8 @@ class TyrantFightTest {
     void aTestFightBossDropsNothingRecordsNothingAndFiresNoDefeatedEvent() {
         LivingEntity boss = spawnNormal();
         melee(boss, 1);
-        dev.sirbepy.mc.minibosses.engine.TestFight.mark(boss, dev.sirbepy.mc.minibosses.engine.TestFight.key(plugin));
-        List<GuardianDefeatedEvent> captured = new java.util.ArrayList<>();
+        TestFight.mark(boss, TestFight.key(plugin));
+        List<GuardianDefeatedEvent> captured = new ArrayList<>();
         server.getPluginManager().registerEvents(new Listener() {
             @EventHandler
             public void onGuardianDefeated(GuardianDefeatedEvent event) {
@@ -321,7 +401,7 @@ class TyrantFightTest {
             }
         }, plugin);
         EntityDeathEvent death = new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>());
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
         death.setDroppedExp(40);
 
         fight.onDeath(death);
@@ -337,12 +417,12 @@ class TyrantFightTest {
         LivingEntity boss = spawnNormal();
         melee(boss, 1); // registers Alice as a fighter via DragonFighters, without killing the boss
         EntityDeathEvent death = new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>());
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
 
         fight.onDeath(death);
 
         assertTrue(hallOfFame.done(TyrantFight.GUARDIAN_ID, HallOfFame.Slot.FIRST_KILL));
-        assertEquals(java.util.Map.of(alice.getUniqueId(), "Alice"),
+        assertEquals(Map.of(alice.getUniqueId(), "Alice"),
                 hallOfFame.party(TyrantFight.GUARDIAN_ID, HallOfFame.Slot.FIRST_KILL));
     }
 
@@ -352,7 +432,7 @@ class TyrantFightTest {
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.MYTHIC).orElseThrow();
         melee(boss, 1);
         EntityDeathEvent death = new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>());
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
 
         fight.onDeath(death);
 
@@ -364,7 +444,7 @@ class TyrantFightTest {
     void aKillFiresTheGuildGuardianDefeatedEventWithTheRightShape() {
         LivingEntity boss = spawnNormal();
         melee(boss, 1);
-        List<GuardianDefeatedEvent> captured = new java.util.ArrayList<>();
+        List<GuardianDefeatedEvent> captured = new ArrayList<>();
         server.getPluginManager().registerEvents(new Listener() {
             @EventHandler
             public void onGuardianDefeated(GuardianDefeatedEvent event) {
@@ -372,7 +452,7 @@ class TyrantFightTest {
             }
         }, plugin);
         EntityDeathEvent death = new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>());
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
 
         fight.onDeath(death);
 
@@ -380,7 +460,21 @@ class TyrantFightTest {
         GuardianDefeatedEvent event = captured.get(0);
         assertEquals(TyrantFight.GUARDIAN_ID, event.guardianId());
         assertEquals(Tier.NORMAL.name(), event.tier());
-        assertEquals(java.util.Set.of(alice.getUniqueId()), event.fighterIds());
+        assertEquals(Set.of(alice.getUniqueId()), event.fighterIds());
+    }
+
+    @Test
+    void aDeathEndsTheFightAndLeavesNothingBehind() {
+        LivingEntity boss = spawnNormal();
+        assertFalse(world.getEntitiesByClass(org.bukkit.entity.ItemDisplay.class).isEmpty());
+
+        server.getPluginManager().callEvent(new EntityDeathEvent(boss,
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
+
+        assertFalse(runtime.isRunning(boss.getUniqueId()));
+        assertTrue(world.getEntitiesByClass(org.bukkit.entity.ItemDisplay.class).isEmpty(), "the model goes with the boss");
+        assertTrue(world.getEntitiesByClass(WitherSkeleton.class).stream().noneMatch(FightEntities::isTemp),
+                "and so does the Bedrock stand-in");
     }
 
     // --- Discovery hook: rare drop + cooldown-gated summon ---
@@ -397,31 +491,29 @@ class TyrantFightTest {
         arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
 
         discovery.summon(alice, Tier.NORMAL);
-        assertEquals(1, world.getEntitiesByClass(WitherSkeleton.class).size(),
-                "the first summon within cooldown must spawn a Tyrant");
+        assertEquals(1, tyrants().size(), "the first summon within cooldown must spawn a Tyrant");
 
         // Give Alice a second ember and try again immediately: must be refused by the cooldown.
         ItemStack secondEmber = discovery.createEmber();
         alice.getInventory().setItemInMainHand(secondEmber);
         discovery.summon(alice, Tier.NORMAL);
-        assertEquals(1, world.getEntitiesByClass(WitherSkeleton.class).size(),
-                "a repeat summon inside the cooldown window must not spawn a second Tyrant");
+        assertEquals(1, tyrants().size(), "a repeat summon inside the cooldown window must not spawn a second Tyrant");
         assertEquals(1, secondEmber.getAmount(), "a refused summon must not consume the ember");
 
         // Past the cooldown, the arena still refuses while its first Tyrant lives; once it is gone the
         // fight ends on the next tick and a new summon works again.
         clock.addAndGet(TyrantDiscovery.COOLDOWN_MILLIS + 1);
         discovery.summon(alice, Tier.NORMAL);
-        assertEquals(1, world.getEntitiesByClass(WitherSkeleton.class).size(), "a busy arena refuses a second Tyrant");
-        world.getEntitiesByClass(WitherSkeleton.class).forEach(org.bukkit.entity.Entity::remove);
+        assertEquals(1, tyrants().size(), "a busy arena refuses a second Tyrant");
+        tyrants().forEach(org.bukkit.entity.Entity::remove);
         arenaFights.tick();
         discovery.summon(alice, Tier.NORMAL);
-        assertEquals(1, world.getEntitiesByClass(WitherSkeleton.class).size(),
+        assertEquals(1, tyrants().size(),
                 "once the cooldown has elapsed and the arena is free, the summon must work again");
     }
 
     @Test
-    void killingAWildWitherSkeletonHasAChanceToDropAnAshenEmberButNotTheRealTyrant() {
+    void killingAWildWitherSkeletonHasAChanceToDropAnAshenEmberButNotTheRealTyrantNorItsStandIn() {
         SummonCooldown cooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get);
         // A Random seeded to always roll inside the drop chance window.
         TyrantDiscovery discovery = new TyrantDiscovery(plugin, fight, cooldown, new Random() {
@@ -436,7 +528,7 @@ class TyrantFightTest {
                 org.bukkit.entity.EntityType.WITHER_SKELETON);
         wild.setKiller(alice);
         discovery.onWitherSkeletonKilled(new EntityDeathEvent(wild,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>()));
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
 
         assertTrue(alice.getInventory().contains(org.bukkit.Material.FIRE_CHARGE),
                 "the roll inside the drop chance must grant an Ashen Ember");
@@ -447,8 +539,17 @@ class TyrantFightTest {
         alice.getInventory().clear();
         LivingEntity boss = spawnNormal();
         discovery.onWitherSkeletonKilled(new EntityDeathEvent(boss,
-                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new java.util.ArrayList<>()));
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
         assertTrue(!alice.getInventory().contains(org.bukkit.Material.FIRE_CHARGE),
                 "the real Tyrant's own death must never also roll an Ashen Ember");
+
+        // Nor may its Bedrock stand-in, which is also a Wither Skeleton, if a command kills it.
+        WitherSkeleton standIn = world.getEntitiesByClass(WitherSkeleton.class).stream()
+                .filter(FightEntities::isTemp).findFirst().orElseThrow();
+        ((WitherSkeletonMock) standIn).setKiller(alice);
+        discovery.onWitherSkeletonKilled(new EntityDeathEvent(standIn,
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
+        assertTrue(!alice.getInventory().contains(org.bukkit.Material.FIRE_CHARGE),
+                "the stand-in's death must not roll an Ashen Ember either");
     }
 }

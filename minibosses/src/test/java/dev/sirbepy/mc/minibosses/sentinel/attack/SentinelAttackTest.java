@@ -35,7 +35,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
         LivingEntity boss = spawn(Tier.NORMAL);
         FightContext ctx = ctx(boss);
         RunningAttack slam = SLAM.start(ctx);
-        Location centre = AttackKit.slamPoint(ctx);
+        Location centre = SentinelKit.slamPoint(ctx);
         assertEquals("slam_windup", body(boss).rig().pose(), "the wind-up pose plays as the warning starts");
 
         for (int tick = 1; tick < 30; tick++) {
@@ -86,7 +86,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
         LivingEntity boss = spawn(Tier.NORMAL);
         FightContext ctx = ctx(boss);
         RunningAttack slam = SLAM.start(ctx);
-        Location centre = AttackKit.slamPoint(ctx);
+        Location centre = SentinelKit.slamPoint(ctx);
         alice.teleport(centre.clone().add(SentinelTuning.SLAM_RADIUS + 1.5, 0, 0));
 
         run(slam, 60);
@@ -117,7 +117,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
             LivingEntity boss = spawn(tier);
             FightContext ctx = ctx(boss);
             RunningAttack slam = SLAM.start(ctx);
-            alice.teleport(AttackKit.slamPoint(ctx).add(6.6, 0, 0));
+            alice.teleport(SentinelKit.slamPoint(ctx).add(6.6, 0, 0));
 
             run(slam, 60);
 
@@ -133,7 +133,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
         RunningAttack slam = SLAM.start(ctx);
         double radius = SentinelTuning.SLAM_RADIUS * 1.4;
         // Between the circle's edge and the ring's outer edge.
-        alice.teleport(AttackKit.slamPoint(ctx).add(radius + 2.0, 0, 0));
+        alice.teleport(SentinelKit.slamPoint(ctx).add(radius + 2.0, 0, 0));
 
         int impact = SentinelTuning.slamWarnTicks(Tier.MYTHIC);
         for (int tick = 1; tick <= impact + SentinelTuning.RING_WARN_TICKS - 1; tick++) {
@@ -153,7 +153,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
             FightContext ctx = ctx(boss);
             RunningAttack slam = SLAM.start(ctx);
             double radius = SentinelTuning.SLAM_RADIUS * (tier == Tier.NORMAL ? 1.0 : 1.2);
-            alice.teleport(AttackKit.slamPoint(ctx).add(radius + 2.0, 0, 0));
+            alice.teleport(SentinelKit.slamPoint(ctx).add(radius + 2.0, 0, 0));
 
             run(slam, 100);
 
@@ -170,7 +170,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
         PlayerMock bob = player("Bob", 16.5, 64, 3.4); // outside the 30 block square, inside the circle's reach
         FightContext ctx = ctx(boss);
         RunningAttack slam = SLAM.start(ctx);
-        assertTrue(AttackKit.slamPoint(ctx).getX() + SentinelTuning.SLAM_RADIUS > 15, "the circle overhangs the area");
+        assertTrue(SentinelKit.slamPoint(ctx).getX() + SentinelTuning.SLAM_RADIUS > 15, "the circle overhangs the area");
 
         run(slam, 60);
 
@@ -192,7 +192,7 @@ class SentinelAttackTest extends SentinelKitTestBase {
         alice.teleport(at(-13.5, 64, 5));
         FightContext ctx = ctx(boss);
         RunningAttack slam = SLAM.start(ctx);
-        assertFalse(ctx.area().contains(AttackKit.slamPoint(ctx)), "the fist lands past the edge");
+        assertFalse(ctx.area().contains(SentinelKit.slamPoint(ctx)), "the fist lands past the edge");
 
         run(slam, 60);
 

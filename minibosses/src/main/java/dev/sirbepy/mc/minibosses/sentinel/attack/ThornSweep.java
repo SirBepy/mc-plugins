@@ -7,6 +7,8 @@ import dev.sirbepy.mc.minibosses.engine.Shape;
 import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
 import org.bukkit.Color;
@@ -44,7 +46,7 @@ public final class ThornSweep implements BossAttack {
     RunningAttack begin(FightContext ctx) {
         Tier tier = ctx.tier();
         int warn = SentinelTuning.sweepWarnTicks(tier);
-        double base = AttackKit.baseDamage(ctx);
+        double base = SentinelKit.baseDamage(ctx);
         float yaw = AttackKit.faceNearestFighter(ctx);
         Location origin = AttackKit.feet(ctx);
         origin.setYaw(yaw);

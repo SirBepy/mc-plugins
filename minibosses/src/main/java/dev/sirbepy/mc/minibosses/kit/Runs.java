@@ -1,4 +1,4 @@
-package dev.sirbepy.mc.minibosses.sentinel.attack;
+package dev.sirbepy.mc.minibosses.kit;
 
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.RunningAttack;
@@ -9,8 +9,8 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
-/** Small {@link RunningAttack} wrappers the Sentinel's attacks are assembled from. */
-final class Runs {
+/** Small {@link RunningAttack} wrappers the Guardians' attacks are assembled from. */
+public final class Runs {
 
     private Runs() {
     }
@@ -19,7 +19,7 @@ final class Runs {
      * Holds the body still for the whole of the attack {@code begin} builds, and lets go when it
      * finishes or is cancelled. A {@code begin} that throws lets go too.
      */
-    static RunningAttack held(FightContext ctx, Function<FightContext, RunningAttack> begin) {
+    public static RunningAttack held(FightContext ctx, Function<FightContext, RunningAttack> begin) {
         BodyHold hold = BodyHold.acquire(ctx);
         RunningAttack inner;
         try {
@@ -52,7 +52,7 @@ final class Runs {
     }
 
     /** {@code inner}, then {@code ticks} more ticks before the attack counts as finished (the follow-through of a blow). */
-    static RunningAttack recover(RunningAttack inner, int ticks) {
+    public static RunningAttack recover(RunningAttack inner, int ticks) {
         return new RunningAttack() {
             private boolean landed;
             private int left = ticks;
@@ -79,7 +79,7 @@ final class Runs {
     }
 
     /** {@code inner} with {@code beforeTick} called first each tick, given how many ticks have passed (1 on the first). */
-    static RunningAttack withTick(RunningAttack inner, IntConsumer beforeTick) {
+    public static RunningAttack withTick(RunningAttack inner, IntConsumer beforeTick) {
         return new RunningAttack() {
             private int age;
 
@@ -102,7 +102,7 @@ final class Runs {
     }
 
     /** {@code first}, then whatever {@code next} builds once it is done; a null from {@code next} ends the attack there. */
-    static RunningAttack then(RunningAttack first, Supplier<RunningAttack> next) {
+    public static RunningAttack then(RunningAttack first, Supplier<RunningAttack> next) {
         return new RunningAttack() {
             private RunningAttack current = first;
             private boolean chained;

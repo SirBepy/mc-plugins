@@ -3,6 +3,7 @@ package dev.sirbepy.mc.minibosses.sentinel.attack;
 import dev.sirbepy.mc.minibosses.engine.BossAttack;
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.RunningAttack;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 
 /**
  * A Stonebreaker Slam that, once it has landed, may turn straight into a Thorn Sweep. It is one

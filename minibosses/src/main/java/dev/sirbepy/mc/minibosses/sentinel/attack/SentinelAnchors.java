@@ -3,6 +3,7 @@ package dev.sirbepy.mc.minibosses.sentinel.attack;
 import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.FightTicker;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import org.bukkit.Color;
 import org.bukkit.Location;

@@ -7,6 +7,8 @@ import dev.sirbepy.mc.minibosses.engine.Shape;
 import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
+import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.Runs;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;

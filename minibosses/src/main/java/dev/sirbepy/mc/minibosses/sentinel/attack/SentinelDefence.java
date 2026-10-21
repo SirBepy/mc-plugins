@@ -2,6 +2,7 @@ package dev.sirbepy.mc.minibosses.sentinel.attack;
 
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.engine.FightTicker;
+import dev.sirbepy.mc.minibosses.kit.BodyHold;
 import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelAnchors.Kind;
 import org.bukkit.Color;
 import org.bukkit.Location;

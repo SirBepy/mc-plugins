@@ -218,7 +218,7 @@ class SentinelKitLifecycleTest extends SentinelKitTestBase {
 
         assertEquals(1 + SentinelTuning.slamWarnTicks(Tier.MYTHIC), tick, "left at the first impact, not the ring");
         assertEquals(SentinelTuning.PATCHES_PER_SLAM, patches.count());
-        Location impact = AttackKit.slamPoint(ctx);
+        Location impact = SentinelKit.slamPoint(ctx);
         for (Location patch : patches.locations()) {
             assertTrue(patch.distance(impact) <= SentinelTuning.PATCH_SPREAD + 1e-6, "near the impact: " + patch);
             assertTrue(ctx.area().contains(patch), "inside the area: " + patch);

@@ -20,4 +20,13 @@ public enum Tier {
     public String displayName() {
         return displayName;
     }
+
+    /** The value that belongs to this tier: how the Guardians' tuning tables pick a number per rung. */
+    public <T> T by(T normal, T heroic, T mythic) {
+        return switch (this) {
+            case NORMAL -> normal;
+            case HEROIC -> heroic;
+            case MYTHIC -> mythic;
+        };
+    }
 }
