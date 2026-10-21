@@ -7,6 +7,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -35,12 +37,14 @@ public final class AlmanacStore {
             return collection;
         }
         try {
-            ConfigurationSection pieces = YamlFiles.load(file).getConfigurationSection("pieces");
+            YamlConfiguration yaml = YamlFiles.load(file);
+            ConfigurationSection pieces = yaml.getConfigurationSection("pieces");
             if (pieces != null) {
                 for (String pieceId : pieces.getKeys(false)) {
                     collection.put(pieceId, pieces.getInt(pieceId));
                 }
             }
+            loadRewards(yaml, collection.rewards());
         } catch (IOException e) {
             // Keep the unreadable file for inspection: starting empty and saving would overwrite a collection
             // that might be recoverable by hand.
@@ -54,6 +58,20 @@ public final class AlmanacStore {
         return collection;
     }
 
+    private static void loadRewards(YamlConfiguration yaml, RewardState rewards) {
+        rewards.restore(new LinkedHashSet<>(yaml.getStringList("rewards.pending")),
+                new LinkedHashSet<>(yaml.getStringList("rewards.delivered")));
+        String goose = yaml.getString("goose.id");
+        if (goose != null) {
+            try {
+                rewards.setGoose(UUID.fromString(goose), yaml.getLong("goose.claimed-at"));
+            } catch (IllegalArgumentException ignored) {
+                // A hand-edited bad id just means no goose is on record; the player can claim again.
+            }
+        }
+        rewards.restoreEggs(yaml.getLong("eggs.day", -1), yaml.getInt("eggs.sold"));
+    }
+
     public void save(UUID id) {
         PlayerCollection collection = cache.get(id);
         if (collection == null) {
@@ -61,6 +79,17 @@ public final class AlmanacStore {
         }
         YamlConfiguration yaml = new YamlConfiguration();
         collection.counts().forEach((pieceId, count) -> yaml.set("pieces." + pieceId, count));
+        RewardState rewards = collection.rewards();
+        yaml.set("rewards.pending", List.copyOf(rewards.pending()));
+        yaml.set("rewards.delivered", List.copyOf(rewards.delivered()));
+        if (rewards.gooseId() != null) {
+            yaml.set("goose.id", rewards.gooseId().toString());
+            yaml.set("goose.claimed-at", rewards.gooseClaimedAt());
+        }
+        if (rewards.eggDay() >= 0) {
+            yaml.set("eggs.day", rewards.eggDay());
+            yaml.set("eggs.sold", rewards.eggsSold());
+        }
         try {
             YamlFiles.saveAtomically(yaml, file(id));
         } catch (IOException e) {

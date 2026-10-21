@@ -28,6 +28,17 @@ public final class AlmanacConfig {
     private final double harvestingArtsMultiplier;
     private final double bountifulHarvestMultiplier;
     private final double merchantsEyeBonus;
+    private final double keeperWoolBonus;
+    private final double shinyBase;
+    private final double shinyGentleHandBonus;
+    private final double shinyCap;
+    private final double shinyInheritance;
+    private final long sparkleIntervalTicks;
+    private final double gooseScale;
+    private final long gooseLayIntervalMillis;
+    private final long gooseReclaimMillis;
+    private final double eggPrice;
+    private final int eggDailyCap;
     private final Messages messages;
 
     public AlmanacConfig(ConfigurationSection section) {
@@ -48,6 +59,17 @@ public final class AlmanacConfig {
         harvestingArtsMultiplier = number(section, defaults, "bonuses.harvesting-arts-multiplier");
         bountifulHarvestMultiplier = number(section, defaults, "bonuses.bountiful-harvest-multiplier");
         merchantsEyeBonus = number(section, defaults, "bonuses.merchants-eye-coin-bonus");
+        keeperWoolBonus = number(section, defaults, "bonuses.keeper-wool-bonus");
+        shinyBase = number(section, defaults, "shiny.base");
+        shinyGentleHandBonus = number(section, defaults, "shiny.gentle-hand-bonus");
+        shinyCap = number(section, defaults, "shiny.cap");
+        shinyInheritance = number(section, defaults, "shiny.inheritance-multiplier");
+        sparkleIntervalTicks = Math.max(1, Math.round(number(section, defaults, "shiny.sparkle-interval-ticks")));
+        gooseScale = number(section, defaults, "goose.scale");
+        gooseLayIntervalMillis = Math.round(number(section, defaults, "goose.lay-interval-minutes") * 60_000);
+        gooseReclaimMillis = Math.round(number(section, defaults, "goose.reclaim-days") * 86_400_000L);
+        eggPrice = number(section, defaults, "eggs.price");
+        eggDailyCap = (int) Math.round(number(section, defaults, "eggs.daily-cap"));
         messages = new Messages(mergedMessages(section, defaults));
     }
 
@@ -118,6 +140,50 @@ public final class AlmanacConfig {
 
     public double merchantsEyeBonus() {
         return merchantsEyeBonus;
+    }
+
+    public double keeperWoolBonus() {
+        return keeperWoolBonus;
+    }
+
+    public double shinyBase() {
+        return shinyBase;
+    }
+
+    public double shinyGentleHandBonus() {
+        return shinyGentleHandBonus;
+    }
+
+    public double shinyCap() {
+        return shinyCap;
+    }
+
+    public double shinyInheritance() {
+        return shinyInheritance;
+    }
+
+    public long sparkleIntervalTicks() {
+        return sparkleIntervalTicks;
+    }
+
+    public double gooseScale() {
+        return gooseScale;
+    }
+
+    public long gooseLayIntervalMillis() {
+        return gooseLayIntervalMillis;
+    }
+
+    public long gooseReclaimMillis() {
+        return gooseReclaimMillis;
+    }
+
+    public double eggPrice() {
+        return eggPrice;
+    }
+
+    public int eggDailyCap() {
+        return eggDailyCap;
     }
 
     public Messages messages() {

@@ -6,11 +6,21 @@ import dev.sirbepy.mc.almanac.config.AlmanacConfig;
 import dev.sirbepy.mc.almanac.data.AlmanacStore;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
 import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
+import dev.sirbepy.mc.almanac.listener.AnimalListener;
 import dev.sirbepy.mc.almanac.listener.BreedingListener;
 import dev.sirbepy.mc.almanac.listener.FishingListener;
 import dev.sirbepy.mc.almanac.listener.HarvestListener;
+import dev.sirbepy.mc.almanac.listener.JoinListener;
+import dev.sirbepy.mc.almanac.listener.MonumentListener;
+import dev.sirbepy.mc.almanac.listener.ShearListener;
+import dev.sirbepy.mc.almanac.listener.ShinyListener;
 import dev.sirbepy.mc.almanac.listener.SessionListener;
 import dev.sirbepy.mc.almanac.model.Catalog;
+import dev.sirbepy.mc.almanac.reward.EggMarket;
+import dev.sirbepy.mc.almanac.reward.GooseKeeper;
+import dev.sirbepy.mc.almanac.reward.NamesTitleSink;
+import dev.sirbepy.mc.almanac.reward.RewardClaims;
+import dev.sirbepy.mc.almanac.reward.TitleService;
 import dev.sirbepy.mc.core.YamlFiles;
 import dev.sirbepy.mc.core.gui.MenuListener;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -45,9 +55,33 @@ public final class AlmanacPlugin extends JavaPlugin {
         pm.registerEvents(new BreedingListener(engine, announcer), this);
         pm.registerEvents(new SessionListener(store, engine), this);
 
+        GooseKeeper geese = new GooseKeeper(service, System::currentTimeMillis);
+        ShinyListener shinies = new ShinyListener(service, random);
+        TitleService titles = new TitleService(service);
+        if (pm.isPluginEnabled("Names")) {
+            titles.attach(NamesTitleSink.load(getServer()));
+        }
+        service.onChange(titles::refresh);
+        pm.registerEvents(shinies, this);
+        pm.registerEvents(new AnimalListener(geese, shinies), this);
+        pm.registerEvents(new ShearListener(service), this);
+        pm.registerEvents(new MonumentListener(announcer), this);
+        pm.registerEvents(new JoinListener(service, titles, announcer), this);
+        // Chunks loaded before this plugin enabled (the spawn area) never fire EntitiesLoadEvent for us.
+        getServer().getWorlds().forEach(world -> {
+            geese.onLoad(world.getEntities());
+            shinies.onLoad(world.getEntities());
+        });
+        getServer().getOnlinePlayers().forEach(player -> titles.refresh(player.getUniqueId()));
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            geese.tick();
+            shinies.tick();
+        }, 100L, service.config().sparkleIntervalTicks());
+
         ServiceAlmanacApi.register(getServer().getServicesManager(), this, service);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
-                event -> new AlmanacCommand(service, menus, announcer, this::reload).registerInto(event.registrar()));
+                event -> new AlmanacCommand(service, menus, announcer,
+                        new RewardClaims(service, geese), new EggMarket(service, System::currentTimeMillis), this::reload).registerInto(event.registrar()));
     }
 
     @Override

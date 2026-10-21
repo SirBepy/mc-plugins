@@ -8,6 +8,10 @@ import dev.sirbepy.mc.almanac.AlmanacService;
 import dev.sirbepy.mc.almanac.Announcer;
 import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
 import dev.sirbepy.mc.almanac.model.Piece;
+import dev.sirbepy.mc.almanac.reward.EggMarket;
+import dev.sirbepy.mc.almanac.reward.GooseKeeper;
+import dev.sirbepy.mc.almanac.reward.Reward;
+import dev.sirbepy.mc.almanac.reward.RewardClaims;
 import dev.sirbepy.mc.core.Players;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -23,18 +27,25 @@ public final class AlmanacCommand {
     private final AlmanacService service;
     private final AlmanacMenus menus;
     private final Announcer announcer;
+    private final RewardClaims claims;
+    private final EggMarket eggs;
     private final Runnable reload;
 
-    public AlmanacCommand(AlmanacService service, AlmanacMenus menus, Announcer announcer, Runnable reload) {
+    public AlmanacCommand(AlmanacService service, AlmanacMenus menus, Announcer announcer, RewardClaims claims,
+                          EggMarket eggs, Runnable reload) {
         this.service = service;
         this.menus = menus;
         this.announcer = announcer;
+        this.claims = claims;
+        this.eggs = eggs;
         this.reload = reload;
     }
 
     public void registerInto(Commands registrar) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("almanac")
                 .executes(this::open)
+                .then(Commands.literal("claim").executes(this::claim))
+                .then(Commands.literal("sell").then(Commands.literal("eggs").executes(this::sellEggs)))
                 .then(Commands.literal("reload")
                         .requires(AlmanacCommand::isAdmin)
                         .executes(c -> {
@@ -52,6 +63,16 @@ public final class AlmanacCommand {
                                                     return builder.buildFuture();
                                                 })
                                                 .executes(this::give))))
+                        .then(Commands.literal("regrant")
+                                .then(Commands.argument("player", StringArgumentType.word())
+                                        .then(Commands.argument("reward", StringArgumentType.word())
+                                                .suggests((c, builder) -> {
+                                                    for (Reward reward : Reward.values()) {
+                                                        builder.suggest(reward.id());
+                                                    }
+                                                    return builder.buildFuture();
+                                                })
+                                                .executes(this::regrant))))
                         .then(Commands.literal("reset")
                                 .then(Commands.argument("player", StringArgumentType.word()).executes(this::reset))));
         registrar.register(root.build(), "Browse your Almanac collections");
@@ -66,6 +87,74 @@ public final class AlmanacCommand {
             menus.open(player);
         } else {
             announcer.send(c.getSource().getSender(), "players-only");
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int claim(CommandContext<CommandSourceStack> c) {
+        if (!(c.getSource().getSender() instanceof Player player)) {
+            announcer.send(c.getSource().getSender(), "players-only");
+            return Command.SINGLE_SUCCESS;
+        }
+        var deliveries = claims.claim(player);
+        if (deliveries.isEmpty()) {
+            announcer.send(player, "claim-nothing");
+        }
+        for (var delivery : deliveries) {
+            if (delivery.goose() != null) {
+                tellGoose(player, delivery.goose());
+            } else if (delivery.given()) {
+                announcer.send(player, "claimed", Placeholder.unparsed("reward", delivery.reward().label()));
+            } else {
+                announcer.send(player, "claim-no-room");
+            }
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private void tellGoose(Player player, GooseKeeper.Outcome outcome) {
+        switch (outcome.claim()) {
+            case SPAWNED -> announcer.send(player, "claimed", Placeholder.unparsed("reward", Reward.GOLDEN_GOOSE.label()));
+            case RECLAIMED -> announcer.send(player, "goose-reclaimed");
+            case ALIVE -> announcer.send(player, "goose-alive", Placeholder.unparsed("where", outcome.where().getBlockX()
+                    + " " + outcome.where().getBlockY() + " " + outcome.where().getBlockZ()));
+            case COOLDOWN -> announcer.send(player, "goose-cooldown", Placeholder.unparsed("days", String.valueOf(outcome.daysLeft())));
+            case NOT_ENTITLED -> announcer.send(player, "goose-lost-owner");
+        }
+    }
+
+    private int sellEggs(CommandContext<CommandSourceStack> c) {
+        if (!(c.getSource().getSender() instanceof Player player)) {
+            announcer.send(c.getSource().getSender(), "players-only");
+            return Command.SINGLE_SUCCESS;
+        }
+        var sale = eggs.sell(player);
+        switch (sale.result()) {
+            case SOLD -> announcer.send(player, "sell-done", Placeholder.unparsed("count", String.valueOf(sale.count())),
+                    Placeholder.unparsed("coins", String.format(java.util.Locale.ROOT, "%.0f", sale.coins())),
+                    Placeholder.unparsed("left", String.valueOf(sale.left())));
+            case NONE -> announcer.send(player, "sell-none");
+            case CAPPED -> announcer.send(player, "sell-capped",
+                    Placeholder.unparsed("cap", String.valueOf(service.config().eggDailyCap())));
+            case NO_ECONOMY -> announcer.send(player, "sell-no-economy");
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int regrant(CommandContext<CommandSourceStack> c) {
+        var sender = c.getSource().getSender();
+        String rewardId = StringArgumentType.getString(c, "reward");
+        Reward reward = Reward.byId(rewardId).orElse(null);
+        if (reward == null) {
+            announcer.send(sender, "unknown-reward", Placeholder.unparsed("reward", rewardId));
+            return Command.SINGLE_SUCCESS;
+        }
+        UUID target = target(c);
+        if (target != null) {
+            service.collection(target).rewards().requeue(reward.id());
+            service.store().save(target);
+            announcer.send(sender, "regranted", Placeholder.unparsed("reward", reward.label()),
+                    Placeholder.unparsed("player", StringArgumentType.getString(c, "player")));
         }
         return Command.SINGLE_SUCCESS;
     }

@@ -8,6 +8,9 @@ import dev.sirbepy.mc.almanac.model.Category;
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.model.PieceSet;
 import dev.sirbepy.mc.almanac.model.Tier;
+import dev.sirbepy.mc.almanac.reward.EggMarket;
+import dev.sirbepy.mc.almanac.reward.GooseKeeper;
+import dev.sirbepy.mc.almanac.reward.RewardClaims;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +48,9 @@ public abstract class AlmanacTestBase {
     protected AlmanacService service;
     protected DropEngine engine;
     protected Announcer announcer;
+    protected GooseKeeper geese;
+    protected RewardClaims claims;
+    protected EggMarket eggs;
 
     @BeforeEach
     void setUpAlmanac() {
@@ -59,6 +65,9 @@ public abstract class AlmanacTestBase {
         service = new AlmanacService(catalog, config, store);
         engine = new DropEngine(service, dice, () -> now);
         announcer = new Announcer(service);
+        geese = new GooseKeeper(service, () -> now);
+        claims = new RewardClaims(service, geese);
+        eggs = new EggMarket(service, () -> now);
     }
 
     @AfterEach

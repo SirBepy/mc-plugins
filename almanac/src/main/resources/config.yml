@@ -29,6 +29,30 @@ bonuses:
   bountiful-harvest-multiplier: 1.0
   # Share of extra coins on fish sales (read by the Market through AlmanacApi.merchantBonus).
   merchants-eye-coin-bonus: 0.10
+  # Keeper of the Herd: share of extra wool when shearing a sheep by hand (rounded, never negative).
+  keeper-wool-bonus: 0.5
+
+shiny:
+  # A shiny is a name prefix and a sparkle, nothing else, and never part of a collectible drop.
+  base: 0.02
+  # Gentle Hand adds this to the base (absolute, 0.10 = ten points).
+  gentle-hand-bonus: 0.10
+  # The chance never exceeds this, whatever else applies.
+  cap: 0.25
+  # Applied once when at least one parent is shiny (not once per shiny parent).
+  inheritance-multiplier: 1.10
+  sparkle-interval-ticks: 40
+
+goose:
+  scale: 1.3
+  lay-interval-minutes: 120
+  # A goose that is gone can be claimed again no sooner than this many days after the last claim.
+  reclaim-days: 7
+
+eggs:
+  price: 100
+  # Golden eggs one player can sell per UTC day.
+  daily-cap: 16
 
 messages:
   prefix: "<gradient:#7cd67c:#e8c872>Almanac</gradient> <dark_gray>|</dark_gray> "
@@ -41,3 +65,23 @@ messages:
   unknown-piece: "<prefix><red>No piece with the id '<piece>'.</red>"
   unknown-player: "<prefix><red>No player called '<player>' has joined this server.</red>"
   players-only: "<prefix><red>Only players can open the Almanac.</red>"
+  reward-ready: "<prefix><green>A reward is waiting: <reward>. Type <white>/almanac claim</white> to collect it.</green>"
+  claimed: "<prefix>You claimed <reward>."
+  claim-nothing: "<prefix><gray>You have nothing to claim.</gray>"
+  claim-no-room: "<prefix><red>Your inventory is full. Make room and run /almanac claim again.</red>"
+  goose-alive: "<prefix>Your Golden Goose is alive and well near <gray><where></gray>."
+  goose-cooldown: "<prefix><red>Your goose can be claimed again in <days> day(s).</red>"
+  goose-reclaimed: "<prefix>A new Golden Goose waddles up to you. The old one will vanish if it is ever found."
+  goose-lost-owner: "<prefix><red>Only the Keeper of the Flock can have a Golden Goose.</red>"
+  sell-none: "<prefix><gray>You have no golden eggs to sell.</gray>"
+  sell-capped: "<prefix><red>You already sold <cap> golden eggs today. Come back tomorrow.</red>"
+  sell-done: "<prefix>Sold <count> golden egg(s) for <gold><coins></gold>. <gray><left> more allowed today.</gray>"
+  sell-no-economy: "<prefix><red>Selling is unavailable right now.</red>"
+  regranted: "<prefix>Queued <reward> for <player>."
+  unknown-reward: "<prefix><red>No reward called '<reward>'.</red>"
+  monument-denied: "<prefix><red>Only its owner can take this monument down.</red>"
+  monument-no-room: "<prefix><red>Place it on top of a block with free space above.</red>"
+  monument-cannot-build: "<prefix><red>You can't build here.</red>"
+  monument-placed: "<prefix>Breeding Monument placed. Hit it to take it down again."
+  monument-taken: "<prefix>You took the Breeding Monument down."
+  title-master-breeder: "Master Breeder"

@@ -52,7 +52,7 @@ sets:
   merchants_eye:
     name: "Merchant's Eye"
     category: fishing
-    bonus: "Coming soon: a better price when you sell fish at the market."
+    bonus: "Fish sell for 10% more coins at the Fishmonger."
     pieces:
       - { id: me_brass_scale, name: "Brass Scale", description: "Tips in nobody's favour but yours.", tier: common, icon: IRON_INGOT }
       - { id: me_ledger_page, name: "Dockside Ledger Page", description: "A column of prices, all crossed out and raised.", tier: uncommon, icon: PAPER }
@@ -61,7 +61,7 @@ sets:
   gentle_hand:
     name: Gentle Hand
     category: breeding
-    bonus: "Coming soon: baby animals are more likely to be shiny."
+    bonus: "Baby animals are far more likely to be born shiny."
     pieces:
       - { id: gh_soft_brush, name: "Soft Brush", description: "Even the grumpiest goat leans into it.", tier: common, icon: BRUSH }
       - { id: gh_feed_bucket, name: "Feed Bucket", description: "Rattles invitingly.", tier: common, icon: WHEAT }
@@ -70,7 +70,7 @@ sets:
   master_breeder:
     name: Master Breeder
     category: breeding
-    bonus: "Coming soon: a placeable Breeding Monument and the Master Breeder title."
+    bonus: "A placeable Breeding Monument and the Master Breeder title. Claim the monument with /almanac claim."
     pieces:
       - { id: mbr_pedigree_scroll, name: "Pedigree Scroll", description: "Seven generations of bad tempers, documented.", tier: common, icon: MAP }
       - { id: mbr_breeding_ring, name: "Breeding Ring", description: "A chalk circle that seems to calm the herd.", tier: common, icon: LEAD }
@@ -80,7 +80,7 @@ sets:
   keeper_of_the_flock:
     name: Keeper of the Flock
     category: breeding
-    bonus: "Coming soon: a Golden Goose that lays golden eggs."
+    bonus: "A Golden Goose that lays golden eggs you can sell with /almanac sell eggs. Claim it with /almanac claim."
     pieces:
       - { id: kf_shepherds_crook, name: "Shepherd's Crook", description: "Bent exactly where a sheep needs it.", tier: common, icon: STICK }
       - { id: kf_wool_spindle, name: "Wool Spindle", description: "Spins itself on quiet nights.", tier: uncommon, icon: STRING }
@@ -90,7 +90,7 @@ sets:
   keeper_of_the_herd:
     name: Keeper of the Herd
     category: breeding
-    bonus: "Coming soon: an antlered helmet and more wool from shearing."
+    bonus: "An antlered helmet (claim it with /almanac claim) and 50% more wool when you shear sheep."
     pieces:
       - { id: kh_cowbell, name: "Brass Cowbell", description: "Heard across three valleys.", tier: common, icon: BELL }
       - { id: kh_salt_lick, name: "Salt Lick", description: "The herd's favourite argument-settler.", tier: uncommon, icon: WHITE_CONCRETE_POWDER }

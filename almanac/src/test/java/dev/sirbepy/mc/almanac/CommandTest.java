@@ -40,7 +40,7 @@ class CommandTest extends AlmanacTestBase {
     @BeforeEach
     void setUpCommand() {
         FakeRegistrar registrar = new FakeRegistrar();
-        new AlmanacCommand(service, new AlmanacMenus(service), announcer, reloads::incrementAndGet).registerInto(registrar);
+        new AlmanacCommand(service, new AlmanacMenus(service), announcer, claims, eggs, reloads::incrementAndGet).registerInto(registrar);
         dispatcher = registrar.dispatcher;
         consoleSender = server.getConsoleSender();
         console = new FakeSourceStack(consoleSender);
@@ -48,6 +48,38 @@ class CommandTest extends AlmanacTestBase {
 
     private static String plain(net.kyori.adventure.text.Component text) {
         return PlainTextComponentSerializer.plainText().serialize(text);
+    }
+
+    @Test
+    void claimHandsOverAWaitingRewardOnceAndSaysSo() throws Exception {
+        giveSet(alice, "keeper_of_the_herd");
+        dispatcher.execute("almanac claim", new FakeSourceStack(alice));
+        assertTrue(plain(alice.nextComponentMessage()).contains("Antlered Helmet"));
+        dispatcher.execute("almanac claim", new FakeSourceStack(alice));
+        assertTrue(plain(alice.nextComponentMessage()).contains("nothing to claim"));
+    }
+
+    @Test
+    void claimFromTheConsoleOnlyExplains() throws Exception {
+        dispatcher.execute("almanac claim", console);
+        assertTrue(consoleSender.nextMessage().contains("Only players"));
+    }
+
+    @Test
+    void sellEggsWithNoEggsSaysSo() throws Exception {
+        dispatcher.execute("almanac sell eggs", new FakeSourceStack(alice));
+        assertTrue(plain(alice.nextComponentMessage()).contains("no golden eggs"));
+    }
+
+    @Test
+    void regrantRequeuesADeliveredRewardAndRejectsAnUnknownOne() throws Exception {
+        giveSet(alice, "keeper_of_the_herd");
+        claims.claim(alice);
+        dispatcher.execute("almanac admin regrant Alice antler_helmet", console);
+        assertTrue(service.collection(alice.getUniqueId()).rewards().isPending("antler_helmet"));
+        dispatcher.execute("almanac admin regrant Alice nonsense", console);
+        assertTrue(consoleSender.nextMessage().contains("Queued"));
+        assertTrue(consoleSender.nextMessage().contains("No reward"));
     }
 
     @Test

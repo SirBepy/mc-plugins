@@ -6,16 +6,19 @@ import {
   waitForLine,
 } from './lib.mjs';
 
-// Almanac (CoffiebagSupreme's End wish), phase 1: pieces drop from the three valid events and only
+// Almanac (CoffiebagSupreme's End wish), phases 1 and 2: pieces drop from the three valid events and only
 // those, land in the player's saved collection, /almanac browses them, Green Thumb adds an item to a
 // harvest, and only ops can give or reset. The suite swaps in a test config where every roll hits
 // (chances 1.0, no cap) so each valid event drops exactly one piece and each invalid one provably
 // does not; the real rates and caps are covered by the unit tests. The original config is restored.
+// Phase 2 adds: claiming the unique rewards (helmet, goose, monument), the goose laying and /almanac sell
+// eggs, shiny babies (chance 1.0 here), the Keeper of the Herd wool bonus and the Master Breeder title.
 const PLATFORM_Y = 200;
 const { bx: BX, bz: BZ } = randomOrigin();
 const RUN = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
 const NAME = `Almanac${RUN}`;
 const OUTSIDER = `AlmOut${RUN}`;
+const STRANGER = `AlmStr${RUN}`;
 
 const configFile = path.join(runDir, 'plugins', 'Almanac', 'config.yml');
 const playersDir = path.join(runDir, 'plugins', 'Almanac', 'players');
@@ -31,6 +34,12 @@ breeding:
   roll-cooldown-seconds: 30
 bonuses:
   green-thumb-chance: 1.0
+shiny:
+  base: 1.0
+  cap: 1.0
+goose:
+  # About two seconds, so the suite can watch an egg get laid.
+  lay-interval-minutes: 0.03
 `;
 
 const rcon = await Rcon.connect();
@@ -65,6 +74,7 @@ function savedPieces(bot) {
   let inPieces = false;
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (/^pieces:/.test(line)) inPieces = true;
+    else if (/^\S/.test(line)) inPieces = false;
     else if (inPieces) {
       const m = line.match(/^\s+(\w+):\s*(\d+)/);
       if (m) pieces[m[1]] = Number(m[2]);
@@ -90,7 +100,26 @@ async function harvest(bot, crop, age) {
   const block = bot.blockAt(new Vec3(x, y, BZ));
   assert(block && block.name === crop, `${crop} placed (got ${block?.name})`);
   await bot.dig(block, true);
-  await sleep(1_500);
+  await sleep(600);
+  // Drops can land a block off on a cold chunk; standing where the crop was sweeps them up.
+  await teleport(rcon, bot, x + 0.5, y, BZ + 0.5);
+  await sleep(900);
+}
+
+async function breedPair(bot, dx) {
+  const z = BZ - 4;
+  await rcon.command(`minecraft:summon minecraft:cow ${BX + dx} ${PLATFORM_Y + 1} ${z} {Tags:["almanac_e2e"],Age:0}`);
+  await rcon.command(`minecraft:summon minecraft:cow ${BX + dx + 1} ${PLATFORM_Y + 1} ${z} {Tags:["almanac_e2e"],Age:0}`);
+  await sleep(500);
+  await teleport(rcon, bot, BX + dx, PLATFORM_Y + 1, z + 2);
+  for (const cow of Object.values(bot.entities).filter((e) => e.name === 'cow' && e.position.distanceTo(bot.entity.position) < 6).slice(-2)) {
+    await bot.lookAt(cow.position.offset(0, 0.7, 0), true);
+    await bot.activateEntity(cow);
+    await sleep(300);
+  }
+  // The baby is the only cow without the tag.
+  await waitFor(async () => /Test passed/.test(await rcon.command(
+    `minecraft:execute if entity @e[type=minecraft:cow,tag=!almanac_e2e,x=${BX + dx},y=${PLATFORM_Y + 1},z=${z},distance=..3]`)), 'a baby cow was born', 30_000);
 }
 
 try {
@@ -177,26 +206,11 @@ try {
     await rcon.command(`minecraft:give ${NAME} minecraft:wheat 16`);
     await sleep(500);
     await bot.equip(bot.registry.itemsByName.wheat.id, 'hand');
-    const breedPair = async (dx) => {
-      const z = BZ - 4;
-      await rcon.command(`minecraft:summon minecraft:cow ${BX + dx} ${PLATFORM_Y + 1} ${z} {Tags:["almanac_e2e"],Age:0}`);
-      await rcon.command(`minecraft:summon minecraft:cow ${BX + dx + 1} ${PLATFORM_Y + 1} ${z} {Tags:["almanac_e2e"],Age:0}`);
-      await sleep(500);
-      await teleport(rcon, bot, BX + dx, PLATFORM_Y + 1, z + 2);
-      for (const cow of Object.values(bot.entities).filter((e) => e.name === 'cow' && e.position.distanceTo(bot.entity.position) < 6).slice(-2)) {
-        await bot.lookAt(cow.position.offset(0, 0.7, 0), true);
-        await bot.activateEntity(cow);
-        await sleep(300);
-      }
-      // The baby is the only cow without the tag.
-      await waitFor(async () => /Test passed/.test(await rcon.command(
-        `minecraft:execute if entity @e[type=minecraft:cow,tag=!almanac_e2e,x=${BX + dx},y=${PLATFORM_Y + 1},z=${z},distance=..3]`)), 'a baby cow was born', 30_000);
-    };
     const before = foundCount(bot);
-    await breedPair(0);
+    await breedPair(bot, 0);
     await waitFor(() => foundCount(bot) === before + 1, 'the first baby rolled a piece', 20_000);
 
-    await breedPair(-5);
+    await breedPair(bot, -5);
     await sleep(8_000);
     assert(foundCount(bot) === before + 1, 'a second baby inside the 30 s cooldown rolled nothing');
   });
@@ -218,6 +232,175 @@ try {
     assert(Object.keys(savedPieces(bot)).length > 0, 'the farmer was not reset');
   });
 
+  // ---- phase 2: unique rewards ----
+  const giveSet = async (ids) => {
+    for (const id of ids) await rcon.command(`almanac admin give ${NAME} ${id}`);
+  };
+  const KEEPER_HERD = ['kh_cowbell', 'kh_salt_lick', 'kh_horn_comb', 'kh_leather_halter', 'kh_antler_crest'];
+  const KEEPER_FLOCK = ['kf_shepherds_crook', 'kf_wool_spindle', 'kf_feather_quill', 'kf_egg_basket', 'kf_golden_feather'];
+  const MASTER_BREEDER = ['mbr_pedigree_scroll', 'mbr_breeding_ring', 'mbr_stud_book', 'mbr_champion_ribbon', 'mbr_blessed_cradle'];
+  const hasItem = async (predicate) => /Test passed/.test(await rcon.command(`minecraft:execute if items entity ${NAME} container.* ${predicate}`));
+  const helmetItem = 'minecraft:paper[minecraft:item_model="claudesmp:almanac/antler_helmet"]';
+  const eggItem = 'minecraft:gold_nugget[minecraft:item_model="claudesmp:almanac/golden_egg"]';
+  const monumentItem = 'minecraft:paper[minecraft:item_model="claudesmp:almanac/breeding_monument"]';
+
+  await step('Keeper of the Herd: completing the set queues a helmet, /almanac claim delivers it once, and it wears on the head', async () => {
+    await rcon.command(`minecraft:clear ${NAME}`);
+    const before = bot.lines.length;
+    await giveSet(KEEPER_HERD);
+    await waitForLine(bot, /A reward is waiting: Antlered Helmet/, 5_000, before);
+    assert(!(await hasItem(helmetItem)), 'no helmet before claiming');
+
+    const mark = bot.lines.length;
+    bot.chat('/almanac claim');
+    await waitForLine(bot, /You claimed Antlered Helmet/, 5_000, mark);
+    await waitFor(() => hasItem(helmetItem), 'the helmet is in the inventory');
+
+    const again = bot.lines.length;
+    bot.chat('/almanac claim');
+    await waitForLine(bot, /nothing to claim/, 5_000, again);
+    const count = await rcon.command(`minecraft:clear ${NAME} ${helmetItem} 0`);
+    assert(/Found 1 matching|1 item/.test(count), `exactly one helmet after two claims (got: ${count})`);
+
+    const slot = bot.inventory.items().find((i) => i.name === 'paper');
+    assert(slot, 'the helmet shows up as a paper item for the client');
+    await bot.equip(slot, 'head');
+    await waitFor(async () => /Test passed/.test(await rcon.command(`minecraft:execute if items entity ${NAME} armor.head ${helmetItem}`)),
+      'the helmet equips to the head slot', 5_000);
+  });
+
+  // The fishing step turned the east corner of the platform into a pool, so the sheep stand west.
+  await step('Keeper of the Herd: shearing a sheep with hand shears gives at least 2 wool each time (base 1-3 plus half again)', async () => {
+    await rcon.command(`minecraft:give ${NAME} minecraft:shears`);
+    await sleep(500);
+    await bot.equip(bot.registry.itemsByName.shears.id, 'hand');
+    for (let i = 0; i < 4; i++) {
+      await rcon.command(`minecraft:clear ${NAME} #minecraft:wool`);
+      await teleport(rcon, bot, BX - 3, PLATFORM_Y + 1, BZ + 3);
+      await rcon.command(`minecraft:summon minecraft:sheep ${BX - 3} ${PLATFORM_Y + 1} ${BZ + 4} {Tags:["almanac_e2e"],NoAI:1b}`);
+      await sleep(600);
+      // The newest sheep: the client can still list the one killed last round.
+      const sheep = Object.values(bot.entities).filter((e) => e.name === 'sheep').sort((a, b) => b.id - a.id)[0];
+      await bot.lookAt(sheep.position.offset(0, 0.6, 0), true);
+      await bot.activateEntity(sheep);
+      await sleep(1_000);
+      // Count what the shear dropped, picked up or not: pickup timing on a busy server is not what is tested.
+      await sleep(1_000);
+      const ground = await rcon.command(`minecraft:execute as @e[type=minecraft:item,x=${BX - 3},y=${PLATFORM_Y + 1},z=${BZ + 4},distance=..8] run data get entity @s Item`);
+      const onGround = [...ground.matchAll(/_wool", count: (\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+      const held = bot.inventory.items().filter((it) => it.name.endsWith('_wool')).reduce((n, it) => n + it.count, 0);
+      const wool = onGround + held;
+      assert(wool >= 2, `sheep ${i + 1} gave ${wool} wool, a Keeper of the Herd gets at least 2 (ground ${ground})`);
+      await rcon.command(`minecraft:kill @e[type=minecraft:item,x=${BX - 3},y=${PLATFORM_Y + 1},z=${BZ + 4},distance=..8]`);
+      await rcon.command('minecraft:kill @e[type=minecraft:sheep,tag=almanac_e2e]');
+    }
+  });
+
+  await step('Keeper of the Flock: /almanac claim spawns an owned invulnerable goose that lays a golden egg, and /almanac sell eggs pays 100 each', async () => {
+    await rcon.command(`minecraft:clear ${NAME}`);
+    await teleport(rcon, bot, BX, PLATFORM_Y + 1, BZ);
+    await giveSet(KEEPER_FLOCK);
+    const mark = bot.lines.length;
+    bot.chat('/almanac claim');
+    await waitForLine(bot, /You claimed Golden Goose/, 5_000, mark);
+    const near = `minecraft:execute at ${NAME} if entity @e[type=minecraft:chicken,distance=..8,nbt={Invulnerable:1b}]`;
+    await waitFor(async () => /Test passed/.test(await rcon.command(near)), 'an invulnerable chicken beside the owner');
+    const name = await rcon.command(`minecraft:execute at ${NAME} as @e[type=minecraft:chicken,distance=..8,limit=1] run data get entity @s CustomName`);
+    assert(/Golden Goose/.test(name), `the goose is named (got ${name})`);
+
+    const second = bot.lines.length;
+    bot.chat('/almanac claim');
+    await waitForLine(bot, /Golden Goose is alive/, 5_000, second);
+
+    // The goose wanders off, so a laid egg may be out of the owner's reach: wait for it, then walk onto it.
+    const laid = `@e[type=minecraft:item,x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..40,nbt={Item:{id:"minecraft:gold_nugget"}},limit=1,sort=nearest]`;
+    await waitFor(async () => (await hasItem(eggItem)) || /Test passed/.test(await rcon.command(`minecraft:execute if entity ${laid}`)),
+      'the goose laid a golden egg', 30_000);
+    // The goose keeps wandering and laying, so walk onto the nearest egg until one is picked up.
+    await waitFor(async () => {
+      if (await hasItem(eggItem)) return true;
+      await rcon.command(`minecraft:tp ${NAME} ${laid}`).catch(() => {});
+      await sleep(1_200);
+      return hasItem(eggItem);
+    }, 'the owner picked the golden egg up', 30_000);
+    await rcon.command(`essentials:eco set ${NAME} 0`);
+    const sell = bot.lines.length;
+    bot.chat('/almanac sell eggs');
+    const line = await waitForLine(bot, /Sold (\d+) golden egg/, 5_000, sell);
+    const sold = Number(line.match(/Sold (\d+) golden egg/)[1]);
+    await sleep(500);
+    const balance = await rcon.command(`essentials:balance ${NAME}`);
+    const coins = Number(((balance.match(/\$([\d,]+(?:\.\d+)?)/) ?? [])[1] ?? '').replace(/,/g, ''));
+    assert(coins === sold * 100, `${sold} eggs paid ${sold * 100} coins (balance said: ${balance})`);
+    assert(!(await hasItem(eggItem)), 'the sold eggs left the inventory');
+  });
+
+  await step('a shiny roll marks the baby with a Shiny name and the PDC tag', async () => {
+    // Fresh cows only: the bot breeds the two nearest, so the earlier steps' animals must be gone.
+    await rcon.command(`minecraft:kill @e[type=minecraft:cow,x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..40]`);
+    await rcon.command(`minecraft:give ${NAME} minecraft:wheat 8`);
+    await sleep(500);
+    await bot.equip(bot.registry.itemsByName.wheat.id, 'hand');
+    await breedPair(bot, -7);
+    const baby = `@e[type=minecraft:cow,tag=!almanac_e2e,x=${BX - 7},y=${PLATFORM_Y + 1},z=${BZ - 4},distance=..3,limit=1]`;
+    const customName = await rcon.command(`minecraft:execute as ${baby} run data get entity @s CustomName`);
+    assert(/Shiny/.test(customName), `the baby is named Shiny (got ${customName})`);
+    assert(/Test passed/.test(await rcon.command(`minecraft:execute if entity @e[type=minecraft:cow,tag=!almanac_e2e,x=${BX - 7},y=${PLATFORM_Y + 1},z=${BZ - 4},distance=..3,nbt={BukkitValues:{"almanac:shiny":1b}}]`)),
+      'the almanac:shiny tag is on the baby');
+  });
+
+  await step('Master Breeder: the set shows the title in chat and /almanac claim hands over the monument, which only its owner can take down', async () => {
+    await rcon.command(`minecraft:clear ${NAME}`);
+    const before = bot.lines.length;
+    await giveSet(MASTER_BREEDER);
+    await waitForLine(bot, /A reward is waiting: Breeding Monument/, 5_000, before);
+    const mark = bot.lines.length;
+    bot.chat('title check');
+    await waitForLine(bot, /Master Breeder.*title check/, 5_000, mark);
+
+    bot.chat('/almanac claim');
+    await waitFor(() => hasItem(monumentItem), 'the monument item arrived');
+
+    const px = BX - 6;
+    await rcon.command(`minecraft:setblock ${px} ${PLATFORM_Y + 1} ${BZ} minecraft:stone`);
+    await teleport(rcon, bot, px + 2.5, PLATFORM_Y + 1, BZ + 0.5);
+    await bot.equip(bot.inventory.items().find((i) => i.name === 'paper'), 'hand');
+    const stone = bot.blockAt(new Vec3(px, PLATFORM_Y + 1, BZ));
+    await bot.lookAt(stone.position.offset(0.5, 1, 0.5), true);
+    await bot.activateBlock(stone, new Vec3(0, 1, 0));
+    const hitbox = `@e[type=minecraft:interaction,x=${px},y=${PLATFORM_Y + 2},z=${BZ},distance=..3]`;
+    const display = `@e[type=minecraft:item_display,x=${px},y=${PLATFORM_Y + 2},z=${BZ},distance=..3]`;
+    const present = async (selector) => /Test passed/.test(await rcon.command(`minecraft:execute if entity ${selector}`));
+    await waitFor(() => present(hitbox), 'a monument hitbox stands on the stone');
+    assert(await present(display), 'its display too');
+    assert(!(await hasItem(monumentItem)), 'placing used the item');
+
+    const outsider = await createBot(STRANGER);
+    bots.push(outsider);
+    await rcon.command(`minecraft:gamemode survival ${STRANGER}`);
+    await teleport(rcon, outsider, px + 1.5, PLATFORM_Y + 1, BZ + 0.5);
+    const strangerHit = outsider.lines.length;
+    const nearestInteraction = (b) => Object.values(b.entities).filter((e) => e.name === 'interaction')
+      .sort((x, y) => x.position.distanceTo(b.entity.position) - y.position.distanceTo(b.entity.position))[0];
+    const theirs = nearestInteraction(outsider);
+    assert(theirs, 'the outsider sees the hitbox');
+    await outsider.lookAt(theirs.position.offset(0, 0.7, 0), true);
+    // A freshly joined bot can swing before the server accepts it; swing until the refusal arrives.
+    await waitFor(async () => {
+      outsider.attack(theirs);
+      await sleep(700);
+      return outsider.lines.slice(strangerHit).some((l) => /Only its owner/.test(l));
+    }, `the stranger was told only the owner can take it down (stranger at ${outsider.entity.position}, hitbox at ${theirs.position}, lines ${outsider.lines.slice(-3)})`, 15_000);
+    assert(await present(hitbox), 'the stranger could not take it down');
+
+    const mine = nearestInteraction(bot);
+    await bot.lookAt(mine.position.offset(0, 0.7, 0), true);
+    bot.attack(mine);
+    await waitFor(async () => !(await present(hitbox)), 'the owner took the monument down');
+    await waitFor(() => hasItem(monumentItem), 'the owner got the item back');
+    assert(!(await present(display)), 'the display left with it');
+  });
+
   await step('admin reset empties the collection on disk', async () => {
     await rcon.command(`almanac admin reset ${NAME}`);
     await waitFor(() => Object.keys(savedPieces(bot)).length === 0, 'collection file emptied');
@@ -228,6 +411,9 @@ try {
   console.error(`FAIL after ${results.length} passed: ${error.message}`);
   process.exitCode = 1;
 } finally {
+  for (const type of ['chicken', 'sheep', 'interaction', 'item_display']) {
+    await rcon.command(`minecraft:kill @e[type=minecraft:${type},x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..40]`).catch(() => {});
+  }
   await rcon.command('minecraft:kill @e[type=minecraft:cow,x=' + BX + ',y=' + (PLATFORM_Y + 1) + ',z=' + BZ + ',distance=..40]').catch(() => {});
   await rcon.command('minecraft:kill @e[type=minecraft:item,x=' + BX + ',y=' + PLATFORM_Y + ',z=' + BZ + ',distance=..20]').catch(() => {});
   if (originalConfig !== null) {

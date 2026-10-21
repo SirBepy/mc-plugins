@@ -196,7 +196,39 @@ left open.
   older on-disk config falls back to the jar's default.
 - **`sets.yml` is copied out only when absent.** A later piece or set change in the jar does not reach an
   existing live `plugins/Almanac/sets.yml`; the hub must replace that file by hand (then `/almanac reload`).
-- **Phase 1 commands:** `/almanac`, `/almanac reload`, `/almanac admin give|reset`. `trade`, `claim` and
-  `sell eggs` are not registered until their phases.
+- **Phase 1 commands:** `/almanac`, `/almanac reload`, `/almanac admin give|reset`. `trade` is not registered
+  until phase 4 (`claim` and `sell eggs` arrived in phase 2).
 - **Admin permission** is `almanac.admin` (op default). The e2e suite swaps in a config where every chance
   is 1.0 and restores it afterwards.
+
+Phase 2 (2026-10-22). No rate or bonus value changed.
+- **Merchant's Eye** is applied by the Market's `MerchantsEye` listener to the **`fishmonger` stall** (stall id in the
+  generated stalls.yml, which buys cod, salmon, pufferfish, tropical fish and ink sacs). Essentials pays the sign, so the
+  Market reads the balance either side of the click and tops up `merchantBonus` of the difference (same trick as
+  StarterBoost). It reads `AlmanacApi` through `AlmanacBonus` only when the Almanac is enabled (Almanac added to the
+  Market's softdepend). Limit: a player in debt has the sale paid to the debt first, the balance does not rise, so
+  they get no bonus. Merchant's Eye has no e2e (the e2e world has no spawn market); it is unit tested.
+- **Shiny cap order:** the cap is applied last, so `min((base + Gentle Hand) * 1.10 if a parent is shiny, cap)`.
+  A breed with no player breeder rolls the base chance. The shiny roll is independent of the 30 s collectible
+  cooldown and of the drop engine's dice.
+- **Pending rewards** live in the player file (`rewards.pending` / `rewards.delivered`, `goose.*`, `eggs.*`) and survive
+  `admin reset`. Completing a set, joining, and `/almanac claim` all run an idempotent sync, so a set finished
+  before phase 2 still gets its reward. `/almanac claim` delivers items only if a storage slot is free, otherwise
+  the reward stays pending.
+- **Item bases:** the helmet and monument are `PAPER` (the helmet has an explicit HEAD equippable with no asset id, so no
+  armour value), the golden egg is a `GOLD_NUGGET` (an egg item would be throwable). All three use the
+  `item_model` component (`claudesmp:almanac/<name>`) instead of a `custom_model_data` string, because they are
+  not skins on a vanilla item the way cosmetic tokens are. Pack: `server/resourcepacks/almanac_items.py`.
+- **Golden Goose:** one per player; the file records its entity UUID, and a goose that is not that UUID is removed when
+  its chunk loads. `/almanac claim` with a live goose reports where it is; with none loaded it respawns it only 7
+  days after the last claim. Only loaded geese lay (every `goose.lay-interval-minutes`); eggs have unlimited
+  lifetime. The goose never gets the vanilla egg (lay timer set to the maximum).
+- **Eggs:** `eggs.price` 100, `eggs.daily-cap` 16 per UTC day, deposit through Vault before the items are taken.
+- **Monument:** place on the top face of a block with 2 free blocks above (a synthetic `BlockPlaceEvent` is the protection
+  check, so Towny applies); hit it to take it down (owner or `almanac.admin`). No per-player monument limit.
+- **Admin extra:** `/almanac admin regrant <player> <reward>` re-queues a delivered reward (lost helmet or monument), since
+  one-time rewards are otherwise never given twice.
+- **Title:** Master Breeder shows through Names (`almanac-title`, priority 9) while the player owns the set; it
+  is re-applied on join and on every pieces change.
+- **sets.yml:** the bonus lines changed from "Coming soon" to the real text; as in phase 1 a live `sets.yml` must be
+  replaced by hand, then `/almanac reload`.

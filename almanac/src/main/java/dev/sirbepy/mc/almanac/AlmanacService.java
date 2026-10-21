@@ -7,10 +7,12 @@ import dev.sirbepy.mc.almanac.model.Catalog;
 import dev.sirbepy.mc.almanac.model.Piece;
 import dev.sirbepy.mc.almanac.model.PieceSet;
 import dev.sirbepy.mc.almanac.model.SetIds;
+import dev.sirbepy.mc.almanac.reward.Reward;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The one place that changes or reads collections. Bonuses are computed from owned pieces on every
@@ -28,6 +30,7 @@ public final class AlmanacService {
     private Catalog catalog;
     private AlmanacConfig config;
     private final AlmanacStore store;
+    private Consumer<UUID> onChange = id -> { };
 
     public AlmanacService(Catalog catalog, AlmanacConfig config, AlmanacStore store) {
         this.catalog = catalog;
@@ -63,12 +66,41 @@ public final class AlmanacService {
         store.save(player);
         PieceSet set = setOf(piece);
         Optional<PieceSet> completed = !completedBefore && isComplete(collection, set) ? Optional.of(set) : Optional.empty();
+        if (completed.isPresent()) {
+            syncRewards(player);
+        }
+        onChange.accept(player);
         return new Grant(piece, count, completed);
     }
 
     public void reset(UUID player) {
         store.get(player).clear();
         store.save(player);
+        onChange.accept(player);
+    }
+
+    /** Called after a player's pieces change (a grant or a reset), so titles can follow set ownership. */
+    public void onChange(Consumer<UUID> listener) {
+        this.onChange = listener;
+    }
+
+    /**
+     * Queues every unique reward whose set the player has completed and never been handed, returning the
+     * ones newly queued. Safe to repeat: a delivered or already waiting reward is skipped, which is also
+     * what picks up sets finished before the reward existed.
+     */
+    public List<Reward> syncRewards(UUID player) {
+        var state = store.get(player).rewards();
+        List<Reward> queued = new java.util.ArrayList<>();
+        for (Reward reward : Reward.values()) {
+            if (hasSet(player, reward.setId()) && state.queue(reward.id())) {
+                queued.add(reward);
+            }
+        }
+        if (!queued.isEmpty()) {
+            store.save(player);
+        }
+        return queued;
     }
 
     private PieceSet setOf(Piece piece) {
@@ -114,5 +146,28 @@ public final class AlmanacService {
 
     public double merchantBonus(UUID player) {
         return hasSet(player, SetIds.MERCHANTS_EYE) ? config.merchantsEyeBonus() : 0;
+    }
+
+    /**
+     * Shiny odds for a baby: base, plus Gentle Hand's bonus, times the inheritance multiplier once when a
+     * parent is shiny, and the cap applied last so it is a real ceiling. A null breeder gets the base.
+     */
+    public double shinyChance(UUID breeder, boolean parentShiny) {
+        double chance = config.shinyBase();
+        if (breeder != null && hasSet(breeder, SetIds.GENTLE_HAND)) {
+            chance += config.shinyGentleHandBonus();
+        }
+        if (parentShiny) {
+            chance *= config.shinyInheritance();
+        }
+        return Math.min(chance, config.shinyCap());
+    }
+
+    /** Extra wool for a hand shear that dropped {@code wool}: Keeper of the Herd's share, rounded. */
+    public int extraWool(UUID player, int wool) {
+        if (!hasSet(player, SetIds.KEEPER_OF_THE_HERD)) {
+            return 0;
+        }
+        return (int) Math.max(0, Math.round(wool * config.keeperWoolBonus()));
     }
 }

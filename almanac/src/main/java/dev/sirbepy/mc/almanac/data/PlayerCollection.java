@@ -10,6 +10,7 @@ public final class PlayerCollection {
 
     private final UUID id;
     private final Map<String, Integer> counts = new LinkedHashMap<>();
+    private final RewardState rewards = new RewardState();
 
     public PlayerCollection(UUID id) {
         this.id = id;
@@ -17,6 +18,10 @@ public final class PlayerCollection {
 
     public UUID id() {
         return id;
+    }
+
+    public RewardState rewards() {
+        return rewards;
     }
 
     public int count(String pieceId) {
