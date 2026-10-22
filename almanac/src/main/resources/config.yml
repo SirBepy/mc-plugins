@@ -8,7 +8,7 @@ drops:
   # when some piece in it fits the event's crop/catch/baby and the current time and weather (sets.yml).
   # Farming is far lower than fishing because one big farm makes hundreds of events a minute.
   farming: { common: 0.004, uncommon: 0.002, rare: 0.0006, epic: 0.00018, legendary: 0.00006 }
-  fishing: { common: 0.012, uncommon: 0.006, rare: 0.002, epic: 0.0006, legendary: 0.0002 }
+  fishing: { common: 0.024, uncommon: 0.012, rare: 0.004, epic: 0.0012, legendary: 0.0004 }
   breeding: { common: 0.03, uncommon: 0.02, rare: 0.005, epic: 0.0015, legendary: 0.0005 }
   # After a drop of any kind, that player gets no further drop (any category) for this many minutes.
   lock-minutes: 10

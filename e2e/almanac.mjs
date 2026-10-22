@@ -167,6 +167,9 @@ try {
     assert(/Almanac: Green Thumb/.test(titleOf(window)), `set page (got ${titleOf(window)})`);
     assert(window.slots[10]?.name === 'iron_shovel', `owned piece shows its icon (got ${window.slots[10]?.name})`);
     assert(window.slots[11]?.name === 'gray_stained_glass_pane', `missing piece is greyed (got ${window.slots[11]?.name})`);
+    const locked = JSON.stringify(window.slots[11]);
+    assert(/Hint: dawn, or dusk\./.test(locked), `a locked piece hints only its time (got ${locked.slice(0, 400)})`);
+    assert(!/beetroot|wheat|torchflower/i.test(locked.replace(/"name":"gray_stained_glass_pane"/, '')), 'the hint never names a crop');
 
     opened = nextWindow(bot);
     await bot.clickWindow(22, 0, 0);
@@ -414,6 +417,8 @@ try {
   // ---- phase 3: Archivist's Blessing ----
   const ANGLERS = ['ai_cork_float', 'ai_tackle_box', 'ai_silver_lure', 'ai_tideglass'];
   const MERCHANTS = ['me_brass_scale', 'me_ledger_page', 'me_trade_seal', 'me_pearl_abacus'];
+  const TIDECALLERS = ['tc_conch_shell', 'tc_driftwood_charm', 'tc_coral_comb', 'tc_sea_glass', 'tc_kraken_tooth'];
+  const HEARTHWATER = ['hw_reed_basket', 'hw_cave_lantern', 'hw_frost_hook', 'hw_mangrove_idol', 'hw_moonlit_pearl'];
   const GENTLE_HAND = ['gh_soft_brush', 'gh_feed_bucket', 'gh_lullaby_whistle', 'gh_warm_blanket'];
   const headpiece = (name) => `minecraft:paper[minecraft:custom_model_data={strings:["cosmetic_almanac_${name}"]}]`;
   const savedFile = (b) => {
@@ -422,11 +427,15 @@ try {
   };
   const prestigeSlots = { hideTitle: 15, noAura: 24, petSkin: 31 };
 
-  await step('Fishing blessing: both fishing sets grant the title and aura, and the headpiece is claimed once and worn on the head', async () => {
+  await step('Fishing blessing: all four fishing sets grant the title and aura, and the headpiece is claimed once and worn on the head', async () => {
     await rcon.command(`minecraft:clear ${NAME}`);
     const before = bot.lines.length;
     await giveSet(ANGLERS);
     await giveSet(MERCHANTS);
+    await giveSet(TIDECALLERS);
+    await sleep(1_500);
+    assert(!/Archivist's Blessing: Master of the Deep/.test(bot.lines.slice(before).join(' ')), 'three sets are not enough for the blessing');
+    await giveSet(HEARTHWATER);
     await waitForLine(bot, /Archivist's Blessing: Master of the Deep/, 5_000, before);
     await waitFor(() => /blessings:\s*\n\s*- fishing/.test(savedFile(bot)), 'the blessing flag is saved');
     assert(/aura: deep/.test(savedFile(bot)), 'the deep aura equipped itself');

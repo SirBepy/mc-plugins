@@ -53,8 +53,10 @@ GUI. Players can trade duplicates, one trade session per player pair per 24 h.
   and tier that fits; with `missing-bias` (default 0.7) pick among fitting pieces the player lacks.
 - Base chances (config, `drops.<category>.<tier>`, tuned 2026-10-22 after Coffiebag cleared all 18 farming
   pieces in five minutes): farming common 0.004, uncommon 0.002, rare 0.0006, epic 0.00018, legendary 0.00006;
-  fishing 0.012 / 0.006 / 0.002 / 0.0006 / 0.0002; breeding 0.03 / 0.02 / 0.005 / 0.0015 / 0.0005.
-  Farming is lowest because one big farm makes hundreds of events a minute.
+  fishing 0.024 / 0.012 / 0.004 / 0.0012 / 0.0004; breeding 0.03 / 0.02 / 0.005 / 0.0015 / 0.0005.
+  Farming is lowest because one big farm makes hundreds of events a minute. Averaged over every crop, catch,
+  baby, biome, time and weather (rough world shares: night 34%, rain 30%, thunder 10%), a roll drops a piece
+  about once per 340 crops, 90 catches and 44 babies (2026-10-22 estimate from sets.yml and config.yml).
 - Drop lock: after a drop of any kind a player gets no further drop in any category for
   `drops.lock-minutes` (10). A miss does not start it; it is in memory and survives a relog, not a restart.
 - Sources and conditions: each piece in sets.yml may list `sources` (crop block, fish kind or `junk`, or
