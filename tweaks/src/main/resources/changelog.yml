@@ -6,6 +6,22 @@
 # The live server's plugins/Tweaks/changelog.yml is the copy players see, read fresh on every
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
+  - date: 2026-10-22
+    title: Almanac
+    lines:
+      - New /almanac book
+      - Farm, fish and breed
+      - to fill collection sets
+      - Each set gives a bonus
+  - date: 2026-10-22
+    title: Dragon debt curses
+    lines:
+      - Owing the dragon
+      - 30,000+ coins now
+      - brings a curse
+      - It grows at 60k, 90k
+      - and 120k, and lifts
+      - as you pay it down
   - date: 2026-10-20
     title: Shenron online check
     lines:
