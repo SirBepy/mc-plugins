@@ -190,8 +190,8 @@ class FlameBarrageTest extends TyrantKitTestBase {
         tough(alice);
         RunningAttack barrage = BARRAGE.start(ctx(boss));
         int stagger = TyrantTuning.barrageStaggerTicks(Tier.MYTHIC);
-        int lastOfFirst = THRUST + (TyrantTuning.barrageSpots(Tier.MYTHIC) - 1) * stagger + TyrantTuning.barrageWarnTicks(Tier.MYTHIC) - 1;
-        int firstOfSecond = THRUST + TyrantTuning.BARRAGE_VOLLEY_GAP_TICKS + TyrantTuning.barrageWarnTicks(Tier.MYTHIC) - 1;
+        int lastOfFirst = THRUST + (TyrantTuning.barrageSpots(Tier.MYTHIC) - 1) * stagger + TyrantTuning.barrageWarnTicks(Tier.MYTHIC);
+        int firstOfSecond = THRUST + TyrantTuning.BARRAGE_VOLLEY_GAP_TICKS + TyrantTuning.barrageWarnTicks(Tier.MYTHIC);
 
         run(barrage, lastOfFirst);
         assertEquals(6, bursts().size(), "the whole first volley has landed");

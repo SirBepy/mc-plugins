@@ -114,7 +114,7 @@ public final class InfernalPillars implements BossAttack {
             int count = Math.min(spots.size(), budget);
             for (int i = 0; i < count; i++) {
                 Location beside = beside(ctx, spots.get(i), i);
-                // Marked as the first wave erupts: the sequence ticks a strike on the tick it launches it.
+                // Marked on the tick the first wave erupts, then warned for the wave's whole time.
                 steps.add(new StrikeSequence.Step(warn,
                         c -> pillar(c, marks, beside, TyrantTuning.WAVE_WARN_TICKS, hitBySecond, base)));
             }

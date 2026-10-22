@@ -78,9 +78,8 @@ public final class CinderCleave implements BossAttack {
             }));
         }
         if (tier == Tier.MYTHIC) {
-            // One tick after the first impact: the sequence also ticks a strike on the tick it launches it,
-            // so the line lands exactly LINE_WARN_TICKS after the arc did.
-            steps.add(new StrikeSequence.Step(warn + 1, c -> emberLine(c, firstYaw, base)));
+            // Launched on the tick the arc lands, so the line lands exactly LINE_WARN_TICKS after it.
+            steps.add(new StrikeSequence.Step(warn, c -> emberLine(c, firstYaw, base)));
         }
         RunningAttack sequence = Runs.recover(new StrikeSequence(ctx, steps), TyrantTuning.CLEAVE_RECOVERY_TICKS);
         // Held every tick: nothing else may turn the body while an arc is on the ground.

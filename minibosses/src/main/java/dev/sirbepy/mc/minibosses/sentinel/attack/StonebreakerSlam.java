@@ -64,9 +64,8 @@ public final class StonebreakerSlam implements BossAttack {
                         .withSounds(null, null),
                 hit -> impact(c, centre, radius, base, hit))));
         if (mythic) {
-            // One tick after the first impact: the sequence also ticks a strike on the tick it launches it,
-            // so this lands the ring exactly RING_WARN_TICKS after the circle did.
-            steps.add(new StrikeSequence.Step(warn + 1, c -> {
+            // Launched on the tick the circle lands, so the ring lands exactly RING_WARN_TICKS after it.
+            steps.add(new StrikeSequence.Step(warn, c -> {
                 c.effects().sound(centre, Sound.BLOCK_STONE_BREAK, 2.0f, 0.5f);
                 return TelegraphedStrike.start(c,
                         Telegraph.of(new Shape.Ring(centre, radius, radius + SentinelTuning.RING_WIDTH),

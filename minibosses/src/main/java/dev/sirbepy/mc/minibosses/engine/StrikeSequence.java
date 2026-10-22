@@ -44,8 +44,10 @@ public final class StrikeSequence implements RunningAttack {
             return true;
         }
         age++;
-        launchDue();
         active.removeIf(TelegraphedStrike::tick);
+        // After the ticking, so a strike launched now is first ticked next call and warns for its full
+        // warnTicks like the one launched at tick 0.
+        launchDue();
         return pending.isEmpty() && active.isEmpty();
     }
 

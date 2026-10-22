@@ -101,11 +101,11 @@ public final class RiftCollapse implements BossAttack {
 
         if (SovereignTuning.hasSecondWave(tier)) {
             int count = Math.min(SovereignTuning.WAVE_COUNT, budget);
-            // Chosen the tick after the first wave collapses, so each rift sits under where the pull left its fighter.
+            // Chosen on the tick the first wave collapses, after the pull, so each rift sits under where it left its fighter.
             Supplier<List<Location>> wave = once(() -> waveSpots(ctx, count));
             for (int i = 0; i < count; i++) {
                 int index = i;
-                steps.add(new StrikeSequence.Step(warn + 1, c -> {
+                steps.add(new StrikeSequence.Step(warn, c -> {
                     List<Location> chosen = wave.get();
                     return index < chosen.size()
                             ? rift(c, marks, chosen.get(index), SovereignTuning.RIFT_RADIUS,

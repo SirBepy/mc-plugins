@@ -227,10 +227,10 @@ class InfernalPillarsTest extends TyrantKitTestBase {
         RunningAttack stomp = PILLARS.start(ctx(boss));
         int warn = TyrantTuning.pillarWarnTicks(Tier.MYTHIC);
 
-        int lastOfFirstWave = WINDUP + (TyrantTuning.linePillars(Tier.MYTHIC) - 1) * TyrantTuning.LINE_STEP_TICKS + warn - 1;
+        int lastOfFirstWave = WINDUP + (TyrantTuning.linePillars(Tier.MYTHIC) - 1) * TyrantTuning.LINE_STEP_TICKS + warn;
         run(stomp, lastOfFirstWave);
         assertEquals(5 + 6, pillars().size(), "the first wave and its line have all erupted");
-        int lastOfSecondWave = WINDUP + warn + TyrantTuning.WAVE_WARN_TICKS - 1;
+        int lastOfSecondWave = WINDUP + warn + TyrantTuning.WAVE_WARN_TICKS;
         int secondLanded = runUntil(stomp, () -> pillars().size() > 11, 400);
         assertEquals(lastOfSecondWave, lastOfFirstWave + secondLanded, "the second wave lands " + lastOfSecondWave + " ticks in");
 

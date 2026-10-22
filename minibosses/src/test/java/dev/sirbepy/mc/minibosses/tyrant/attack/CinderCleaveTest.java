@@ -227,7 +227,7 @@ class CinderCleaveTest extends TyrantKitTestBase {
 
         // Alice slips to the boss's east side before the follow-up has wound up; it is aimed there.
         alice.teleport(at(5, 64, 0));
-        int second = TyrantTuning.SECOND_SWING_PAUSE_TICKS + TyrantTuning.secondSwingWarnTicks(Tier.HEROIC) - 1;
+        int second = TyrantTuning.SECOND_SWING_PAUSE_TICKS + TyrantTuning.secondSwingWarnTicks(Tier.HEROIC);
         double before = alice.getHealth();
         for (int tick = 1; tick < second; tick++) {
             cleave.tick();
