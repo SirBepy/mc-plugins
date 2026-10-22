@@ -68,14 +68,8 @@ public final class Catalog {
             log.warning("Skipping a piece in set '" + setId + "': needs an id, a tier and a valid icon (" + raw + ").");
             return null;
         }
-        Set<String> sources = new LinkedHashSet<>();
-        for (Object source : list(raw, "sources")) {
-            sources.add(source.toString().trim().toLowerCase(Locale.ROOT));
-        }
-        Set<String> biomes = new LinkedHashSet<>();
-        for (Object biome : list(raw, "biomes")) {
-            biomes.add(biome.toString().trim().toLowerCase(Locale.ROOT));
-        }
+        Set<String> sources = keys(raw, "sources");
+        Set<String> biomes = keys(raw, "biomes");
         List<Set<Condition>> when = new ArrayList<>();
         for (Object alternative : list(raw, "when")) {
             Set<Condition> all = EnumSet.noneOf(Condition.class);
@@ -91,6 +85,14 @@ public final class Catalog {
         }
         return new Piece(id, text(raw, "name", id), text(raw, "description", ""), category, setId, tier.get(),
                 Boolean.parseBoolean(text(raw, "soulbound", "false")), icon, Set.copyOf(sources), Set.copyOf(biomes), List.copyOf(when));
+    }
+
+    private static Set<String> keys(Map<?, ?> raw, String key) {
+        Set<String> values = new LinkedHashSet<>();
+        for (Object value : list(raw, key)) {
+            values.add(value.toString().trim().toLowerCase(Locale.ROOT));
+        }
+        return values;
     }
 
     private static List<?> list(Map<?, ?> raw, String key) {
