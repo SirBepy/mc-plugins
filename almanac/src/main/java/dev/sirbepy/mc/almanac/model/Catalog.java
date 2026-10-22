@@ -72,6 +72,10 @@ public final class Catalog {
         for (Object source : list(raw, "sources")) {
             sources.add(source.toString().trim().toLowerCase(Locale.ROOT));
         }
+        Set<String> biomes = new LinkedHashSet<>();
+        for (Object biome : list(raw, "biomes")) {
+            biomes.add(biome.toString().trim().toLowerCase(Locale.ROOT));
+        }
         List<Set<Condition>> when = new ArrayList<>();
         for (Object alternative : list(raw, "when")) {
             Set<Condition> all = EnumSet.noneOf(Condition.class);
@@ -86,7 +90,7 @@ public final class Catalog {
             when.add(all);
         }
         return new Piece(id, text(raw, "name", id), text(raw, "description", ""), category, setId, tier.get(),
-                Boolean.parseBoolean(text(raw, "soulbound", "false")), icon, Set.copyOf(sources), List.copyOf(when));
+                Boolean.parseBoolean(text(raw, "soulbound", "false")), icon, Set.copyOf(sources), Set.copyOf(biomes), List.copyOf(when));
     }
 
     private static List<?> list(Map<?, ?> raw, String key) {

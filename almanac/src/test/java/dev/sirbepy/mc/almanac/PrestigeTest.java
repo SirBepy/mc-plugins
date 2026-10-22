@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PrestigeTest extends AlmanacTestBase {
 
     private static final List<String> FARMING_SETS = List.of("green_thumb", "master_botanist", "harvesting_arts", "bountiful_harvest");
-    private static final List<String> FISHING_SETS = List.of("anglers_instinct", "merchants_eye");
+    private static final List<String> FISHING_SETS = List.of("anglers_instinct", "merchants_eye", "tidecallers_hoard", "hearthwater_angler");
     private static final List<String> BREEDING_SETS = List.of("gentle_hand", "master_breeder", "keeper_of_the_flock", "keeper_of_the_herd");
 
     private final List<Blessing> blessed = new ArrayList<>();
@@ -84,7 +84,9 @@ class PrestigeTest extends AlmanacTestBase {
     }
 
     @Test
-    void fishingIsDoneWithJustItsTwoSets() {
+    void fishingIsDoneOnlyWithAllFourSets() {
+        giveSets(alice, FISHING_SETS.subList(0, 2));
+        assertFalse(state(alice).hasBlessing("fishing"), "the two original sets are no longer enough");
         giveSets(alice, FISHING_SETS);
         assertTrue(state(alice).hasBlessing("fishing"));
         assertFalse(state(alice).hasBlessing("farming"));

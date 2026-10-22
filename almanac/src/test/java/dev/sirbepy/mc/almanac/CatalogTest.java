@@ -19,10 +19,12 @@ class CatalogTest extends AlmanacTestBase {
 
     @Test
     void everySetHasTheSizeTheWishFixed() {
-        Map<String, Integer> expected = Map.of(
-                "green_thumb", 4, "master_botanist", 4, "harvesting_arts", 4, "bountiful_harvest", 6,
-                "anglers_instinct", 4, "merchants_eye", 4,
-                "gentle_hand", 4, "master_breeder", 5, "keeper_of_the_flock", 5, "keeper_of_the_herd", 5);
+        Map<String, Integer> expected = Map.ofEntries(
+                Map.entry("green_thumb", 4), Map.entry("master_botanist", 4), Map.entry("harvesting_arts", 4),
+                Map.entry("bountiful_harvest", 6), Map.entry("anglers_instinct", 4), Map.entry("merchants_eye", 4),
+                Map.entry("tidecallers_hoard", 5), Map.entry("hearthwater_angler", 5),
+                Map.entry("gentle_hand", 4), Map.entry("master_breeder", 5), Map.entry("keeper_of_the_flock", 5),
+                Map.entry("keeper_of_the_herd", 5));
         assertEquals(expected.size(), catalog.sets().size());
         expected.forEach((id, size) -> assertEquals(size, set(id).pieces().size(), id));
     }
@@ -30,7 +32,7 @@ class CatalogTest extends AlmanacTestBase {
     @Test
     void everyConfiguredPieceLoadsWithItsOwnId() {
         // Catalog.parse silently skips a piece with a bad icon or tier or a duplicate id, so the count is the check.
-        assertEquals(18 + 8 + 19, catalog.pieces().size());
+        assertEquals(18 + 18 + 19, catalog.pieces().size());
         assertEquals(catalog.pieces().size(), new HashSet<>(catalog.pieces().stream().map(p -> p.id()).toList()).size());
     }
 
@@ -58,6 +60,30 @@ class CatalogTest extends AlmanacTestBase {
         var covered = catalog.pieces().stream().filter(p -> p.category() == Category.FARMING)
                 .flatMap(p -> p.sources().stream()).collect(java.util.stream.Collectors.toSet());
         assertTrue(covered.containsAll(crops), "uncovered: " + crops.stream().filter(c -> !covered.contains(c)).toList());
+    }
+
+    @Test
+    void everyCategoryHasAboutTheSameNumberOfSetsAndPieces() {
+        for (Category category : Category.values()) {
+            assertEquals(4, catalog.setsOf(category).size(), category.key());
+        }
+    }
+
+    @Test
+    void everyBiomeGroupAppearsInFishing() {
+        var groups = java.util.Set.of("deep_ocean", "ocean", "warm_ocean", "cold", "river", "swamp", "jungle", "caves", "arid", "inland");
+        var covered = catalog.pieces().stream().filter(p -> p.category() == Category.FISHING)
+                .flatMap(p -> p.biomes().stream()).collect(java.util.stream.Collectors.toSet());
+        assertEquals(groups, covered);
+    }
+
+    @Test
+    void everyFishingPieceHasABiomeAndASource() {
+        for (var piece : catalog.pieces()) {
+            if (piece.category() == Category.FISHING) {
+                assertTrue(!piece.biomes().isEmpty() && !piece.sources().isEmpty(), piece.id());
+            }
+        }
     }
 
     @Test

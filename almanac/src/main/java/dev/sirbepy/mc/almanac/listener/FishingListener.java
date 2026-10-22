@@ -52,7 +52,7 @@ public final class FishingListener implements Listener {
             return;
         }
         var player = event.getPlayer();
-        DropContext context = DropContext.of(player.getWorld(), catchKey(event.getCaught()));
+        DropContext context = DropContext.of(player.getLocation(), catchKey(event.getCaught()));
         engine.roll(player.getUniqueId(), Category.FISHING, context).ifPresent(grant -> announcer.announce(player, grant));
     }
 

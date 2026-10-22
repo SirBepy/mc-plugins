@@ -24,7 +24,7 @@ public final class BreedingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreed(EntityBreedEvent event) {
         if (event.getBreeder() instanceof Player player) {
-            DropContext context = DropContext.of(event.getEntity().getWorld(), event.getEntityType().name());
+            DropContext context = DropContext.of(event.getEntity().getLocation(), event.getEntityType().name());
             engine.roll(player.getUniqueId(), Category.BREEDING, context).ifPresent(grant -> announcer.announce(player, grant));
         }
     }

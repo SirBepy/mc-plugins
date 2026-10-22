@@ -49,7 +49,7 @@ public final class HarvestListener implements Listener {
         if (!countsAsFarming(player, event.getBlock().getType(), event.getBlock().getBlockData())) {
             return;
         }
-        DropContext context = DropContext.of(event.getBlock().getWorld(), event.getBlock().getType().name());
+        DropContext context = DropContext.of(event.getBlock().getLocation(), event.getBlock().getType().name());
         engine.roll(player.getUniqueId(), Category.FARMING, context).ifPresent(grant -> announcer.announce(player, grant));
     }
 

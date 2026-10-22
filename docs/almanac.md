@@ -77,7 +77,12 @@ Farming: **Green Thumb** (4 pieces), **Master Botanist** (4), **Harvesting Arts*
 **Bountiful Harvest** (6: 3 epic, 3 legendary). Epic and legendary pieces were re-tiered from rare on
 2026-10-22: Harvest Bell, Golden Sickle, Tideglass, Blessed Cradle and Egg Basket are epic; Pearl Abacus,
 Golden Feather and Antler Crest are legendary.
-Fishing: **Angler's Instinct** (4), **Merchant's Eye** (4).
+Fishing: **Angler's Instinct** (4), **Merchant's Eye** (4), **Tidecaller's Hoard** (5) and **Hearthwater
+Angler** (5), the last two added 2026-10-22 at Coffiebag's request so fishing matches farming (18 pieces) and
+breeding (19). They carry no gameplay bonus, only count toward Master of the Deep (which now needs all four
+fishing sets). Fishing pieces also name `biomes` (groups: deep_ocean, ocean, warm_ocean, cold, river, swamp,
+jungle, caves, arid, inland; a datapack biome is grouped by name in `DropContext.biomeGroup`), matched against
+the biome at the player's feet when the fish is caught.
 Breeding: **Gentle Hand** (4), **Master Breeder** (5), **Keeper of the Flock** (5), **Keeper of the Herd** (5).
 Archivist's Blessing is NOT a collectible set: it is the activity-completion meta reward (section 2.6).
 A set is complete when the player owns >= 1 of every piece. Completed-set pieces are soulbound:

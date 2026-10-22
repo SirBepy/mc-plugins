@@ -7,6 +7,9 @@
 #   potatoes, beetroots, nether_wart, cocoa, sweet_berry_bush, torchflower_crop, pitcher_crop; the datapack's
 #   tomatoes grow as beetroots). Fishing: cod, salmon, tropical_fish, pufferfish, or junk for anything else.
 #   Breeding: the baby's entity type (cow, sheep, horse...). Leave out for "anything".
+# biomes (optional, fishing only): biome groups the cast must be in. Groups: deep_ocean, ocean, warm_ocean, cold,
+#   river, swamp, jungle, caves, arid, inland (everything else). A datapack biome is grouped by its name
+#   (see DropContext.biomeGroup). Leave out for "any biome".
 # when (optional): a list of alternatives, any one is enough. An alternative is one or more conditions joined
 #   with + that must all hold at once. Conditions: dawn, day, dusk, night, rain (also true in a thunderstorm), thunder.
 #   Leave out for "any time". Players are shown only this half as a hint, never the sources.
@@ -54,19 +57,39 @@ sets:
     category: fishing
     bonus: "Fish bite 15% sooner after you cast."
     pieces:
-      - { id: ai_cork_float, name: "Cork Float", description: "Bobs a heartbeat before the bite.", tier: common, icon: FISHING_ROD, sources: [cod, salmon], when: [day] }
-      - { id: ai_tackle_box, name: "Tackle Box", description: "Every hook in it has landed something.", tier: common, icon: CHEST, sources: [cod, tropical_fish, junk], when: [dawn, dusk] }
-      - { id: ai_silver_lure, name: "Silver Lure", description: "Fish stare at it like it owes them money.", tier: uncommon, icon: IRON_NUGGET, sources: [salmon, tropical_fish], when: [night] }
-      - { id: ai_tideglass, name: "Tideglass", description: "Shows the current, never the fish.", tier: epic, icon: HEART_OF_THE_SEA, sources: [pufferfish, tropical_fish], when: [thunder, "dusk+rain"] }
+      - { id: ai_cork_float, name: "Cork Float", description: "Bobs a heartbeat before the bite.", tier: common, icon: FISHING_ROD, sources: [cod, salmon], biomes: [river, ocean, inland], when: [day] }
+      - { id: ai_tackle_box, name: "Tackle Box", description: "Every hook in it has landed something.", tier: common, icon: CHEST, sources: [cod, tropical_fish, junk], biomes: [ocean, swamp, jungle], when: [dawn, dusk] }
+      - { id: ai_silver_lure, name: "Silver Lure", description: "Fish stare at it like it owes them money.", tier: uncommon, icon: IRON_NUGGET, sources: [salmon, tropical_fish], biomes: [warm_ocean, jungle, river], when: [night] }
+      - { id: ai_tideglass, name: "Tideglass", description: "Shows the current, never the fish.", tier: epic, icon: HEART_OF_THE_SEA, sources: [pufferfish, tropical_fish], biomes: [warm_ocean, deep_ocean], when: [thunder, "dusk+rain"] }
   merchants_eye:
     name: "Merchant's Eye"
     category: fishing
     bonus: "Fish sell for 10% more coins at the Fishmonger."
     pieces:
-      - { id: me_brass_scale, name: "Brass Scale", description: "Tips in nobody's favour but yours.", tier: common, icon: IRON_INGOT, sources: [salmon, cod, pufferfish], when: [night, rain] }
-      - { id: me_ledger_page, name: "Dockside Ledger Page", description: "A column of prices, all crossed out and raised.", tier: uncommon, icon: PAPER, sources: [cod, junk, pufferfish], when: [rain] }
-      - { id: me_trade_seal, name: "Harbour Trade Seal", description: "Stamped on a thousand crates.", tier: rare, icon: HONEYCOMB, sources: [tropical_fish, pufferfish, salmon], when: [dusk, dawn] }
-      - { id: me_pearl_abacus, name: "Pearl Abacus", description: "Counts faster than the tide turns.", tier: legendary, icon: ENDER_PEARL, sources: [cod, salmon, tropical_fish], when: ["night+thunder"] }
+      - { id: me_brass_scale, name: "Brass Scale", description: "Tips in nobody's favour but yours.", tier: common, icon: IRON_INGOT, sources: [salmon, cod, pufferfish], biomes: [river, cold, inland], when: [night, rain] }
+      - { id: me_ledger_page, name: "Dockside Ledger Page", description: "A column of prices, all crossed out and raised.", tier: uncommon, icon: PAPER, sources: [cod, junk, pufferfish], biomes: [ocean, swamp, inland, arid], when: [rain] }
+      - { id: me_trade_seal, name: "Harbour Trade Seal", description: "Stamped on a thousand crates.", tier: rare, icon: HONEYCOMB, sources: [tropical_fish, pufferfish, salmon], biomes: [warm_ocean, ocean], when: [dusk, dawn] }
+      - { id: me_pearl_abacus, name: "Pearl Abacus", description: "Counts faster than the tide turns.", tier: legendary, icon: ENDER_PEARL, sources: [cod, salmon, tropical_fish], biomes: [deep_ocean, ocean, warm_ocean], when: ["night+thunder"] }
+  tidecallers_hoard:
+    name: "Tidecaller's Hoard"
+    category: fishing
+    bonus: "No gameplay bonus. Counts toward the Master of the Deep blessing."
+    pieces:
+      - { id: tc_conch_shell, name: "Singing Conch", description: "Hold it to your ear and the sea hums back.", tier: common, icon: NAUTILUS_SHELL, sources: [cod, salmon, junk], biomes: [ocean, warm_ocean], when: [dawn, rain] }
+      - { id: tc_driftwood_charm, name: "Driftwood Charm", description: "Worn smooth by a thousand tides.", tier: common, icon: STICK, sources: [cod, junk, salmon], biomes: [ocean, cold], when: [dusk, night] }
+      - { id: tc_coral_comb, name: "Coral Comb", description: "Still warm from the reef it grew on.", tier: uncommon, icon: BRAIN_CORAL, sources: [tropical_fish, pufferfish], biomes: [warm_ocean], when: [day, dawn] }
+      - { id: tc_sea_glass, name: "Storm Sea Glass", description: "Tumbled by weather no ship survived.", tier: rare, icon: LIGHT_BLUE_STAINED_GLASS, sources: [cod, salmon, pufferfish], biomes: [ocean, deep_ocean], when: [rain] }
+      - { id: tc_kraken_tooth, name: "Kraken's Tooth", description: "Too big for any jaw you would want to meet.", tier: epic, icon: PRISMARINE_SHARD, sources: [cod, salmon], biomes: [deep_ocean], when: [thunder] }
+  hearthwater_angler:
+    name: "Hearthwater Angler"
+    category: fishing
+    bonus: "No gameplay bonus. Counts toward the Master of the Deep blessing."
+    pieces:
+      - { id: hw_reed_basket, name: "Reed Basket", description: "Woven where the river slows down to listen.", tier: common, icon: SUGAR_CANE, sources: [salmon, cod, junk], biomes: [river, swamp], when: [day, rain] }
+      - { id: hw_cave_lantern, name: "Cave Lantern", description: "Its flame leans toward still water underground.", tier: uncommon, icon: LANTERN, sources: [cod, tropical_fish, junk], biomes: [caves], when: [night, dusk] }
+      - { id: hw_frost_hook, name: "Frost Hook", description: "Rimed in ice that never quite melts.", tier: uncommon, icon: PACKED_ICE, sources: [salmon, cod], biomes: [cold], when: [dawn, night] }
+      - { id: hw_mangrove_idol, name: "Mangrove Idol", description: "Carved from a root that grew through a boat.", tier: rare, icon: MANGROVE_ROOTS, sources: [tropical_fish, pufferfish, junk], biomes: [swamp, jungle], when: [rain, dusk] }
+      - { id: hw_moonlit_pearl, name: "Moonlit Pearl", description: "Found only where the water holds a second moon.", tier: legendary, icon: SEA_PICKLE, sources: [cod, salmon, tropical_fish, pufferfish], biomes: [swamp, jungle, river], when: ["thunder+dusk", "thunder+dawn"] }
   gentle_hand:
     name: Gentle Hand
     category: breeding

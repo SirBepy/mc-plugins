@@ -34,9 +34,13 @@ class DropEngineTest extends AlmanacTestBase {
     }
 
     private static DropContext at(String source, Condition... active) {
+        return at(source, "inland", active);
+    }
+
+    private static DropContext at(String source, String biome, Condition... active) {
         Set<Condition> now = EnumSet.noneOf(Condition.class);
         now.addAll(java.util.List.of(active));
-        return new DropContext(source, now, false);
+        return new DropContext(source, biome, now, false);
     }
 
     @Test
@@ -250,6 +254,33 @@ class DropEngineTest extends AlmanacTestBase {
         // A cocoa pod in plain daylight fits no piece at all.
         assertTrue(engine.roll(alice.getUniqueId(), Category.FARMING, at("cocoa", Condition.DAY)).isEmpty());
         assertEquals(0, dice.leftover().size());
+    }
+
+    @Test
+    void aFishingPieceNeedsItsBiomeToo() {
+        // A cod in a thunderstorm over deep ocean fits only the Kraken's Tooth (epic); over plains it fits nothing.
+        dice.queueDoubles(0.0003);
+        assertEquals("tc_kraken_tooth",
+                engine.roll(alice.getUniqueId(), Category.FISHING, at("cod", "deep_ocean", Condition.RAIN, Condition.THUNDER)).orElseThrow().piece().id());
+
+        now += LOCK;
+        assertTrue(engine.roll(alice.getUniqueId(), Category.FISHING, at("cod", "inland", Condition.THUNDER)).isEmpty());
+        assertEquals(0, dice.leftover().size());
+    }
+
+    @Test
+    void biomeKeysFoldIntoTheirGroupByName() {
+        assertEquals("deep_ocean", DropContext.biomeGroup("minecraft:deep_lukewarm_ocean"));
+        assertEquals("warm_ocean", DropContext.biomeGroup("minecraft:warm_ocean"));
+        assertEquals("ocean", DropContext.biomeGroup("minecraft:lukewarm_ocean"));
+        assertEquals("cold", DropContext.biomeGroup("minecraft:frozen_river"));
+        assertEquals("cold", DropContext.biomeGroup("terralith:ice_marsh"));
+        assertEquals("river", DropContext.biomeGroup("minecraft:river"));
+        assertEquals("swamp", DropContext.biomeGroup("minecraft:mangrove_swamp"));
+        assertEquals("jungle", DropContext.biomeGroup("minecraft:bamboo_jungle"));
+        assertEquals("caves", DropContext.biomeGroup("minecraft:lush_caves"));
+        assertEquals("arid", DropContext.biomeGroup("minecraft:wooded_badlands"));
+        assertEquals("inland", DropContext.biomeGroup("minecraft:plains"));
     }
 
     @Test

@@ -114,7 +114,7 @@ class MenuTest extends AlmanacTestBase {
     void anOutOfRangeStoragePageIsClampedToTheLastOne() {
         catalog.pieces().forEach(piece -> service.grant(alice.getUniqueId(), piece));
         Menu menu = menus.storage(alice, 7);
-        assertEquals("Almanac: Storage (1/1)", title(menu));
+        assertEquals("Almanac: Storage (2/2)", title(menu));
         assertNotNull(menu.getInventory().getItem(0));
     }
 

@@ -59,8 +59,10 @@ class ListenerTest extends AlmanacTestBase {
         dice.queueDoubles(0.99, 0.001);
     }
 
-    // A cod at dawn fits only the Tackle Box, so the common roll is the only one made.
+    // A cod cast by day in the test world's plains (the inland group) fits only the Cork Float, so the common
+    // roll is the only one made.
     private void fishRollSucceeds() {
+        world.setTime(6_000);
         dice.queueDoubles(0.01);
     }
 
