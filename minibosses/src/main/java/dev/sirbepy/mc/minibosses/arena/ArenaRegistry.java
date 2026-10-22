@@ -12,6 +12,9 @@ import org.bukkit.util.BoundingBox;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +45,11 @@ public final class ArenaRegistry {
     private final Logger logger;
     private final GuardianRegistry guardians;
     private final Map<String, Arena> arenas = new LinkedHashMap<>();
+    /**
+     * Sections {@link #load} could not turn into an arena (their world isn't loaded right now), kept
+     * as written so the next {@link #save} doesn't erase another world's registration.
+     */
+    private final Map<String, Map<String, Object>> unresolved = new LinkedHashMap<>();
 
     public ArenaRegistry(File dataFolder, Logger logger, GuardianRegistry guardians) {
         this.file = new File(dataFolder, "arenas.yml");
@@ -54,8 +62,9 @@ public final class ArenaRegistry {
         return Optional.ofNullable(arenas.get(guardianId));
     }
 
+    /** Every arena in the order it was loaded or set; a read-only view. */
     public Map<String, Arena> all() {
-        return Map.copyOf(arenas);
+        return Collections.unmodifiableMap(arenas);
     }
 
     public Rule rule(String guardianId, Location at) {
@@ -69,11 +78,12 @@ public final class ArenaRegistry {
 
     public void set(Arena arena) {
         arenas.put(arena.guardianId(), arena);
+        unresolved.remove(arena.guardianId());
         save();
     }
 
     public boolean clear(String guardianId) {
-        boolean removed = arenas.remove(guardianId) != null;
+        boolean removed = arenas.remove(guardianId) != null | unresolved.remove(guardianId) != null;
         save();
         return removed;
     }
@@ -83,7 +93,14 @@ public final class ArenaRegistry {
         try {
             yaml = YamlFiles.load(file);
         } catch (IOException e) {
-            logger.log(Level.WARNING, "Could not read " + file + "; no Guardian arenas are set", e);
+            // The next save rewrites the file from memory, which is empty now: keep what was there.
+            File backup = new File(file.getParentFile(), file.getName() + ".unreadable");
+            try {
+                Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException copyFailed) {
+                logger.log(Level.WARNING, "Could not back up " + file, copyFailed);
+            }
+            logger.log(Level.WARNING, "Could not read " + file + "; no Guardian arenas are set (a copy is in " + backup + ")", e);
             return;
         }
         for (String id : yaml.getKeys(false)) {
@@ -91,6 +108,9 @@ public final class ArenaRegistry {
             World world = s == null ? null : Bukkit.getWorld(s.getString("world", ""));
             if (world == null) {
                 logger.warning("Arena for " + id + " names a world that isn't loaded; skipping it.");
+                if (s != null) {
+                    unresolved.put(id, s.getValues(true));
+                }
                 continue;
             }
             arenas.put(id, new Arena(id, world, new BoundingBox(s.getDouble("min.x"), s.getDouble("min.y"),
@@ -100,6 +120,11 @@ public final class ArenaRegistry {
 
     private void save() {
         YamlConfiguration yaml = new YamlConfiguration();
+        unresolved.forEach((id, values) -> values.forEach((path, value) -> {
+            if (!(value instanceof ConfigurationSection)) {
+                yaml.set(id + "." + path, value);
+            }
+        }));
         for (Arena arena : arenas.values()) {
             String id = arena.guardianId();
             BoundingBox box = arena.box();

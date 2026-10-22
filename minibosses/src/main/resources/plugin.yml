@@ -9,3 +9,15 @@ permissions:
   minibosses.admin:
     description: Chronicler admin (/chronicle admin), Guardian arenas (/guardianadmin arena) and rehearsal fights (/guardianadmin test).
     default: op
+  minibosses.backtoarena:
+    description: Put yourself back on safe ground inside the arena when a Guardian fight has glitched you out of place (/backtoarena).
+    default: true
+  minibosses.backtoarena.others:
+    description: Send another player back to their Guardian arena (/backtoarena <player>).
+    default: op
+
+commands:
+  backtoarena:
+    description: Put a stranded Guardian fighter back on safe ground inside their arena.
+    usage: /backtoarena [player]
+    permission: minibosses.backtoarena

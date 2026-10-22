@@ -299,4 +299,20 @@ class GuardianTestCommandTest {
         assertEquals(java.util.Set.of(alice.getUniqueId()), defeated.get(0).fighterIds());
         assertTrue(kills.beaten(alice.getUniqueId(), SENTINEL, Tier.NORMAL), "the kill record feeds the tier ladder");
     }
+
+    @Test
+    void anArenaFightEndedByTheHourLimitTakesItsBossBarOffEveryPlayer() {
+        arenas.set(Arena.ofCorners(SENTINEL, world, 0, 64, 0, 29, 80, 29));
+        alice.teleport(new Location(world, 10, 65, 10));
+        assertTrue(command.summon(alice, SENTINEL, Tier.NORMAL));
+        LivingEntity boss = onlyBoss();
+        var bar = fight.bossBar(boss.getUniqueId()).orElseThrow();
+        assertTrue(bar.getPlayers().contains(alice), "sanity: Alice sees the bar during the fight");
+
+        clock.addAndGet(ArenaFights.LIMIT_MILLIS + 1);
+        arenaFights.tick();
+
+        assertTrue(bar.getPlayers().isEmpty(), "the bar must not outlive the fight");
+        assertTrue(fight.bossBar(boss.getUniqueId()).isEmpty(), "and its bookkeeping goes too");
+    }
 }

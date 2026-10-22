@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -23,6 +24,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +44,9 @@ import java.util.function.LongSupplier;
  * out. A fighter is released, with their old game mode back, when the Guardian dies, when they die
  * (on respawn), when they log off, or when the fight hits {@link #LIMIT_MILLIS} and the Guardian
  * sinks away. The old mode is kept on the player itself, so a crash mid-fight still restores it on
- * their next join. Creative and Spectator players are never pulled in, so ops can watch.
+ * their next join. Creative and Spectator players are never pulled in, so ops can watch. A fighter
+ * cannot mount a vehicle (a boat or horse fires no {@link PlayerMoveEvent} for its rider, so it would
+ * carry them out), and one already riding when they are sealed in is dismounted.
  */
 public final class ArenaFights implements Listener {
 
@@ -95,6 +99,7 @@ public final class ArenaFights implements Listener {
             pdc.set(previousMode, PersistentDataType.STRING, player.getGameMode().name());
         }
         player.setGameMode(GameMode.ADVENTURE);
+        player.leaveVehicle();
         player.sendMessage(Component.text("The arena seals around you. There is no leaving until it falls.",
                 NamedTextColor.DARK_RED));
     }
@@ -127,6 +132,35 @@ public final class ArenaFights implements Listener {
         }
     }
 
+    /**
+     * Puts a fighter back on safe ground inside their arena, away from the Guardian, for a fight that
+     * glitched them out of place. False when they are not a fighter or the arena has nowhere safe to
+     * stand. Only moves them: their game mode and place in the fight are untouched. The lock lets this
+     * teleport through because it lands inside the arena, the same rule as any other teleport.
+     */
+    public boolean sendBack(Player player) {
+        Optional<Fight> fight = fightOf(player);
+        if (fight.isEmpty()) {
+            return false;
+        }
+        Entity boss = Bukkit.getEntity(fight.get().boss());
+        Optional<Location> spot = ArenaSpots.safeSpot(fight.get().arena(), boss == null ? null : boss.getLocation());
+        if (spot.isEmpty()) {
+            return false;
+        }
+        Location to = spot.get();
+        to.setYaw(player.getLocation().getYaw());
+        to.setPitch(player.getLocation().getPitch());
+        // A rider cannot be teleported out of its vehicle's company by a plain teleport.
+        player.leaveVehicle();
+        if (!player.teleport(to)) {
+            return false;
+        }
+        player.setFallDistance(0);
+        player.setVelocity(new Vector());
+        return true;
+    }
+
     private Optional<Fight> fightOf(Player player) {
         return active.values().stream().filter(f -> f.fighters().contains(player.getUniqueId())).findFirst();
     }
@@ -155,16 +189,32 @@ public final class ArenaFights implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        Optional<Fight> mine = fightOf(event.getPlayer());
-        if (mine.isPresent()) {
-            if (!mine.get().arena().contains(event.getTo())) {
+        fightOf(event.getPlayer()).ifPresent(fight -> {
+            if (!fight.arena().contains(event.getTo())) {
                 event.setCancelled(true);
                 event.getPlayer().sendMessage(Component.text("The arena holds you in. Finish the fight first.",
                         NamedTextColor.DARK_RED));
             }
-            return;
+        });
+    }
+
+    /**
+     * Sealing a player in for a teleport waits until no later plugin can cancel it: a player sealed in
+     * for a teleport that then never happens would be locked in Adventure while standing outside the box.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleportLanded(PlayerTeleportEvent event) {
+        if (!isFighter(event.getPlayer())) {
+            fightAt(event.getTo()).ifPresent(fight -> join(fight, event.getPlayer()));
         }
-        fightAt(event.getTo()).ifPresent(fight -> join(fight, event.getPlayer()));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMount(EntityMountEvent event) {
+        if (event.getEntity() instanceof Player player && isFighter(player)) {
+            event.setCancelled(true);
+            player.sendActionBar(Component.text("The arena holds you in.", NamedTextColor.DARK_RED));
+        }
     }
 
     @EventHandler
@@ -230,6 +280,7 @@ public final class ArenaFights implements Listener {
                 continue;
             }
             if (now.getAsLong() - fight.startedAt() > LIMIT_MILLIS) {
+                Bukkit.getPluginManager().callEvent(new GuardianTimedOutEvent(fight.arena().guardianId(), boss.getUniqueId()));
                 boss.remove();
                 end(fight, "An hour has passed. The Guardian sinks back into its sleep, and the arena lets you go.");
                 continue;

@@ -6,6 +6,7 @@ import com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent;
 import com.destroystokyo.paper.event.entity.EndermanEscapeEvent;
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
+import dev.sirbepy.mc.minibosses.arena.GuardianTimedOutEvent;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
@@ -466,6 +467,16 @@ public final class SovereignFight implements Listener {
         bodies.forget(boss.getUniqueId());
     }
 
+    /** The arena's hour limit removes the boss without a death event; its bar goes with it. */
+    @EventHandler
+    public void onTimedOut(GuardianTimedOutEvent event) {
+        BossBar bar = bossBars.remove(event.boss());
+        if (bar != null) {
+            bar.removeAll();
+        }
+        bodies.forget(event.boss());
+    }
+
     /** A Bedrock player hits the stand-in they can see; the hit is replayed on the real boss (see {@link RigBodies}). */
     @EventHandler(priority = EventPriority.LOW)
     public void onStandInDamage(EntityDamageEvent event) {
@@ -489,6 +500,11 @@ public final class SovereignFight implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         bodies.playerJoined(event.getPlayer());
+    }
+
+    /** The boss bar of a live fight - exposed for tests, which check who it is showing to. */
+    public Optional<BossBar> bossBar(UUID boss) {
+        return Optional.ofNullable(bossBars.get(boss));
     }
 
     /** Who hurt this boss this fight - also exposed for tests, since {@link #onDeath} already uses
