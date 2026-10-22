@@ -1,0 +1,1258 @@
+{
+  "_doc": [
+    "Void Sovereign rig. Single source of truth for the pack generator, the Python preview twin and the Java runtime.",
+    "UNITS: every length is in blocks (1 block = 16 model pixels). Angles are degrees. Matrices are column-vector (v' = M * v), right-handed, as in JOML.",
+    "RIG FRAME: origin on the ground under the body's centre (feet at y = 0; the robe's hem hovers about a quarter block above it). +Y up. -Z is the front (the way the Sovereign faces). +X is the character's own right. -X is its left.",
+    "PARTS: array in parent-before-child order. name is unique. model is the item_model id to put on the display's item (ItemStack PAPER with meta.setItemModel(NamespacedKey claudesmp:guardian/sovereign_<part>)). parent is a part name or null. pivot is the joint position in the PARENT's local frame (the frame whose origin is the parent's pivot, before the parent's pose), or relative to the rig origin (feet) when parent is null. scale is a uniform extra scale for that part (1.0 = as authored). tiers lists the tiers that spawn this part.",
+    "MODEL ORIGIN: an item display with ItemDisplayTransform NONE draws its item model with the model-space point (8, 8, 8) (the centre of the 0..16 cube) exactly at the display's own origin. Verified in the 26.3 client jar: ItemStackRenderState$LayerRenderState.applyTransform calls ItemTransform.apply, whose NO_TRANSFORM path and its normal path both end with PoseStack$Pose.translate(-0.5, -0.5, -0.5) after the model has been divided by 16. Every part model here is authored so its pivot sits at model point (8, 8, 8): the pivot IS the display origin, and a display rotates and scales about its pivot.",
+    "MODEL SCALE: models are drawn at 1/modelScale of their true size so a part fits the item model's -16..32 range. A model point m (model units) therefore lands, in the part's own frame, at (m - 8) / 16 * modelScale * part.scale blocks from the pivot.",
+    "POSE: poses.<name>.<part> = { rot: [x, y, z] degrees, offset: [dx, dy, dz] blocks, scale: number } and any key may be missing (identity rot, zero offset, scale 1). Rotation matrix R = Rz(z) * Ry(y) * Rx(x), i.e. rotate about X first, then Y, then Z, each about the part's pivot, in the parent's frame (JOML rotationZYX(z, y, x)). Rx(a)(0,-1,0) = (0,-cos a,-sin a): a positive x swings a hanging limb forward (-Z) and tips an upright torso backward (+Z). Rz(a)(0,-1,0) = (sin a,-cos a,0): a positive z swings a hanging limb to +X (the right). Ry(a)(-1,0,0) = (-cos a,0,sin a): a positive y turns the part to its left. pose.scale is optional, multiplies only this part's own drawn size (children are unaffected, it never enters the parent chain) and is used for the heart's pulse.",
+    "COMPOSITION: local(part) = Translate(pivot + pose.offset) * R(pose.rot). world(part) = world(parent) * local(part), with world(null) = identity. rigMatrix(part) = world(part) * Scale(part.scale * pose.scale * modelScale). A model point m (model units) is at rigMatrix(part) * ((m - 8) / 16) in the rig frame. Note world(parent) carries the parent's rotation and offset but NOT its scale.",
+    "DISPLAYS: spawn every part as an ItemDisplay at the base mob's FEET position, with the base mob's yaw as the display's yaw, pitch 0, billboard FIXED, ItemDisplayTransform NONE, and put the part's whole placement into the display Transformation. The 26.3 client draws a display as: Ry(-yaw) * Transformation(T * Lrot * S * Rrot) * Ry(pi) * ((m - 8) / 16), and the Ry(pi) turns a model's -Z side to face the way the entity looks. The rig frame is the model frame, so the Transformation must be conjugated by Ry(pi) = diag(-1, 1, -1): Transformation = Ry(pi) * rigMatrix * Ry(pi).",
+    "TRANSFORMATION FIELDS: for Bukkit Transformation(translation, leftRotation, scale, rightRotation): translation = (-t.x, t.y, -t.z) where t is the translation column of rigMatrix(part) (= world(part) origin); leftRotation = quaternion (-q.x, q.y, -q.z, q.w) where q is the quaternion of the rotation part of world(part); scale = (s, s, s) with s = part.scale * pose.scale * modelScale; rightRotation = identity. Set the interpolation duration and start-interpolation on the display to animate between poses client-side.",
+    "FACING: rig -Z follows the entity yaw (yaw 0 = south = +Z in the world, so the Sovereign looks along +Z at yaw 0). world position of a model point = feet + Ry(-yaw) * Transformation * Ry(pi) * ((m - 8) / 16). Ry(a) is the standard matrix [[cos,0,sin],[0,1,0],[-sin,0,cos]].",
+    "PALETTES: palettes.<tier> = [armour, void cloth, glow] as 0xRRGGBB ints, for custom_model_data colour indices 0, 1, 2. Set them with CustomModelDataComponent.setColors(List.of(Color.fromRGB(...) x3)) on every part's item. Glow tints the core, eyes, runes, orbs, crystal shards and vein seams; the bone mask and claws are untinted.",
+    "TIERS: a part is spawned only when its tiers contains the fight's tier (normal, heroic, mythic). Heroic adds spikes_r, spikes_l and rift_ring; mythic keeps those and adds halo, tendrils and veins_body. halo is a child of the head, tendrils of the cape, veins_body of the robe, so they move with it. crown_shards spins above the head and rift_ring around the body: pose their y rotation to animate them.",
+    "POSES: idle, walk_a and walk_b (alternate them for the glide), mark_windup (right arm and orb thrust forward, the Void Mark), mark_hit (the orb flung), collapse_windup (both arms raised, cape flared, the Rift Collapse), collapse_hit (both hands slammed down, body dropped), well (arms spread, body risen, core and orbs swollen: the Gravity Well), decoy (arms folded, core dimmed: the False Sovereigns split off), fracture_windup (arms flung high and wide, halo swelling), fracture_hit (arms snapped inward, core flaring: the Dimensional Fracture), blink (squashed and streaming, around a teleport), stagger (reeling back, phase transitions). Blend between poses by interpolating rot/offset/scale per part, or rely on display interpolation.",
+    "ANCHORS: anchors.<name> = { part, local: [x, y, z] blocks } a point in that part's local frame (origin at its pivot, before scale). World position in the rig frame = world(part) * local (no part scale). core is the chest crystal, eyes the mask's eye slits, palm_r and palm_l the open hands, orb_r and orb_l the floating orbs beside them, crown the shards above the head. Convert rig -> world with feet + Ry(-yaw) * Ry(pi) * rigPoint (rig -Z becomes the entity's forward).",
+    "HITBOX: hitbox.entity is the invisible base mob and hitbox.scaleAttribute the generic.scale to give it; the Enderman's 0.6 x 2.9 box then covers the body's torso and robe (about 1 wide, 4.6 tall). The body stands about 4.5 blocks tall to the top of the mask (horns reach about 5.3, the crown shards about 5.6), about 3 wide hand to hand."
+  ],
+  "id": "void_sovereign",
+  "modelScale": 2.0,
+  "tiers": [
+    "normal",
+    "heroic",
+    "mythic"
+  ],
+  "hitbox": {
+    "entity": "enderman",
+    "scaleAttribute": 1.6
+  },
+  "palettes": {
+    "normal": [
+      8153766,
+      4864882,
+      13863935
+    ],
+    "heroic": [
+      4672134,
+      2501210,
+      7314431
+    ],
+    "mythic": [
+      2761779,
+      1380381,
+      16769658
+    ]
+  },
+  "parts": [
+    {
+      "name": "robe",
+      "model": "claudesmp:guardian/sovereign_robe",
+      "parent": null,
+      "pivot": [
+        0.0,
+        1.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "torso",
+      "model": "claudesmp:guardian/sovereign_torso",
+      "parent": "robe",
+      "pivot": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "core",
+      "model": "claudesmp:guardian/sovereign_core",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        0.6875,
+        -0.375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "head",
+      "model": "claudesmp:guardian/sovereign_head",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        1.625,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "crown_shards",
+      "model": "claudesmp:guardian/sovereign_crown_shards",
+      "parent": "head",
+      "pivot": [
+        0.0,
+        1.1875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_r_upper",
+      "model": "claudesmp:guardian/sovereign_arm_r_upper",
+      "parent": "torso",
+      "pivot": [
+        0.90625,
+        1.125,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_r_fore",
+      "model": "claudesmp:guardian/sovereign_arm_r_fore",
+      "parent": "arm_r_upper",
+      "pivot": [
+        0.03125,
+        -0.9375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "hand_r",
+      "model": "claudesmp:guardian/sovereign_hand_r",
+      "parent": "arm_r_fore",
+      "pivot": [
+        0.0,
+        -0.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_l_upper",
+      "model": "claudesmp:guardian/sovereign_arm_l_upper",
+      "parent": "torso",
+      "pivot": [
+        -0.90625,
+        1.125,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "arm_l_fore",
+      "model": "claudesmp:guardian/sovereign_arm_l_fore",
+      "parent": "arm_l_upper",
+      "pivot": [
+        -0.03125,
+        -0.9375,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "hand_l",
+      "model": "claudesmp:guardian/sovereign_hand_l",
+      "parent": "arm_l_fore",
+      "pivot": [
+        0.0,
+        -0.875,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "cape",
+      "model": "claudesmp:guardian/sovereign_cape",
+      "parent": "torso",
+      "pivot": [
+        0.0,
+        1.25,
+        0.40625
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "orb_r",
+      "model": "claudesmp:guardian/sovereign_orb_r",
+      "parent": "torso",
+      "pivot": [
+        1.375,
+        0.25,
+        -0.4375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "orb_l",
+      "model": "claudesmp:guardian/sovereign_orb_l",
+      "parent": "torso",
+      "pivot": [
+        -1.375,
+        0.25,
+        -0.4375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "normal",
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "spikes_r",
+      "model": "claudesmp:guardian/sovereign_spikes_r",
+      "parent": "torso",
+      "pivot": [
+        0.875,
+        1.3125,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "spikes_l",
+      "model": "claudesmp:guardian/sovereign_spikes_l",
+      "parent": "torso",
+      "pivot": [
+        -0.875,
+        1.3125,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "rift_ring",
+      "model": "claudesmp:guardian/sovereign_rift_ring",
+      "parent": "robe",
+      "pivot": [
+        0.0,
+        0.625,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "heroic",
+        "mythic"
+      ]
+    },
+    {
+      "name": "halo",
+      "model": "claudesmp:guardian/sovereign_halo",
+      "parent": "head",
+      "pivot": [
+        0.0,
+        1.625,
+        0.49375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    },
+    {
+      "name": "tendrils",
+      "model": "claudesmp:guardian/sovereign_tendrils",
+      "parent": "cape",
+      "pivot": [
+        0.0,
+        -0.25,
+        0.09375
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    },
+    {
+      "name": "veins_body",
+      "model": "claudesmp:guardian/sovereign_veins_body",
+      "parent": "robe",
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "tiers": [
+        "mythic"
+      ]
+    }
+  ],
+  "poses": {
+    "idle": {
+      "robe": {
+        "offset": [
+          0.0,
+          0.0375,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -3.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          6.0,
+          0.0,
+          8.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          6.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          5.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "rot": [
+          0.0,
+          12.0,
+          0.0
+        ]
+      },
+      "orb_r": {
+        "offset": [
+          0.0,
+          0.05,
+          0.0
+        ]
+      },
+      "orb_l": {
+        "offset": [
+          0.0,
+          -0.05,
+          0.0
+        ]
+      },
+      "rift_ring": {
+        "rot": [
+          0.0,
+          10.0,
+          0.0
+        ]
+      }
+    },
+    "walk_a": {
+      "robe": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ],
+        "offset": [
+          0.0,
+          0.075,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -4.0,
+          6.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          5.0,
+          -6.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -12.0,
+          0.0,
+          8.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          16.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "rot": [
+          0.0,
+          30.0,
+          0.0
+        ]
+      },
+      "rift_ring": {
+        "rot": [
+          0.0,
+          24.0,
+          0.0
+        ]
+      }
+    },
+    "walk_b": {
+      "robe": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ],
+        "offset": [
+          0.0,
+          0.0125,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -4.0,
+          -6.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          5.0,
+          6.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          16.0,
+          0.0,
+          8.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -12.0,
+          0.0,
+          -8.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "rot": [
+          0.0,
+          50.0,
+          0.0
+        ]
+      },
+      "rift_ring": {
+        "rot": [
+          0.0,
+          40.0,
+          0.0
+        ]
+      }
+    },
+    "mark_windup": {
+      "torso": {
+        "rot": [
+          -4.0,
+          -8.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          4.0,
+          8.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          86.0,
+          0.0,
+          6.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          -4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          -16.0
+        ]
+      },
+      "orb_r": {
+        "offset": [
+          0.0,
+          0.875,
+          -0.75
+        ],
+        "scale": 1.3
+      },
+      "cape": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "mark_hit": {
+      "torso": {
+        "rot": [
+          6.0,
+          -8.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -3.0,
+          8.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          96.0,
+          0.0,
+          4.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          10.0,
+          0.0,
+          -16.0
+        ]
+      },
+      "orb_r": {
+        "offset": [
+          0.0,
+          0.875,
+          -1.375
+        ],
+        "scale": 1.7
+      },
+      "cape": {
+        "rot": [
+          14.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "collapse_windup": {
+      "robe": {
+        "offset": [
+          0.0,
+          0.125,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          150.0,
+          0.0,
+          14.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          150.0,
+          0.0,
+          -14.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "scale": 1.2
+      }
+    },
+    "collapse_hit": {
+      "robe": {
+        "offset": [
+          0.0,
+          -0.125,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -22.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          12.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          30.0,
+          0.0,
+          4.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          30.0,
+          0.0,
+          -4.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "well": {
+      "robe": {
+        "offset": [
+          0.0,
+          0.1875,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -2.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -12.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -10.0,
+          0.0,
+          70.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -10.0,
+          0.0,
+          -70.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "core": {
+        "scale": 1.4
+      },
+      "orb_r": {
+        "offset": [
+          0.25,
+          0.25,
+          0.0
+        ],
+        "scale": 1.4
+      },
+      "orb_l": {
+        "offset": [
+          -0.25,
+          0.25,
+          0.0
+        ],
+        "scale": 1.4
+      },
+      "cape": {
+        "rot": [
+          -6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "rot": [
+          0.0,
+          40.0,
+          0.0
+        ],
+        "scale": 1.2
+      }
+    },
+    "decoy": {
+      "torso": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          56.0,
+          0.0,
+          -24.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          62.0,
+          -30.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          56.0,
+          0.0,
+          24.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          62.0,
+          30.0,
+          0.0
+        ]
+      },
+      "core": {
+        "scale": 0.8
+      },
+      "cape": {
+        "rot": [
+          12.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "fracture_windup": {
+      "robe": {
+        "offset": [
+          0.0,
+          0.25,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -20.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          130.0,
+          0.0,
+          40.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          130.0,
+          0.0,
+          -40.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "offset": [
+          0.0,
+          0.1875,
+          0.0
+        ],
+        "scale": 1.3
+      },
+      "halo": {
+        "scale": 1.12
+      }
+    },
+    "fracture_hit": {
+      "robe": {
+        "offset": [
+          0.0,
+          -0.0625,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          -18.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          10.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          50.0,
+          0.0,
+          -10.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          50.0,
+          0.0,
+          10.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "core": {
+        "scale": 1.5
+      },
+      "cape": {
+        "rot": [
+          26.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "blink": {
+      "robe": {
+        "offset": [
+          0.0,
+          -0.1875,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          8.0,
+          0.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          6.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          20.0,
+          0.0,
+          2.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          20.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          30.0,
+          0.0,
+          0.0
+        ]
+      },
+      "crown_shards": {
+        "scale": 0.8
+      }
+    },
+    "stagger": {
+      "robe": {
+        "rot": [
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "torso": {
+        "rot": [
+          16.0,
+          -10.0,
+          0.0
+        ]
+      },
+      "head": {
+        "rot": [
+          -14.0,
+          10.0,
+          0.0
+        ]
+      },
+      "arm_r_upper": {
+        "rot": [
+          -20.0,
+          0.0,
+          30.0
+        ]
+      },
+      "arm_r_fore": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "arm_l_upper": {
+        "rot": [
+          -20.0,
+          0.0,
+          -30.0
+        ]
+      },
+      "arm_l_fore": {
+        "rot": [
+          16.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cape": {
+        "rot": [
+          -8.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "anchors": {
+    "core": {
+      "part": "core",
+      "local": [
+        0.0,
+        0.0,
+        -0.1875
+      ]
+    },
+    "eyes": {
+      "part": "head",
+      "local": [
+        0.0,
+        0.3125,
+        -0.5
+      ]
+    },
+    "palm_r": {
+      "part": "hand_r",
+      "local": [
+        0.0,
+        -0.5,
+        -0.0625
+      ]
+    },
+    "palm_l": {
+      "part": "hand_l",
+      "local": [
+        0.0,
+        -0.5,
+        -0.0625
+      ]
+    },
+    "orb_r": {
+      "part": "orb_r",
+      "local": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "orb_l": {
+      "part": "orb_l",
+      "local": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "crown": {
+      "part": "crown_shards",
+      "local": [
+        0.0,
+        0.25,
+        0.0
+      ]
+    }
+  }
+}

@@ -24,6 +24,7 @@ import numpy as np
 from PIL import Image
 
 import guardian_models as gm
+import guardian_pack as gp
 from guardian_models import B, mirror, seg, shard
 from pack_io import write_json
 
@@ -452,50 +453,13 @@ HITBOX = {"entity": "wither_skeleton", "scaleAttribute": 1.8}
 
 # --- Models -----------------------------------------------------------------------------------------
 
-def face_uv(mat, w, h, seed):
-    """A uv rect inside the material's region, 1 texel per rig pixel so density matches 16 px/block."""
-    x0, y0, x1, y1 = REGIONS[mat] if mat in REGIONS else gm.REGIONS[mat]
-    rw, rh = x1 - x0, y1 - y0
-    r = ATLAS / 16
-    if mat in TILED:
-        pw, ph = min(rw, max(2.0, round(w))), min(rh, max(2.0, round(h)))
-        u0 = x0 + (seed * 7) % max(1, int(rw - pw) + 1)
-        v0 = y0 + (seed * 13) % max(1, int(rh - ph) + 1)
-        return [u0 / r, v0 / r, (u0 + pw) / r, (v0 + ph) / r]
-    return [x0 / r, y0 / r, x1 / r, y1 / r]
-
-
 def part_model(name, elements, pivot):
-    def at(v):
-        return [round((v[k] - pivot[k]) / MODEL_SCALE + 8, 3) for k in range(3)]
-
-    out = []
-    for i, e in enumerate(elements):
-        f, t = at(e["from"]), at(e["to"])
-        for v in f + t:
-            if v < -16 or v > 32:
-                raise SystemExit(f"{name}: element {i} {f}..{t} leaves the -16..32 model range")
-        size = [e["to"][k] - e["from"][k] for k in range(3)]
-        faces = {}
-        for face, (a, b) in gm.FACE_DIMS.items():
-            entry = {"uv": face_uv(e["mat"], size[a], size[b], i * 6 + len(faces)), "texture": "#t"}
-            if TINT.get(e["mat"]) is not None:
-                entry["tintindex"] = TINT[e["mat"]]
-            faces[face] = entry
-        el = {"from": f, "to": t, "faces": faces}
-        if e["rot"]:
-            o, (rx, ry, rz) = e["rot"]
-            el["rotation"] = {"origin": at(o), "x": rx, "y": ry, "z": rz}
-        if e["mat"] in EMISSION:
-            el["light_emission"] = EMISSION[e["mat"]]
-        out.append(el)
-    return {"textures": {"t": TEX_ID, "particle": TEX_ID}, "elements": out}
+    return gp.part_model(name, elements, pivot, regions=REGIONS, tint=TINT, tiled=TILED, emission=EMISSION,
+                         tex_id=TEX_ID, atlas=ATLAS, model_scale=MODEL_SCALE)
 
 
 def item_definition(name):
-    tints = [{"type": "minecraft:custom_model_data", "index": i, "default": c}
-             for i, c in enumerate(PALETTES["normal"])]
-    return {"model": {"type": "minecraft:model", "model": f"claudesmp:item/guardian/tyrant_{name}", "tints": tints}}
+    return gp.item_definition(f"claudesmp:item/guardian/tyrant_{name}", PALETTES["normal"])
 
 
 # --- Texture ----------------------------------------------------------------------------------------
@@ -595,28 +559,9 @@ DOC = [
 ]
 
 
-def blocks(v):
-    return [round(x / 16, 5) for x in v]
-
-
 def rig_json():
-    parts = []
-    for name, parent, pivot, _, tiers in PARTS:
-        rel = pivot if parent is None else [pivot[k] - ABS_PIVOT[parent][k] for k in range(3)]
-        parts.append({"name": name, "model": f"claudesmp:guardian/tyrant_{name}", "parent": parent,
-                      "pivot": blocks(rel), "scale": 1.0, "tiers": tiers})
-    poses = {}
-    for pose, entries in POSES_PX.items():
-        poses[pose] = {}
-        for part, spec in entries.items():
-            out = {}
-            if "rot" in spec:
-                out["rot"] = [float(a) for a in spec["rot"]]
-            if "offset" in spec:
-                out["offset"] = blocks(spec["offset"])
-            if "scale" in spec:
-                out["scale"] = spec["scale"]
-            poses[pose][part] = out
+    parts = gp.rig_parts(PARTS, ABS_PIVOT, "tyrant")
+    poses = gp.rig_poses(POSES_PX)
     return {
         "_doc": DOC,
         "id": "ashen_tyrant",
@@ -626,7 +571,7 @@ def rig_json():
         "palettes": PALETTES,
         "parts": parts,
         "poses": poses,
-        "anchors": {k: {"part": p, "local": blocks(v)} for k, (p, v) in ANCHORS_PX.items()},
+        "anchors": {k: {"part": p, "local": gp.blocks(v)} for k, (p, v) in ANCHORS_PX.items()},
     }
 
 
