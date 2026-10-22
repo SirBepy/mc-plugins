@@ -225,7 +225,7 @@ public final class DragonBallsCommand {
         DebtService debt = Bukkit.getServicesManager().load(DebtService.class);
         double owed = debt == null ? 0 : debt.debtOf(target.get());
         sender.sendMessage(Component.text(owed > 0 ? name + " owes " + CoinFormat.format(owed)
-                + " (" + config.get().debtCurse().describe(owed) + ")." :name + " owes nothing."));
+                + " (" + config.get().debtCurse().describe(owed) + ")." : name + " owes nothing."));
         return Command.SINGLE_SUCCESS;
     }
 

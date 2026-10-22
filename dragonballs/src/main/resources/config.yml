@@ -319,7 +319,7 @@ debt-curse:
     - { debt: 90000, effects: { slowness: 2, mining_fatigue: 1, weakness: 1 } }
     - { debt: 120000, effects: { slowness: 2, mining_fatigue: 2, weakness: 1, hunger: 1 } }
 
-# The Dragon Ball station at spawn(built by the spawn-market datapack; coordinates come from
+# The Dragon Ball station at spawn (built by the spawn-market datapack; coordinates come from
 # server/spawn-market/dragonballs-station.json).
 station:
   # The 3 Dragon Radars sell only at the Radars shop on the shop street (Joe retired the station's
