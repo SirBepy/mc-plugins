@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -128,7 +129,7 @@ public final class FightEntities {
             if (entity instanceof Player || !isTemp(entity)) {
                 continue;
             }
-            if (removeOwner.test(ownerOf(entity, plugin))) {
+            if (removeOwner.test(ownerOf(entity, plugin).orElse(null))) {
                 entity.remove();
                 removed++;
             }
@@ -136,16 +137,16 @@ public final class FightEntities {
         return removed;
     }
 
-    /** The boss UUID that owns {@code entity}, or null for an entity with no readable owner mark. */
-    public static UUID ownerOf(Entity entity, Plugin plugin) {
+    /** The boss UUID that owns {@code entity}; empty for an entity with no readable owner mark. */
+    public static Optional<UUID> ownerOf(Entity entity, Plugin plugin) {
         String raw = entity.getPersistentDataContainer().get(EngineKeys.owner(plugin), PersistentDataType.STRING);
         if (raw == null) {
-            return null;
+            return Optional.empty();
         }
         try {
-            return UUID.fromString(raw);
+            return Optional.of(UUID.fromString(raw));
         } catch (IllegalArgumentException e) {
-            return null;
+            return Optional.empty();
         }
     }
 }

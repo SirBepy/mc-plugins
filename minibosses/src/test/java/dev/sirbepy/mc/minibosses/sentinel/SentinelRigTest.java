@@ -1,7 +1,6 @@
 package dev.sirbepy.mc.minibosses.sentinel;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
 import dev.sirbepy.mc.minibosses.engine.FightEffects;
@@ -144,7 +143,7 @@ class SentinelRigTest {
         arenas = new ArenaRegistry(dir.toFile(), LOG, guardians);
         runtime = new GuardianRuntime(plugin, () -> new Random(1), effects, p -> true);
         server.getPluginManager().registerEvents(runtime, plugin);
-        fight = new SentinelFight(plugin, guardians, new GuardianAbilityRegistry(),
+        fight = new SentinelFight(plugin, guardians,
                 new DragonFighters(new NamespacedKey("test", "sentinel-fighters"), clock::get),
                 new SentinelLoot(new HeartOfTheWild(plugin), new dev.sirbepy.mc.minibosses.relic.RelicRanks(plugin),
                         new dev.sirbepy.mc.minibosses.relic.Sigils(plugin)), new HallOfFame(dir.toFile(), LOG), LOG,

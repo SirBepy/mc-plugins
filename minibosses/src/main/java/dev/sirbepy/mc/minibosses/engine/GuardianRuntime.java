@@ -75,9 +75,8 @@ public final class GuardianRuntime implements Listener {
         this.rngFactory = rngFactory;
         this.effects = effects;
         this.onGround = onGround;
-        // The same keys every Guardian fight stamps on its boss.
-        this.guardianKey = new NamespacedKey(plugin, "guardian");
-        this.tierKey = new NamespacedKey(plugin, "guardian_tier");
+        this.guardianKey = EngineKeys.guardian(plugin);
+        this.tierKey = EngineKeys.guardianTier(plugin);
     }
 
     /** Registers how {@code guardianId}'s bosses get their plan back when found alive after a restart. */

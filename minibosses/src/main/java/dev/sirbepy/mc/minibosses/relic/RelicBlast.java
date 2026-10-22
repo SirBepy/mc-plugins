@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.relic;
 
+import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -18,8 +19,7 @@ import java.util.List;
  */
 public final class RelicBlast {
 
-    // The PDC key every Guardian fight class stamps on its boss (MinibossesPlugin's namespace).
-    private static final NamespacedKey GUARDIAN_KEY = new NamespacedKey("minibosses", "guardian");
+    private static final NamespacedKey GUARDIAN_KEY = EngineKeys.guardian();
 
     private RelicBlast() {
     }

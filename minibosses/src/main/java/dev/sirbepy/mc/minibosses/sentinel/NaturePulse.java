@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.sentinel;
 
+import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.relic.RelicActive;
 import dev.sirbepy.mc.minibosses.relic.RelicRanks;
@@ -40,8 +41,7 @@ public final class NaturePulse implements RelicActive {
     private static final int RANK_III_SLOW_AMPLIFIER = 1;
     private static final double KNOCKBACK_STRENGTH = 1.2;
     private static final double KNOCKBACK_LIFT = 0.4;
-    // The PDC key every Guardian fight class stamps on its boss (MinibossesPlugin's namespace).
-    private static final NamespacedKey GUARDIAN_KEY = new NamespacedKey("minibosses", "guardian");
+    private static final NamespacedKey GUARDIAN_KEY = EngineKeys.guardian();
 
     private final Visuals visuals;
 

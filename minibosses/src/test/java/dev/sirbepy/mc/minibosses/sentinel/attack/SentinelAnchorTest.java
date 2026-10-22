@@ -857,8 +857,8 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         FightContext ctx = shielded(Tier.NORMAL);
         ArmorStand stand = anchors(ctx).stands(Kind.HEARTGUARD).get(0);
 
-        assertEquals(HitResult.COUNTED, anchors(ctx).hit(stand, alice));
-        assertEquals(HitResult.TOO_SOON, anchors(ctx).hit(stand, alice));
-        assertEquals(HitResult.NONE, anchors(ctx).hit(ctx.boss(), alice));
+        assertEquals(HitResult.COUNTED, anchors(ctx).hit(stand));
+        assertEquals(HitResult.TOO_SOON, anchors(ctx).hit(stand));
+        assertEquals(HitResult.NONE, anchors(ctx).hit(ctx.boss()));
     }
 }

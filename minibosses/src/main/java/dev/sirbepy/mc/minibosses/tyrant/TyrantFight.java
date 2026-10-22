@@ -5,6 +5,7 @@ import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.arena.GuardianTimedOutEvent;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
+import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightArea;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
@@ -108,8 +109,8 @@ public final class TyrantFight implements Listener {
         this.runtime = runtime;
         this.arenas = arenas;
         this.bodies = new RigBodies(plugin, logger, RigDefinition.load(GUARDIAN_ID, logger), isBedrock);
-        this.guardianKey = new NamespacedKey(plugin, "guardian");
-        this.tierKey = new NamespacedKey(plugin, "guardian_tier");
+        this.guardianKey = EngineKeys.guardian(plugin);
+        this.tierKey = EngineKeys.guardianTier(plugin);
         this.testFightKey = TestFight.key(plugin);
         this.centerKey = new NamespacedKey(plugin, "spawn_center");
         runtime.register(GUARDIAN_ID, this::resume);

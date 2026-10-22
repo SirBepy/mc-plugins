@@ -2,7 +2,6 @@ package dev.sirbepy.mc.minibosses.arena;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
@@ -108,7 +107,7 @@ class GuardianTestCommandTest {
         SummonGate gate = new SummonGate(arenas, arenaFights);
 
         heart = new HeartOfTheWild(plugin);
-        fight = new SentinelFight(plugin, guardians, new GuardianAbilityRegistry(),
+        fight = new SentinelFight(plugin, guardians,
                 new DragonFighters(new NamespacedKey("test", "sentinel-fighters"), clock::get), new SentinelLoot(heart,
                         new dev.sirbepy.mc.minibosses.relic.RelicRanks(plugin), new dev.sirbepy.mc.minibosses.relic.Sigils(plugin)),
                 hallOfFame, LOG, new GuardianRuntime(plugin), arenas, id -> false);

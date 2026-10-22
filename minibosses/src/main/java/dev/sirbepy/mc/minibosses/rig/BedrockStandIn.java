@@ -1,7 +1,7 @@
 package dev.sirbepy.mc.minibosses.rig;
 
-import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightContext;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -11,7 +11,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Optional;
@@ -84,15 +83,7 @@ public final class BedrockStandIn {
         if (!entity.getScoreboardTags().contains(TAG)) {
             return Optional.empty();
         }
-        String raw = entity.getPersistentDataContainer().get(EngineKeys.owner(plugin), PersistentDataType.STRING);
-        if (raw == null) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(UUID.fromString(raw));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return FightEntities.ownerOf(entity, plugin);
     }
 
     /** Called every server tick: follows the base, and refreshes who can see it once a second. */

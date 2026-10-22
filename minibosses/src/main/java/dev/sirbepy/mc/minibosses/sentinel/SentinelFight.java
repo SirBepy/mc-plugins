@@ -3,11 +3,11 @@ package dev.sirbepy.mc.minibosses.sentinel;
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.arena.GuardianTimedOutEvent;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
 import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightArea;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
@@ -64,13 +64,13 @@ import java.util.logging.Logger;
  * fighter tracking, the per-tier attack kit it is started with (see {@link SentinelPlans}), the
  * hit flash of its body, the damage scaling of its Heartguard shield and stagger window, hits on
  * its anchors, and death handling - loot, the {@code minibosses} Hall of Fame, and the
- * {@code guild} {@code GuardianDefeatedEvent} contract hook. A single
- * {@link Ravager} stands in for the whole boss (no {@code ComplexEntityPart}s needed): chosen
- * over an {@link org.bukkit.entity.IronGolem} because this repo's own
- * {@code core.dragon.DragonFightersTest} already proves a Ravager works as the generalized
- * single-part-boss stand-in, and its native charge/stomp kit reads as "ground attacks" with no
- * extra AI code, where an Iron Golem's single punch and reputation-gated hostility toward players
- * would need more custom AI work than this foundation dispatch is scoped for.
+ * {@code guild} {@code GuardianDefeatedEvent} contract hook.
+ *
+ * <p>A single invisible {@link Ravager} is the hitbox, health pool and aggro of the whole boss (no
+ * {@code ComplexEntityPart}s needed); the colossus players see is the cube-built rig the
+ * {@link RigBodies} draws over it, and every attack it makes comes from {@link SentinelPlans}, not
+ * the Ravager's native kit. A Ravager because {@code core.dragon.DragonFightersTest} already proves
+ * it works as the generalized single-part-boss base.
  */
 public final class SentinelFight implements Listener {
 
@@ -98,8 +98,7 @@ public final class SentinelFight implements Listener {
 
     private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
 
-    /** {@code abilities} is no longer read: the Sentinel's kit is its phase plan, not Guardian-file ability ids. */
-    public SentinelFight(JavaPlugin plugin, GuardianRegistry guardians, GuardianAbilityRegistry abilities,
+    public SentinelFight(JavaPlugin plugin, GuardianRegistry guardians,
                           DragonFighters fighters, SentinelLoot loot, HallOfFame hallOfFame, Logger logger,
                           GuardianRuntime runtime, ArenaRegistry arenas, Predicate<UUID> isBedrock) {
         this.plugin = plugin;
@@ -111,8 +110,8 @@ public final class SentinelFight implements Listener {
         this.runtime = runtime;
         this.arenas = arenas;
         this.bodies = new RigBodies(plugin, logger, RigDefinition.load(GUARDIAN_ID, logger), isBedrock);
-        this.guardianKey = new NamespacedKey(plugin, "guardian");
-        this.tierKey = new NamespacedKey(plugin, "guardian_tier");
+        this.guardianKey = EngineKeys.guardian(plugin);
+        this.tierKey = EngineKeys.guardianTier(plugin);
         this.testFightKey = TestFight.key(plugin);
         this.centerKey = new NamespacedKey(plugin, "spawn_center");
         runtime.register(GUARDIAN_ID, this::resume);
@@ -271,7 +270,7 @@ public final class SentinelFight implements Listener {
         event.setCancelled(true);
         Player attacker = event instanceof EntityDamageByEntityEvent byEntity ? RigBodies.playerBehind(byEntity.getDamager()) : null;
         if (attacker != null) {
-            anchorsOf(anchor).ifPresent(anchors -> anchors.hit(anchor, attacker));
+            anchorsOf(anchor).ifPresent(anchors -> anchors.hit(anchor));
         }
     }
 
@@ -285,15 +284,7 @@ public final class SentinelFight implements Listener {
 
     /** The anchors of the fight that owns this anchor stand, if that fight is still running. */
     private Optional<SentinelAnchors> anchorsOf(Entity anchor) {
-        String owner = anchor.getPersistentDataContainer().get(EngineKeys.owner(plugin), PersistentDataType.STRING);
-        if (owner == null) {
-            return Optional.empty();
-        }
-        try {
-            return runtime.get(UUID.fromString(owner)).map(brain -> SentinelAnchors.of(brain.context()));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return FightEntities.ownerOf(anchor, plugin).flatMap(runtime::get).map(brain -> SentinelAnchors.of(brain.context()));
     }
 
     @EventHandler

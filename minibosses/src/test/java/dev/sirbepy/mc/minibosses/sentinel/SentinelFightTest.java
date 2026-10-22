@@ -3,7 +3,6 @@ package dev.sirbepy.mc.minibosses.sentinel;
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.core.gui.Menu;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.progress.GuardianKills;
@@ -85,8 +84,8 @@ class SentinelFightTest {
     private WorldMock world;
     private PlayerMock alice;
     private GuardianRegistry guardians;
-    private GuardianAbilityRegistry abilities;
     private SentinelFight fight;
+    private GuardianRuntime runtime;
     private HeartOfTheWild heartOfTheWild;
     private HallOfFame hallOfFame;
     private GuardianKills kills;
@@ -110,7 +109,6 @@ class SentinelFightTest {
         guardians = new GuardianRegistry(guardiansDir.toFile(), Logger.getLogger("minibosses-test"));
         guardians.load();
 
-        abilities = new GuardianAbilityRegistry();
 
         heartOfTheWild = new HeartOfTheWild(plugin);
         SentinelLoot loot = new SentinelLoot(heartOfTheWild,
@@ -121,8 +119,9 @@ class SentinelFightTest {
         picker = new TierPicker(guardians, kills);
         arenas = new ArenaRegistry(tempDir.toFile(), Logger.getLogger("minibosses-test"), guardians);
         gate = new SummonGate(arenas, new ArenaFights(plugin, arenas, clock::get));
-        fight = new SentinelFight(plugin, guardians, abilities, fighters, loot, hallOfFame, Logger.getLogger("minibosses-test"),
-                new GuardianRuntime(plugin), arenas, id -> false);
+        runtime = new GuardianRuntime(plugin);
+        fight = new SentinelFight(plugin, guardians, fighters, loot, hallOfFame, Logger.getLogger("minibosses-test"),
+                runtime, arenas, id -> false);
     }
 
     @AfterEach
@@ -175,7 +174,8 @@ class SentinelFightTest {
         assertEquals(120.0, boss.getHealth());
 
         melee(boss, 30);
-        melee(boss, 40); // 120 -> 50: the old one-shot Root used to fire here
+        melee(boss, 40); // 120 -> 50, past the half-health threshold
+        runtime.tick(); // the brain, not the damage event, moves the fight into its next phase
 
         assertFalse(alice.hasPotionEffect(PotionEffectType.SLOWNESS), "the retired half-health root must not fire");
         assertEquals(java.util.Set.of(alice.getUniqueId()), fight.fightersOf(boss));
@@ -300,8 +300,11 @@ class SentinelFightTest {
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.HEROIC).orElseThrow();
         assertEquals(260.0, boss.getHealth());
 
-        assertDoesNotThrow(() -> melee(boss, 160)); // 260 -> 100: thorn vines and root used to fire here
-        server.getScheduler().performTicks(60);
+        assertDoesNotThrow(() -> melee(boss, 160)); // 260 -> 100, past every phase threshold
+        // Only the ticks that carry the phase transitions: the opening gap keeps the first real attack well after them.
+        for (int i = 0; i < 5; i++) {
+            runtime.tick();
+        }
 
         assertFalse(alice.hasPotionEffect(PotionEffectType.SLOWNESS), "no root");
         assertFalse(alice.hasPotionEffect(PotionEffectType.POISON), "no thorn vines");

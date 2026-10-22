@@ -59,7 +59,7 @@ public final class ShadowBloom implements BossAttack {
         RunningAttack strike = new StrikeSequence(ctx, List.of(new StrikeSequence.Step(0, c -> TelegraphedStrike.start(c,
                 Telegraph.of(new Shape.Circle(centre, SentinelTuning.BLOOM_RADIUS), warn).withColor(DARK)
                         .withSounds(Sound.ENTITY_WARDEN_HEARTBEAT, Sound.BLOCK_SCULK_CATALYST_BLOOM),
-                hit -> bloom(c, hit)))));
+                ShadowBloom::bloom))));
         return Runs.recover(Runs.withTick(strike, age -> gather(ctx, centre, age, warn)),
                 SentinelTuning.BLOOM_RECOVERY_TICKS);
     }
@@ -91,7 +91,7 @@ public final class ShadowBloom implements BossAttack {
         });
     }
 
-    private void bloom(FightContext ctx, List<Player> hit) {
+    private static void bloom(List<Player> hit) {
         for (Player player : hit) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, SentinelTuning.BLOOM_DARKNESS_TICKS, 0));
         }

@@ -3,7 +3,6 @@ package dev.sirbepy.mc.minibosses;
 import dev.sirbepy.mc.core.bedrock.BedrockForms;
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.core.gui.MenuListener;
-import dev.sirbepy.mc.minibosses.ability.GuardianAbilityRegistry;
 import dev.sirbepy.mc.minibosses.arena.ArenaCommand;
 import dev.sirbepy.mc.minibosses.arena.ArenaFights;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
@@ -72,7 +71,6 @@ import java.util.Random;
 public final class MinibossesPlugin extends JavaPlugin implements Listener {
 
     private GuardianRegistry guardians;
-    private GuardianAbilityRegistry abilities;
     private HallOfFame hallOfFame;
     private HeartOfTheWild heartOfTheWild;
     private SentinelFight sentinelFight;
@@ -107,7 +105,6 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
 
         guardians = new GuardianRegistry(guardiansDir, getLogger());
         guardians.load();
-        abilities = new GuardianAbilityRegistry();
         hallOfFame = new HallOfFame(getDataFolder(), getLogger());
         GuardianKills kills = new GuardianKills(getDataFolder(), getLogger());
         TierPicker picker = new TierPicker(guardians, kills);
@@ -124,7 +121,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         // Created before the Guardians so each one can register how its bosses resume after a restart.
         runtime = new GuardianRuntime(this);
         bedrock = BedrockForms.create(this);
-        sentinelFight = new SentinelFight(this, guardians, abilities, sentinelFighters, loot, hallOfFame, getLogger(),
+        sentinelFight = new SentinelFight(this, guardians, sentinelFighters, loot, hallOfFame, getLogger(),
                 runtime, arenas, bedrock::isBedrock);
         SummonCooldown cooldown = new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         sentinelDiscovery = new SentinelDiscovery(this, sentinelFight, cooldown, new Random(), picker, gate);

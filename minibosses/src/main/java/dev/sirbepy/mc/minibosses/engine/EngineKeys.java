@@ -9,6 +9,24 @@ public final class EngineKeys {
     private EngineKeys() {
     }
 
+    /** The namespace of every key the plugin builds from itself, for code that has no plugin instance to hand. */
+    private static final String NAMESPACE = "minibosses";
+
+    /** On a Guardian boss: its Guardian id (STRING). */
+    public static NamespacedKey guardian(Plugin plugin) {
+        return new NamespacedKey(plugin, "guardian");
+    }
+
+    /** {@link #guardian(Plugin)} for static helpers that never see the plugin; the same key. */
+    public static NamespacedKey guardian() {
+        return new NamespacedKey(NAMESPACE, "guardian");
+    }
+
+    /** On a Guardian boss: the tier it was summoned at, a {@code Tier} name (STRING). */
+    public static NamespacedKey guardianTier(Plugin plugin) {
+        return new NamespacedKey(plugin, "guardian_tier");
+    }
+
     /** On a boss: the index of the last phase whose transition hook fired (INTEGER). */
     public static NamespacedKey phase(Plugin plugin) {
         return new NamespacedKey(plugin, "boss_phase");

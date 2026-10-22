@@ -13,7 +13,6 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -226,7 +225,7 @@ public final class SentinelAnchors implements FightTicker {
     }
 
     /** A player hit on {@code entity}: counts if it is an anchor of this fight and outside the hit interval. */
-    public HitResult hit(Entity entity, Player by) {
+    public HitResult hit(Entity entity) {
         Anchor anchor = anchors.get(entity.getUniqueId());
         if (anchor == null || !anchor.stand.isValid()) {
             return HitResult.NONE;

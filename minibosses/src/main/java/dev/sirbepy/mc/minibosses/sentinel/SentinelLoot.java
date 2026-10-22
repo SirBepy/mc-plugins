@@ -11,14 +11,9 @@ import java.util.List;
 
 /**
  * Resolves the Overgrown Sentinel's {@code GuardianTierRow.lootTable()} reference key into real
- * drops - the per-Guardian code {@code GuardianTierRow}'s own javadoc says a later todo would
- * write. Normal tier is this dispatch's real, tested content: every Normal kill drops the Heart
- * of the Wild relic (a flat 100% rate, a deliberate simplification for this foundation dispatch -
- * drop-rate tuning is a balance pass, not a scope item here) plus filler scaled by tier. Heroic
- * and Mythic scale the same filler by their tier ordinal so the table is never empty if a kill
- * somehow reaches them, but their own real loot (tied to mechanics that don't exist yet) is a
- * follow-up dispatch's job. Heroic and Mythic also drop {@link Sigils}, the tokens that rank the
- * Heart up: Heroic one Verdant Sigil, Mythic two Verdant Sigils plus one Mythic Verdant Sigil.
+ * drops. Every kill drops the Heart of the Wild relic (a flat 100% rate) plus filler scaled by
+ * tier. Heroic and Mythic also drop {@link Sigils}, the tokens that rank the Heart up: Heroic one
+ * Verdant Sigil, Mythic two Verdant Sigils plus one Mythic Verdant Sigil.
  */
 public final class SentinelLoot {
 

@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.arena;
 
+import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -67,7 +68,7 @@ public final class ArenaFights implements Listener {
         this.now = now;
         this.previousMode = new NamespacedKey(plugin, "arena_previous_mode");
         // The same key every Guardian fight tags its boss with.
-        this.guardianKey = new NamespacedKey(plugin, "guardian");
+        this.guardianKey = EngineKeys.guardian(plugin);
     }
 
     public boolean busy(String guardianId) {

@@ -9,6 +9,7 @@ import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.arena.GuardianTimedOutEvent;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
+import dev.sirbepy.mc.minibosses.engine.EngineKeys;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.FightArea;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
@@ -145,8 +146,8 @@ public final class SovereignFight implements Listener {
         this.arenas = arenas;
         this.mobGoals = mobGoals;
         this.bodies = new RigBodies(plugin, logger, RigDefinition.load(GUARDIAN_ID, logger), isBedrock);
-        this.guardianKey = new NamespacedKey(plugin, "guardian");
-        this.tierKey = new NamespacedKey(plugin, "guardian_tier");
+        this.guardianKey = EngineKeys.guardian(plugin);
+        this.tierKey = EngineKeys.guardianTier(plugin);
         this.testFightKey = TestFight.key(plugin);
         this.centerKey = new NamespacedKey(plugin, "spawn_center");
         runtime.register(GUARDIAN_ID, this::resume);
@@ -396,10 +397,8 @@ public final class SovereignFight implements Listener {
     }
 
     private void dispelDecoy(Entity decoy) {
-        UUID owner = FightEntities.ownerOf(decoy, plugin);
-        if (owner != null) {
-            runtime.get(owner).ifPresent(brain -> SovereignDecoys.of(brain.context()).dispel(decoy));
-        }
+        FightEntities.ownerOf(decoy, plugin).flatMap(runtime::get)
+                .ifPresent(brain -> SovereignDecoys.of(brain.context()).dispel(decoy));
     }
 
     // --- damage, death ---
