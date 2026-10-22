@@ -191,7 +191,28 @@ anything: every purchase flow (the Homes/Cosmetics shops, the Radar shop) refuse
 clear message, and 100% of every coin that would otherwise reach them - a market sale, a bounty, any
 Vault deposit - pays the debt down first instead, with only the overflow past 0 ever crediting their
 real balance. `shenron status` shows the active summoner's debt when nonzero; `dragonballs debt
-<player>` queries anyone's.
+<player>` queries anyone's. Both also name the current curse tier (below).
+
+**Debt curses** (Joe, 2026-10-22): owing a lot has a visible cost. While online, a debtor carries the
+potion curse of the highest tier their debt reaches (tiers do not stack; creative and spectator are
+never cursed):
+
+| Debt at least | Curse |
+| --- | --- |
+| 30,000 | Slowness I |
+| 60,000 | Slowness I, Mining Fatigue I |
+| 90,000 | Slowness II, Mining Fatigue I, Weakness I |
+| 120,000 | Slowness II, Mining Fatigue II, Weakness I, Hunger I |
+
+A repeating task visits only players on the ledger who are online (no scan of everyone) and renews the
+effects for 20 s every 10 s, so paying the debt down lets them lapse by themselves within about 20 s,
+and death or relog changes nothing because the curse derives from the ledger. Joining or respawning
+re-applies it at once. The player gets a chat notice when they cross into a higher or lower tier, or
+out of the curse, naming the debt and that paying it down lifts it. Config: `debt-curse` in
+dragonballs' `config.yml` (`refresh-seconds`, `duration-seconds`, `tiers` as a list of
+`{debt, effects: {effect_id: level}}`) and the three `messages.debt-curse-*` notices; a reload applies
+everything except `refresh-seconds`, which needs a restart. The curse does not touch the
+refuse-shop and pay-down-first rules. Code: `debt/DebtCurse*`; e2e: `e2e/dragonballs-debt.mjs`.
 
 A dragon from a deeper set is stronger, Shenron and Porunga alike: **Nether 1.5x, End 2x** every
 amount, duration and size above (Joe, 2026-10-07; the End set only counts once the End opens),

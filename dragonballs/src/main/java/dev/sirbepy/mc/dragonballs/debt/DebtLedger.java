@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -34,6 +35,11 @@ public final class DebtLedger implements DebtService {
     @Override
     public double debtOf(UUID playerId) {
         return debts.getOrDefault(playerId, 0.0);
+    }
+
+    /** A snapshot of everyone who owes anything, so the curse task never has to scan all players. */
+    public Set<UUID> debtors() {
+        return Set.copyOf(debts.keySet());
     }
 
     @Override

@@ -2,6 +2,7 @@ package dev.sirbepy.mc.dragonballs.config;
 
 import dev.sirbepy.mc.core.Messages;
 import dev.sirbepy.mc.dragonballs.ball.BallSet;
+import dev.sirbepy.mc.dragonballs.debt.DebtCurse;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -34,6 +35,7 @@ public final class DragonBallsConfig {
     private final int stoneRealHours;
     private final Messages messages;
     private final boolean bedrockDragonModels;
+    private final DebtCurse debtCurse;
 
     public DragonBallsConfig(FileConfiguration config) {
         ConfigurationSection textures = config.getConfigurationSection("textures");
@@ -61,6 +63,8 @@ public final class DragonBallsConfig {
         this.stoneRealHours = Math.max(1, config.getInt("stone.real-hours", 24));
         this.messages = new Messages(config.getConfigurationSection("messages"));
         this.bedrockDragonModels = config.getBoolean("bedrock-dragon-models", false);
+        this.debtCurse = new DebtCurse(config.getConfigurationSection("debt-curse"),
+                config.getMapList("debt-curse.tiers"));
     }
 
     // A hardcoded fallback schedule (same as config.yml's default) covers a config.yml saved by an
@@ -178,5 +182,9 @@ public final class DragonBallsConfig {
      * players see the Ender Dragon stand-in. */
     public boolean bedrockDragonModels() {
         return bedrockDragonModels;
+    }
+
+    public DebtCurse debtCurse() {
+        return debtCurse;
     }
 }

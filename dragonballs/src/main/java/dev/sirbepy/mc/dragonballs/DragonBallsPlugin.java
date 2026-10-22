@@ -7,6 +7,8 @@ import dev.sirbepy.mc.dragonballs.bedrock.BedrockDragons;
 import dev.sirbepy.mc.dragonballs.bedrock.GeyserSkullMappings;
 import dev.sirbepy.mc.dragonballs.command.DragonBallsCommand;
 import dev.sirbepy.mc.dragonballs.config.DragonBallsConfig;
+import dev.sirbepy.mc.dragonballs.debt.DebtCurseListener;
+import dev.sirbepy.mc.dragonballs.debt.DebtCurseTask;
 import dev.sirbepy.mc.dragonballs.debt.DebtLedger;
 import dev.sirbepy.mc.dragonballs.debt.DebtPaydownEconomy;
 import dev.sirbepy.mc.dragonballs.debt.DebtService;
@@ -128,6 +130,10 @@ public final class DragonBallsPlugin extends JavaPlugin {
         // (including whichever registers the real VaultUnlocked-backed Economy) has already run.
         debt = new DebtLedger(new File(getDataFolder(), "debt.yml"), getLogger());
         getServer().getServicesManager().register(DebtService.class, debt, this, ServicePriority.Normal);
+        DebtCurseTask curseTask = new DebtCurseTask(debt, config::get);
+        pm.registerEvents(new DebtCurseListener(this, debt, curseTask), this);
+        long curseTicks = config.get().debtCurse().refreshTicks();
+        getServer().getScheduler().runTaskTimer(this, curseTask, curseTicks, curseTicks);
         getServer().getScheduler().runTask(this, () -> {
             Economy underlying = VaultEconomy.find(getServer());
             if (underlying == null) {

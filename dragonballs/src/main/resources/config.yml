@@ -298,10 +298,28 @@ messages:
   ball-stays-behind: "<gray>Your <name> stays behind: it won't leave <home>."
   balls-dropped-on-join: "<gray>Your Dragon Balls dropped at your feet: they never stay with you while you're logged out."
   ball-returned: "<gray>Your <star>-Star Dragon Ball slipped out of your inventory and dropped at your feet."
+  # Debt curse notices (<debt> coins owed, <tier> number, <effects> list); empty = silent.
+  debt-curse-up: "<red>Shenron's debt weighs on you: you owe <debt> coins (curse tier <tier>: <effects>). Paying it down lifts the curse."
+  debt-curse-down: "<yellow>Your debt is down to <debt> coins and the curse eases to tier <tier> (<effects>). Keep paying it down to lift it."
+  debt-curse-lifted: "<green>Your debt (<debt> coins) no longer weighs on you: the curse is lifted."
   # <set> is "" for the Overworld, else "Nether " / "End ".
   ball-left-town: "<gold>The <star>-Star <set>Dragon Ball can't stay inside a town, so it rolled out to <x>, <y>, <z>."
 
-# The Dragon Ball station at spawn (built by the spawn-market datapack; coordinates come from
+# Curses a large debt to Shenron carries (Joe, 2026-10-22). Only the highest tier the debt reaches
+# applies (tiers don't stack); effects are renewed every refresh-seconds for duration-seconds, so they
+# fade on their own once the debt drops, and never apply in creative or spectator. Effect keys are
+# vanilla effect ids, values are levels (1 = I). A reload changes tiers and durations, but
+# refresh-seconds only takes effect after a restart.
+debt-curse:
+  refresh-seconds: 10
+  duration-seconds: 20
+  tiers:
+    - { debt: 30000, effects: { slowness: 1 } }
+    - { debt: 60000, effects: { slowness: 1, mining_fatigue: 1 } }
+    - { debt: 90000, effects: { slowness: 2, mining_fatigue: 1, weakness: 1 } }
+    - { debt: 120000, effects: { slowness: 2, mining_fatigue: 2, weakness: 1, hunger: 1 } }
+
+# The Dragon Ball station at spawn(built by the spawn-market datapack; coordinates come from
 # server/spawn-market/dragonballs-station.json).
 station:
   # The 3 Dragon Radars sell only at the Radars shop on the shop street (Joe retired the station's

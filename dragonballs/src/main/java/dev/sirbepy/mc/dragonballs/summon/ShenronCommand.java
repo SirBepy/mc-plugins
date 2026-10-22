@@ -10,6 +10,7 @@ import dev.sirbepy.mc.core.econ.VaultEconomy;
 import dev.sirbepy.mc.dragonballs.CoinFormat;
 import dev.sirbepy.mc.dragonballs.ball.BallSet;
 import dev.sirbepy.mc.dragonballs.debt.DebtService;
+import dev.sirbepy.mc.dragonballs.config.DragonBallsConfig;
 import dev.sirbepy.mc.dragonballs.effects.DragonType;
 import dev.sirbepy.mc.dragonballs.registry.BallSets;
 import dev.sirbepy.mc.dragonballs.registry.BallState;
@@ -34,6 +35,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * {@code /shenron}: the judge's interface to the active wish session plus curse management, plus
@@ -58,10 +60,12 @@ public final class ShenronCommand {
     private final CurseStore curses;
     private final CurseListener curseListener;
     private final BallSets sets;
+    private final Supplier<DragonBallsConfig> config;
     private final WishPublisher publisher;
 
     public ShenronCommand(SummonSessionManager sessions, CurseStore curses, CurseListener curseListener,
-                           BallSets sets) {
+                           BallSets sets, Supplier<DragonBallsConfig> config) {
+        this.config = config;
         this.sessions = sessions;
         this.curses = curses;
         this.curseListener = curseListener;
@@ -162,7 +166,8 @@ public final class ShenronCommand {
             return base;
         }
         double owed = debt.debtOf(summoner);
-        return owed > 0 ? base + " debt=" + CoinFormat.format(owed) : base;
+        return owed > 0 ? base + " debt=" + CoinFormat.format(owed) + " (" + config.get().debtCurse().describe(owed) + ")"
+                : base;
     }
 
     /**
