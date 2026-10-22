@@ -36,13 +36,13 @@ import dev.sirbepy.mc.minibosses.sentinel.NaturePulseVisuals;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelDiscovery;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelFight;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelLoot;
-import dev.sirbepy.mc.minibosses.sentinel.SummonCooldown;
 import dev.sirbepy.mc.minibosses.sovereign.HollowCrown;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignDiscovery;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignFight;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignLoot;
 import dev.sirbepy.mc.minibosses.sovereign.VoidStep;
 import dev.sirbepy.mc.minibosses.sovereign.VoidStepVisuals;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
 import dev.sirbepy.mc.minibosses.tyrant.EmberWard;
@@ -137,8 +137,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         TyrantLoot tyrantLoot = new TyrantLoot(ashenCore, relicRanks, sigils);
         tyrantFight = new TyrantFight(this, guardians, tyrantFighters, tyrantLoot, hallOfFame, getLogger(),
                 runtime, arenas, bedrock::isBedrock);
-        dev.sirbepy.mc.minibosses.tyrant.SummonCooldown tyrantCooldown =
-                new dev.sirbepy.mc.minibosses.tyrant.SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
+        SummonCooldown tyrantCooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         tyrantDiscovery = new TyrantDiscovery(this, tyrantFight, tyrantCooldown, new Random(), picker, gate);
 
         // Void Sovereign: rides the shared fight engine and a model rig like the other two, wired into
@@ -150,8 +149,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         SovereignLoot sovereignLoot = new SovereignLoot(hollowCrown, relicRanks, sigils);
         sovereignFight = new SovereignFight(this, guardians, sovereignFighters, sovereignLoot, hallOfFame, getLogger(),
                 runtime, arenas, bedrock::isBedrock);
-        dev.sirbepy.mc.minibosses.sovereign.SummonCooldown sovereignCooldown =
-                new dev.sirbepy.mc.minibosses.sovereign.SummonCooldown(SovereignDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
+        SummonCooldown sovereignCooldown = new SummonCooldown(SovereignDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         sovereignDiscovery = new SovereignDiscovery(this, sovereignFight, sovereignCooldown, new Random(), picker, gate);
 
         getServer().getPluginManager().registerEvents(this, this);

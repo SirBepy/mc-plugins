@@ -8,9 +8,7 @@ package dev.sirbepy.mc.minibosses.tyrant;
  * class rather than imported across packages: {@code sentinel.SentinelScaling} carries no
  * Sentinel-specific state (it is pure math over {@code baseHealth}/{@code baseDamage}/
  * {@code fighterCount}), but its class name, package and javadoc are still Sentinel's own, the same
- * "each Guardian gets its own copy, neither needs to know the other exists" reasoning
- * {@code tyrant.SummonCooldown} already documents for its own trivial duplication of
- * {@code sentinel.SummonCooldown}.
+ * "each Guardian gets its own copy, neither needs to know the other exists" reasoning.
  */
 public final class TyrantScaling {
 

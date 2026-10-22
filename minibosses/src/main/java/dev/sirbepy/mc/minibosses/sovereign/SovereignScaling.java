@@ -7,8 +7,7 @@ package dev.sirbepy.mc.minibosses.sovereign;
  * diverge (an exposed-sky arena doesn't change how many fighters show up, only what the fight's own
  * abilities do with the edges) - but kept as its own class rather than imported across packages,
  * the same "each Guardian gets its own copy, neither needs to know the other exists" reasoning
- * {@code tyrant.SummonCooldown}/{@code tyrant.TyrantScaling} already document for their own
- * deliberate duplication of the Sentinel's.
+ * {@code tyrant.TyrantScaling} documents for its own deliberate duplication of the Sentinel's.
  */
 public final class SovereignScaling {
 

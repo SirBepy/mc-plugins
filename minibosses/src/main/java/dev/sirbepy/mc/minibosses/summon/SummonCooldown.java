@@ -1,4 +1,4 @@
-package dev.sirbepy.mc.minibosses.sovereign;
+package dev.sirbepy.mc.minibosses.summon;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -6,13 +6,11 @@ import java.util.UUID;
 import java.util.function.LongSupplier;
 
 /**
- * Per-player cooldown for the Void Shard's summon, the same generic "refuse and keep the record"
- * shape as {@code sentinel.SummonCooldown}/{@code tyrant.SummonCooldown} - that class carries no
- * Sovereign-specific state (it is keyed only by player UUID, with no guardian id in play), so this
- * is a deliberate, trivial copy rather than an import across three independently-owned
- * per-Guardian packages: each Guardian gets its own cooldown instance wired up in
- * {@code MinibossesPlugin}, the same way {@code sentinel}'s and {@code tyrant}'s each do, and none
- * needs to know the others exist.
+ * Per-player cooldown for a Guardian's summon item, in the same "refuse and keep the record"
+ * shape as {@code guild.listener.FarmGuard}'s chunk-kill window, just keyed by player instead of
+ * chunk and tracking one timestamp instead of a sliding count - a summon is a single rare event
+ * to gate, not a rate to smooth over a window. It holds no Guardian state, so each Guardian gets
+ * its own instance (the cooldown is per Guardian, not shared across all three).
  */
 public final class SummonCooldown {
 

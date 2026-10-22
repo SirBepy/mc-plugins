@@ -24,6 +24,7 @@ import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.relic.RelicRanks;
 import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignPlans;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -52,6 +53,9 @@ import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -762,5 +766,112 @@ class SovereignFightTest {
                 DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
         assertFalse(alice.getInventory().contains(Material.ENDER_EYE),
                 "the stand-in's death must not roll a Void Shard either");
+    }
+
+    // --- Summon item: right-click opens the tier picker, behind the cooldown and the arena rules ---
+
+    private PlayerInteractEvent sovereignClick(Action action, EquipmentSlot hand, ItemStack item) {
+        return new PlayerInteractEvent(alice, action, item, world.getBlockAt(0, 63, 0), org.bukkit.block.BlockFace.UP, hand);
+    }
+
+    private boolean tierPickerOpen() {
+        var top = alice.getOpenInventory().getTopInventory();
+        return top != null && top.getHolder() instanceof dev.sirbepy.mc.core.gui.Menu;
+    }
+
+    /** Everything still queued for Alice as one plain string; drains the queue. */
+    private String drainedMessages() {
+        StringBuilder all = new StringBuilder();
+        net.kyori.adventure.text.Component line;
+        while ((line = alice.nextComponentMessage()) != null) {
+            all.append(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line)).append('\n');
+        }
+        return all.toString();
+    }
+
+    private SovereignDiscovery sovereignDiscovery() {
+        return new SovereignDiscovery(plugin, fight, new SummonCooldown(SovereignDiscovery.COOLDOWN_MILLIS, clock::get),
+                new Random(0), picker, gate);
+    }
+
+    @Test
+    void rightClickingShardInItsArenaOpensTheTierPickerWithoutSpendingIt() {
+        SovereignDiscovery discovery = sovereignDiscovery();
+        arenas.set(Arena.ofCorners(SovereignFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        ItemStack item = discovery.createShard();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 5, 64, 5));
+        PlayerInteractEvent click = sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item);
+
+        discovery.onShardUsed(click);
+
+        assertTrue(click.isCancelled(), "the click must not also place or use the item");
+        assertTrue(tierPickerOpen(), "right-clicking the item must open the tier picker");
+        assertEquals(1, item.getAmount(), "opening the picker must not spend the item");
+        assertTrue(sovereigns().isEmpty());
+    }
+
+    @Test
+    void rightClickingShardBeforeItsArenaIsSetOpensNothingAndSaysItsGroundIsNotReady() {
+        SovereignDiscovery discovery = sovereignDiscovery();
+        ItemStack item = discovery.createShard();
+        alice.getInventory().setItemInMainHand(item);
+
+        discovery.onShardUsed(sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen(), "a Nether or End Guardian cannot rise before its arena exists");
+        assertTrue(drainedMessages().contains("The shard stays dull."));
+        assertEquals(1, item.getAmount());
+    }
+
+    @Test
+    void rightClickingShardOutsideItsArenaOpensNothingAndGivesTheWrongPlaceHint() {
+        SovereignDiscovery discovery = sovereignDiscovery();
+        arenas.set(Arena.ofCorners(SovereignFight.GUARDIAN_ID, world, 100, 60, 100, 120, 80, 120));
+        ItemStack item = discovery.createShard();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 0, 64, 0));
+
+        discovery.onShardUsed(sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen());
+        assertTrue(drainedMessages().contains("The shard goes dull."));
+    }
+
+    @Test
+    void rightClickingShardOnCooldownOpensNothingAndSaysHowLongIsLeft() {
+        SummonCooldown cooldown = new SummonCooldown(SovereignDiscovery.COOLDOWN_MILLIS, clock::get);
+        SovereignDiscovery discovery = new SovereignDiscovery(plugin, fight, cooldown, new Random(0), picker, gate);
+        arenas.set(Arena.ofCorners(SovereignFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        cooldown.tryConsume(alice.getUniqueId());
+        alice.teleport(new Location(world, 5, 64, 5));
+        ItemStack item = discovery.createShard();
+        alice.getInventory().setItemInMainHand(item);
+
+        discovery.onShardUsed(sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen());
+        assertTrue(drainedMessages().contains("The void is not yet still. Try again in about"));
+    }
+
+    @Test
+    void onlyAMainHandRightClickOnTheRealItemOpensThePicker() {
+        SovereignDiscovery discovery = sovereignDiscovery();
+        arenas.set(Arena.ofCorners(SovereignFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        ItemStack item = discovery.createShard();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 5, 64, 5));
+
+        PlayerInteractEvent offHand = sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.OFF_HAND, item);
+        discovery.onShardUsed(offHand);
+        PlayerInteractEvent leftClick = sovereignClick(Action.LEFT_CLICK_BLOCK, EquipmentSlot.HAND, item);
+        discovery.onShardUsed(leftClick);
+        ItemStack lookalike = new ItemStack(item.getType());
+        PlayerInteractEvent notTheItem = sovereignClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, lookalike);
+        discovery.onShardUsed(notTheItem);
+
+        assertFalse(tierPickerOpen());
+        assertFalse(offHand.isCancelled() || leftClick.isCancelled() || notTheItem.isCancelled(),
+                "only the real item's main-hand right-click is taken over");
     }
 }

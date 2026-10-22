@@ -18,6 +18,7 @@ import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.relic.RelicRanks;
 import dev.sirbepy.mc.minibosses.relic.Sigils;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import org.bukkit.Location;
@@ -37,6 +38,9 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -589,5 +593,112 @@ class TyrantFightTest {
                 DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
         assertTrue(!alice.getInventory().contains(org.bukkit.Material.FIRE_CHARGE),
                 "the stand-in's death must not roll an Ashen Ember either");
+    }
+
+    // --- Summon item: right-click opens the tier picker, behind the cooldown and the arena rules ---
+
+    private PlayerInteractEvent tyrantClick(Action action, EquipmentSlot hand, ItemStack item) {
+        return new PlayerInteractEvent(alice, action, item, world.getBlockAt(0, 63, 0), org.bukkit.block.BlockFace.UP, hand);
+    }
+
+    private boolean tierPickerOpen() {
+        var top = alice.getOpenInventory().getTopInventory();
+        return top != null && top.getHolder() instanceof dev.sirbepy.mc.core.gui.Menu;
+    }
+
+    /** Everything still queued for Alice as one plain string; drains the queue. */
+    private String drainedMessages() {
+        StringBuilder all = new StringBuilder();
+        net.kyori.adventure.text.Component line;
+        while ((line = alice.nextComponentMessage()) != null) {
+            all.append(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line)).append('\n');
+        }
+        return all.toString();
+    }
+
+    private TyrantDiscovery tyrantDiscovery() {
+        return new TyrantDiscovery(plugin, fight, new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get),
+                new Random(0), picker, gate);
+    }
+
+    @Test
+    void rightClickingEmberInItsArenaOpensTheTierPickerWithoutSpendingIt() {
+        TyrantDiscovery discovery = tyrantDiscovery();
+        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        ItemStack item = discovery.createEmber();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 5, 64, 5));
+        PlayerInteractEvent click = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item);
+
+        discovery.onEmberUsed(click);
+
+        assertTrue(click.isCancelled(), "the click must not also place or use the item");
+        assertTrue(tierPickerOpen(), "right-clicking the item must open the tier picker");
+        assertEquals(1, item.getAmount(), "opening the picker must not spend the item");
+        assertTrue(tyrants().isEmpty());
+    }
+
+    @Test
+    void rightClickingEmberBeforeItsArenaIsSetOpensNothingAndSaysItsGroundIsNotReady() {
+        TyrantDiscovery discovery = tyrantDiscovery();
+        ItemStack item = discovery.createEmber();
+        alice.getInventory().setItemInMainHand(item);
+
+        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen(), "a Nether or End Guardian cannot rise before its arena exists");
+        assertTrue(drainedMessages().contains("The ember stays cold."));
+        assertEquals(1, item.getAmount());
+    }
+
+    @Test
+    void rightClickingEmberOutsideItsArenaOpensNothingAndGivesTheWrongPlaceHint() {
+        TyrantDiscovery discovery = tyrantDiscovery();
+        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, 100, 60, 100, 120, 80, 120));
+        ItemStack item = discovery.createEmber();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 0, 64, 0));
+
+        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen());
+        assertTrue(drainedMessages().contains("The ember gutters out."));
+    }
+
+    @Test
+    void rightClickingEmberOnCooldownOpensNothingAndSaysHowLongIsLeft() {
+        SummonCooldown cooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get);
+        TyrantDiscovery discovery = new TyrantDiscovery(plugin, fight, cooldown, new Random(0), picker, gate);
+        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        cooldown.tryConsume(alice.getUniqueId());
+        alice.teleport(new Location(world, 5, 64, 5));
+        ItemStack item = discovery.createEmber();
+        alice.getInventory().setItemInMainHand(item);
+
+        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
+
+        assertFalse(tierPickerOpen());
+        assertTrue(drainedMessages().contains("The Tyrant still smolders, resting. Try again in about"));
+    }
+
+    @Test
+    void onlyAMainHandRightClickOnTheRealItemOpensThePicker() {
+        TyrantDiscovery discovery = tyrantDiscovery();
+        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
+        ItemStack item = discovery.createEmber();
+        alice.getInventory().setItemInMainHand(item);
+        alice.teleport(new Location(world, 5, 64, 5));
+
+        PlayerInteractEvent offHand = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.OFF_HAND, item);
+        discovery.onEmberUsed(offHand);
+        PlayerInteractEvent leftClick = tyrantClick(Action.LEFT_CLICK_BLOCK, EquipmentSlot.HAND, item);
+        discovery.onEmberUsed(leftClick);
+        ItemStack lookalike = new ItemStack(item.getType());
+        PlayerInteractEvent notTheItem = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, lookalike);
+        discovery.onEmberUsed(notTheItem);
+
+        assertFalse(tierPickerOpen());
+        assertFalse(offHand.isCancelled() || leftClick.isCancelled() || notTheItem.isCancelled(),
+                "only the real item's main-hand right-click is taken over");
     }
 }

@@ -3,11 +3,12 @@ package dev.sirbepy.mc.minibosses.sovereign;
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.summon.GuardianSummoner;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Enderman;
@@ -24,7 +25,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -35,9 +35,8 @@ import java.util.Random;
  * and not at all until one is set (the {@link SummonGate} decides). {@link
  * SovereignFight#isOurs} tells a wild Enderman's death apart from a real Sovereign fight ending
  * (both are the same entity type), and a fight entity (the boss's Bedrock stand-in, also an Enderman)
- * is never a wild one, so neither ever also rolls a shard. {@link SummonCooldown} mirrors
- * {@code tyrant.SummonCooldown}/{@code sentinel.SummonCooldown}'s "refuse and keep tracking" shape so
- * the Shard can't be chain-farmed into repeat summons.
+ * is never a wild one, so neither ever also rolls a shard. The shared {@link GuardianSummoner} runs
+ * the summon flow; its {@link SummonCooldown} keeps the Shard from being chain-farmed into repeat summons.
  */
 public final class SovereignDiscovery implements Listener {
 
@@ -49,19 +48,20 @@ public final class SovereignDiscovery implements Listener {
 
     private final NamespacedKey shardKey;
     private final SovereignFight fight;
-    private final SummonCooldown cooldown;
     private final Random random;
-    private final TierPicker picker;
-    private final SummonGate gate;
+    private final GuardianSummoner summoner;
 
     public SovereignDiscovery(JavaPlugin plugin, SovereignFight fight, SummonCooldown cooldown, Random random,
             TierPicker picker, SummonGate gate) {
-        this.picker = picker;
-        this.gate = gate;
         this.shardKey = new NamespacedKey(plugin, "void_shard");
         this.fight = fight;
-        this.cooldown = cooldown;
         this.random = random;
+        this.summoner = new GuardianSummoner(SovereignFight.GUARDIAN_ID, NamedTextColor.DARK_PURPLE, this::isShard,
+                picker, gate, cooldown, fight::spawn, new GuardianSummoner.Messages(
+                        "The shard goes dull. The void will not open here.",
+                        "The shard stays dull. Its ground has not been prepared yet.",
+                        "The void is not yet still.",
+                        "The void folds inward - the Void Sovereign emerges!"));
     }
 
     public ItemStack createShard() {
@@ -109,46 +109,11 @@ public final class SovereignDiscovery implements Listener {
             return;
         }
         event.setCancelled(true);
-        Player player = event.getPlayer();
-        if (refuseOnCooldown(player) || where(player).isEmpty()) {
-            return;
-        }
-        picker.open(player, SovereignFight.GUARDIAN_ID, NamedTextColor.DARK_PURPLE, tier -> summon(player, tier));
+        summoner.open(event.getPlayer());
     }
 
-    /** Spends the shard in the main hand and summons at {@code tier}. Everything is checked again
-     * here because the tier picker was open in between: the shard may have moved, another summon
-     * may have started the cooldown, and a forged click must not reach a locked tier. */
+    /** Spends the item in the main hand and summons at {@code tier}; see {@link GuardianSummoner#summon}. */
     public boolean summon(Player player, Tier tier) {
-        ItemStack item = player.getInventory().getItemInMainHand();
-        if (!isShard(item) || !picker.unlocked(player.getUniqueId(), SovereignFight.GUARDIAN_ID, tier)
-                || refuseOnCooldown(player)) {
-            return false;
-        }
-        Optional<Location> at = where(player);
-        if (at.isEmpty()) {
-            return false;
-        }
-        cooldown.tryConsume(player.getUniqueId());
-        item.subtract();
-        fight.spawn(at.get(), tier).ifPresent(boss -> gate.risen(SovereignFight.GUARDIAN_ID, boss));
-        player.sendMessage(Component.text("The void folds inward - the Void Sovereign emerges!",
-                NamedTextColor.DARK_PURPLE));
-        return true;
-    }
-
-    private Optional<Location> where(Player player) {
-        return gate.where(player, SovereignFight.GUARDIAN_ID, "The shard goes dull. The void will not open here.",
-                "The shard stays dull. Its ground has not been prepared yet.");
-    }
-
-    private boolean refuseOnCooldown(Player player) {
-        long left = cooldown.remainingMillis(player.getUniqueId());
-        if (left <= 0) {
-            return false;
-        }
-        player.sendMessage(Component.text("The void is not yet still. Try again in about "
-                + (left / 60_000L + 1) + " minute(s).", NamedTextColor.GRAY));
-        return true;
+        return summoner.summon(player, tier);
     }
 }

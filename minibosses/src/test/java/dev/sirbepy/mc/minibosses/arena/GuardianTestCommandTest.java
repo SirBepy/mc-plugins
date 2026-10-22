@@ -15,7 +15,7 @@ import dev.sirbepy.mc.minibosses.sentinel.HeartOfTheWild;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelDiscovery;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelFight;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelLoot;
-import dev.sirbepy.mc.minibosses.sentinel.SummonCooldown;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.GameMode;

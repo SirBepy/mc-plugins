@@ -2,11 +2,12 @@ package dev.sirbepy.mc.minibosses.sentinel;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.summon.GuardianSummoner;
+import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -22,7 +23,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -30,9 +30,8 @@ import java.util.Random;
  * {@code summon-hook} its YAML names: breaking a Moss Block has a small chance to drop a Sentinel
  * Seed, and right-clicking with the seed in the main hand opens the {@link TierPicker}; picking a
  * tier spends the seed to summon the Sentinel where the {@link SummonGate} allows: the center of its
- * arena once one is set, or the player's own feet until then. {@link SummonCooldown}
- * mirrors {@code guild.listener.FarmGuard}'s "refuse and keep tracking" shape so the seed can't be
- * chain-farmed into repeat summons.
+ * arena once one is set, or the player's own feet until then. The shared {@link GuardianSummoner}
+ * runs that flow; its {@link SummonCooldown} keeps the seed from being chain-farmed into repeat summons.
  */
 public final class SentinelDiscovery implements Listener {
 
@@ -43,20 +42,19 @@ public final class SentinelDiscovery implements Listener {
     public static final long COOLDOWN_MILLIS = 30 * 60_000L;
 
     private final NamespacedKey seedKey;
-    private final SentinelFight fight;
-    private final SummonCooldown cooldown;
     private final Random random;
-    private final TierPicker picker;
-    private final SummonGate gate;
+    private final GuardianSummoner summoner;
 
     public SentinelDiscovery(JavaPlugin plugin, SentinelFight fight, SummonCooldown cooldown, Random random,
             TierPicker picker, SummonGate gate) {
-        this.picker = picker;
-        this.gate = gate;
         this.seedKey = new NamespacedKey(plugin, "sentinel_seed");
-        this.fight = fight;
-        this.cooldown = cooldown;
         this.random = random;
+        this.summoner = new GuardianSummoner(SentinelFight.GUARDIAN_ID, NamedTextColor.DARK_GREEN, this::isSeed,
+                picker, gate, cooldown, fight::spawn, new GuardianSummoner.Messages(
+                        "The seed will not take root here. Its ground lies elsewhere.",
+                        "The seed stays dormant. Its ground has not been prepared yet.",
+                        "The Sentinel is still resting.",
+                        "The ground trembles - the Overgrown Sentinel rises!"));
     }
 
     public ItemStack createSeed() {
@@ -99,46 +97,11 @@ public final class SentinelDiscovery implements Listener {
             return;
         }
         event.setCancelled(true);
-        Player player = event.getPlayer();
-        if (refuseOnCooldown(player) || where(player).isEmpty()) {
-            return;
-        }
-        picker.open(player, SentinelFight.GUARDIAN_ID, NamedTextColor.DARK_GREEN, tier -> summon(player, tier));
+        summoner.open(event.getPlayer());
     }
 
-    /** Spends the seed in the main hand and summons at {@code tier}. Everything is checked again
-     * here because the tier picker was open in between: the seed may have moved, another summon
-     * may have started the cooldown, and a forged click must not reach a locked tier. */
+    /** Spends the item in the main hand and summons at {@code tier}; see {@link GuardianSummoner#summon}. */
     public boolean summon(Player player, Tier tier) {
-        ItemStack item = player.getInventory().getItemInMainHand();
-        if (!isSeed(item) || !picker.unlocked(player.getUniqueId(), SentinelFight.GUARDIAN_ID, tier)
-                || refuseOnCooldown(player)) {
-            return false;
-        }
-        Optional<Location> at = where(player);
-        if (at.isEmpty()) {
-            return false;
-        }
-        cooldown.tryConsume(player.getUniqueId());
-        item.subtract();
-        fight.spawn(at.get(), tier).ifPresent(boss -> gate.risen(SentinelFight.GUARDIAN_ID, boss));
-        player.sendMessage(Component.text("The ground trembles - the Overgrown Sentinel rises!",
-                NamedTextColor.DARK_GREEN));
-        return true;
-    }
-
-    private Optional<Location> where(Player player) {
-        return gate.where(player, SentinelFight.GUARDIAN_ID, "The seed will not take root here. Its ground lies elsewhere.",
-                "The seed stays dormant. Its ground has not been prepared yet.");
-    }
-
-    private boolean refuseOnCooldown(Player player) {
-        long left = cooldown.remainingMillis(player.getUniqueId());
-        if (left <= 0) {
-            return false;
-        }
-        player.sendMessage(Component.text("The Sentinel is still resting. Try again in about "
-                + (left / 60_000L + 1) + " minute(s).", NamedTextColor.GRAY));
-        return true;
+        return summoner.summon(player, tier);
     }
 }
