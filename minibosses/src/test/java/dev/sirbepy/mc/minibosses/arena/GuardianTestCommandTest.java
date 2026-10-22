@@ -4,6 +4,7 @@ import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
+import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.progress.GuardianKills;
@@ -110,7 +111,7 @@ class GuardianTestCommandTest {
         fight = new SentinelFight(plugin, guardians,
                 new DragonFighters(new NamespacedKey("test", "sentinel-fighters"), clock::get), new SentinelLoot(heart,
                         new dev.sirbepy.mc.minibosses.relic.RelicRanks(plugin), new dev.sirbepy.mc.minibosses.relic.Sigils(plugin)),
-                hallOfFame, LOG, new GuardianRuntime(plugin), arenas, id -> false);
+                hallOfFame, LOG, new GuardianRuntime(plugin, Random::new, new RecordingEffects(), player -> true), arenas, id -> false);
         server.getPluginManager().registerEvents(fight, plugin);
         server.getPluginManager().registerEvents(new KillRecorder(kills), plugin);
         cooldown = new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get);

@@ -335,6 +335,52 @@ class GuardianRuntimeTest extends EngineTestBase {
     }
 
     @Test
+    void aGuardianAlreadyStandingWhenThePluginEnablesIsResumedWithoutAChunkLoad() {
+        LivingEntity boss = boss();
+        stampAsGuardian(boss, "test_guardian", Tier.HEROIC);
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
+
+        runtime.resumeLoaded();
+
+        assertTrue(runtime.isRunning(boss.getUniqueId()), "no EntitiesLoadEvent ever fires for a chunk loaded before enable");
+    }
+
+    @Test
+    void resumingBeforeTheStartupSweepKeepsTheDisplaysOfAGuardianAlreadyStanding() {
+        LivingEntity boss = boss();
+        stampAsGuardian(boss, "test_guardian", Tier.NORMAL);
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
+        // What a plugin reload leaves behind: the fight's own entity is still standing but its brain is gone.
+        ArmorStand display = new FightEntities(plugin, boss.getUniqueId(), world).spawn(at(15, 64, 18), ArmorStand.class,
+                stand -> stand.setMarker(true));
+
+        runtime.resumeLoaded();
+        runtime.sweepStrays();
+
+        assertTrue(display.isValid(), "the sweep must see the resumed boss as running");
+    }
+
+    @Test
+    void everyStartedFightKeepsItsBossFromDespawningWhenNobodyIsNear() {
+        LivingEntity boss = boss();
+
+        runtime.start(boss, Tier.NORMAL, plan(), area());
+
+        assertTrue(effects.kept.contains(boss.getUniqueId()));
+    }
+
+    @Test
+    void aResumedFightKeepsItsBossFromDespawningToo() {
+        LivingEntity boss = boss();
+        stampAsGuardian(boss, "test_guardian", Tier.NORMAL);
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
+
+        runtime.onEntitiesLoad(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.<Entity>of(boss)));
+
+        assertTrue(effects.kept.contains(boss.getUniqueId()));
+    }
+
+    @Test
     void aResumedFightHandsItsNewBrainToTheGuardiansStartedHook() {
         LivingEntity boss = boss();
         stampAsGuardian(boss, "test_guardian", Tier.NORMAL);

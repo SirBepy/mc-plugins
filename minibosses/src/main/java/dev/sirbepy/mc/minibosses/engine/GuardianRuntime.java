@@ -2,7 +2,9 @@ package dev.sirbepy.mc.minibosses.engine;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -87,6 +89,7 @@ public final class GuardianRuntime implements Listener {
     /** Starts the attack loop for {@code boss}; a boss that already has one gets a fresh one. */
     public BossBrain start(LivingEntity boss, Tier tier, PhasePlan plan, FightArea area) {
         end(boss.getUniqueId(), "restarted");
+        effects.keepLoaded(boss);
         FightEntities entities = new FightEntities(plugin, boss.getUniqueId(), area.world());
         FightContext ctx = new FightContext(plugin, boss, tier, area, rngFactory.get(), entities, effects, onGround);
         BossBrain brain = new BossBrain(ctx, plan);
@@ -124,6 +127,20 @@ public final class GuardianRuntime implements Listener {
                 // One broken attack must not stall every other fight, and must not repeat every tick.
                 plugin.getLogger().log(Level.SEVERE, "Guardian fight " + entry.getKey() + " failed; ending it", e);
                 end(entry.getKey(), "error");
+            }
+        }
+    }
+
+    /**
+     * Resumes every Guardian already standing in a loaded chunk: those chunks loaded before this plugin
+     * enabled (spawn chunks, a forceloaded arena), so {@code EntitiesLoadEvent} never reported them.
+     * Runs before {@link #sweepStrays} on enable, or the sweep would clear the displays of a boss that
+     * is about to be resumed.
+     */
+    public void resumeLoaded() {
+        for (World world : Bukkit.getWorlds()) {
+            for (Entity entity : new ArrayList<>(world.getEntities())) {
+                resume(entity);
             }
         }
     }

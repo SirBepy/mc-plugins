@@ -60,6 +60,14 @@ public interface FightEffects {
         boss.setAware(!held);
     }
 
+    /**
+     * Stops vanilla from despawning the boss when nobody is near. A persistent boss only survives a
+     * save; without this a boss everyone walked away from would vanish with no loot. A no-op unless an
+     * implementation applies it, since MockBukkit does not implement the call.
+     */
+    default void keepLoaded(LivingEntity boss) {
+    }
+
     /** The real thing: dust seen from across a 30 block arena, sounds on the hostile channel. */
     FightEffects WORLD = new FightEffects() {
         @Override
@@ -82,6 +90,11 @@ public interface FightEffects {
         public void blockCrack(World world, Material material, double x, double y, double z, int count,
                 double spread) {
             world.spawnParticle(Particle.BLOCK, x, y, z, count, spread, spread * 0.5, spread, 0.0, material.createBlockData());
+        }
+
+        @Override
+        public void keepLoaded(LivingEntity boss) {
+            boss.setRemoveWhenFarAway(false);
         }
     };
 }

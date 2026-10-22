@@ -190,6 +190,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         // registers its resume plan in its own constructor.
         getServer().getPluginManager().registerEvents(runtime, this);
         getServer().getScheduler().runTaskTimer(this, runtime::tick, 1L, 1L);
+        runtime.resumeLoaded();
         runtime.sweepStrays();
 
         // Reapplies Heart of the Wild's passive Regeneration, the Ashen Core's passive Fire

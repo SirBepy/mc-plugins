@@ -40,6 +40,13 @@ abstract class EngineTestBase {
 
         final List<Dust> dust = new ArrayList<>();
         final List<Sound> sounds = new ArrayList<>();
+        /** Bosses the engine asked to keep from despawning when nobody is near. */
+        final Set<UUID> kept = new HashSet<>();
+
+        @Override
+        public void keepLoaded(LivingEntity boss) {
+            kept.add(boss.getUniqueId());
+        }
 
         @Override
         public void dust(World world, double x, double y, double z, Color color, float size) {

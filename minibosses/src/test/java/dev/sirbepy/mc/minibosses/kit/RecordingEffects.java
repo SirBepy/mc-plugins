@@ -7,6 +7,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.damage.DamageSource;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 
@@ -34,6 +35,8 @@ public final class RecordingEffects implements FightEffects {
     public final List<Sound> sounds = new ArrayList<>();
     /** Bosses whose AI is held off right now. */
     public final Set<UUID> held = new HashSet<>();
+    /** Bosses the engine asked to keep from despawning when nobody is near. */
+    public final Set<UUID> kept = new HashSet<>();
 
     @Override
     public void dust(World world, double x, double y, double z, Color color, float size) {
@@ -62,6 +65,11 @@ public final class RecordingEffects implements FightEffects {
         } else {
             held.remove(boss.getUniqueId());
         }
+    }
+
+    @Override
+    public void keepLoaded(LivingEntity boss) {
+        kept.add(boss.getUniqueId());
     }
 
     public boolean drew(Particle particle) {

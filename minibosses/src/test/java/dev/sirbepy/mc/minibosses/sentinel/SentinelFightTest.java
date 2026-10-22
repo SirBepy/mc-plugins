@@ -4,6 +4,7 @@ import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.core.gui.Menu;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
+import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.progress.GuardianKills;
 import dev.sirbepy.mc.minibosses.progress.KillRecorder;
@@ -86,6 +87,7 @@ class SentinelFightTest {
     private GuardianRegistry guardians;
     private SentinelFight fight;
     private GuardianRuntime runtime;
+    private final RecordingEffects effects = new RecordingEffects();
     private HeartOfTheWild heartOfTheWild;
     private HallOfFame hallOfFame;
     private GuardianKills kills;
@@ -119,7 +121,7 @@ class SentinelFightTest {
         picker = new TierPicker(guardians, kills);
         arenas = new ArenaRegistry(tempDir.toFile(), Logger.getLogger("minibosses-test"), guardians);
         gate = new SummonGate(arenas, new ArenaFights(plugin, arenas, clock::get));
-        runtime = new GuardianRuntime(plugin);
+        runtime = new GuardianRuntime(plugin, Random::new, effects, player -> true);
         fight = new SentinelFight(plugin, guardians, fighters, loot, hallOfFame, Logger.getLogger("minibosses-test"),
                 runtime, arenas, id -> false);
     }
