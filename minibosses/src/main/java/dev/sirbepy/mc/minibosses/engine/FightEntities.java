@@ -136,7 +136,8 @@ public final class FightEntities {
         return removed;
     }
 
-    private static UUID ownerOf(Entity entity, Plugin plugin) {
+    /** The boss UUID that owns {@code entity}, or null for an entity with no readable owner mark. */
+    public static UUID ownerOf(Entity entity, Plugin plugin) {
         String raw = entity.getPersistentDataContainer().get(EngineKeys.owner(plugin), PersistentDataType.STRING);
         if (raw == null) {
             return null;

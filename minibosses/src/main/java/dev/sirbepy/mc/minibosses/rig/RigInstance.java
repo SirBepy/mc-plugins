@@ -70,10 +70,19 @@ public final class RigInstance implements Animator {
     private Location lastFeet;
 
     public RigInstance(RigDefinition def, FightContext ctx) {
+        this(def, ctx, ctx.boss());
+    }
+
+    /**
+     * A body that follows {@code base} instead of the boss: a copy of the boss's model on a mob of its own
+     * (see {@link RigDouble}). Its displays are fight entities like the boss's, so {@link #dispose} is how
+     * a copy that ends before the fight does gives them up.
+     */
+    public RigInstance(RigDefinition def, FightContext ctx, LivingEntity base) {
         this.def = def;
         this.tier = ctx.tier();
         this.ctx = ctx;
-        this.base = ctx.boss();
+        this.base = base;
         this.rng = ctx.rng();
         this.pose = IDLE;
         Location feet = feet();
@@ -99,6 +108,14 @@ public final class RigInstance implements Animator {
 
     public RigDefinition definition() {
         return def;
+    }
+
+    /** Removes every part display ahead of the fight's end; the body draws nothing afterwards. */
+    public void dispose() {
+        for (ItemDisplay display : displays.values()) {
+            ctx.entities().despawn(display);
+        }
+        displays.clear();
     }
 
     /** The part displays by part name; live entities, for tests and for attacks that need to read one. */
@@ -214,6 +231,7 @@ public final class RigInstance implements Animator {
         switch (def.id()) {
             case "overgrown_sentinel" -> overgrownAmbient(origins);
             case "ashen_tyrant" -> ashenAmbient(origins);
+            case "void_sovereign" -> voidAmbient(origins);
             default -> {
             }
         }
@@ -235,6 +253,30 @@ public final class RigInstance implements Animator {
                 dust(pick(origins, "halo", "veins_torso", "furnace"), glow(), 0.8f);
                 dust(pick(origins, "halo", "flames_r", "flames_l"), paleGlow(), 0.6f);
                 mote(pick(origins, "halo", "flames_r", "flames_l"), Particle.SOUL_FIRE_FLAME);
+            }
+        }
+    }
+
+    /**
+     * Motes of the tier's glow colour (violet, blue, gold) off the crown, core and orbs, with portal sparks
+     * and end rods drifting off them; Mythic adds dark smoke streaming from the tendrils and cape.
+     */
+    private void voidAmbient(Map<String, Vector3d> origins) {
+        switch (tier) {
+            case NORMAL -> {
+                dust(pick(origins, "crown_shards", "core", "orb_r", "orb_l"), glow(), 0.8f);
+                mote(pick(origins, "crown_shards", "orb_r", "orb_l"), Particle.END_ROD);
+            }
+            case HEROIC -> {
+                dust(pick(origins, "rift_ring", "core", "orb_r", "orb_l"), glow(), 0.8f);
+                dust(pick(origins, "crown_shards", "spikes_r", "spikes_l"), paleGlow(), 0.6f);
+                mote(pick(origins, "rift_ring", "orb_r", "orb_l"), Particle.PORTAL);
+            }
+            case MYTHIC -> {
+                dust(pick(origins, "halo", "veins_body", "core"), glow(), 0.8f);
+                dust(pick(origins, "halo", "crown_shards", "rift_ring"), paleGlow(), 0.6f);
+                mote(pick(origins, "halo", "orb_r", "orb_l"), Particle.WITCH);
+                mote(pick(origins, "tendrils", "cape"), Particle.LARGE_SMOKE);
             }
         }
     }

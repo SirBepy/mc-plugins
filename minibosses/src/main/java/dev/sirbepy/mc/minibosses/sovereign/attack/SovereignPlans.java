@@ -20,28 +20,19 @@ import java.util.List;
  * {@link SovereignTuning}. A phase pool with a single entry repeats that attack (see
  * {@link PhasePlan#pick}), and the boss walks and engages between attacks for as long as the phase's gap.
  *
- * <p>Still to come, each as one class in this package, a constant here and a weight in the pools below
- * (the rig file {@code rigs/void_sovereign.json} already has the poses and anchors):
- * <ul>
- *   <li>Gravity Well: pose {@code well} (arms spread, body risen, core and orbs swollen), anchors
- *       {@code core} and {@code orb_r}/{@code orb_l}; joins the pool of the second phase, uses
- *       {@code SovereignKit.pull} for every displacement and {@link VoidPatches} for what it leaves.</li>
- *   <li>False Sovereigns: pose {@code decoy} (arms folded, core dimmed), anchor {@code crown}; spawns
- *       its decoys through {@code ctx.entities().spawnForAttack}, places them with
- *       {@code SovereignKit.landing} and joins the pool of the second phase.</li>
- *   <li>Dimensional Fracture: poses {@code fracture_windup} then {@code fracture_hit}, anchors
- *       {@code core} and {@code crown}; the third phase only, with a cooldown, as Furnace Overload is
- *       the Tyrant's.</li>
- *   <li>Scripted blink: pose {@code blink}, {@code SovereignKit.blink}, which also lets the one
- *       teleport through that the fight's listener otherwise cancels; called from inside an attack
- *       (a decoy swap, the Fracture) and not a pool entry of its own.</li>
- * </ul>
+ * <p>The second phase adds the Gravity Well and the False Sovereigns, and the third adds the Dimensional
+ * Fracture, which has a cooldown as Furnace Overload has the Tyrant's. The mark and the collapse chain into
+ * a combo from Heroic on. The Sovereign's blink between attacks is not a pool entry: it is the
+ * {@link SovereignBlinks} ticker the fight starts, and the attacks use the same scripted blink.
  */
 public final class SovereignPlans {
 
     private static final VoidMark MARK = new VoidMark();
     private static final RiftCollapse COLLAPSE = new RiftCollapse();
     private static final MarkCollapseCombo COMBO = new MarkCollapseCombo(MARK, COLLAPSE);
+    private static final GravityWell WELL = new GravityWell();
+    private static final FalseSovereigns FALSE_SOVEREIGNS = new FalseSovereigns();
+    private static final DimensionalFracture FRACTURE = new DimensionalFracture();
 
     private SovereignPlans() {
     }
@@ -65,7 +56,7 @@ public final class SovereignPlans {
         return pool;
     }
 
-    /** 70 to 35 percent: both attacks, and from Heroic the mark can chain into a collapse. */
+    /** 70 to 35 percent: the wells and the false Sovereigns join, and from Heroic the mark can chain into a collapse. */
     private static List<Entry> unmoored(Tier tier) {
         List<Entry> pool = new ArrayList<>();
         pool.add(new Entry(MARK, SovereignTuning.CORE_WEIGHT));
@@ -73,10 +64,12 @@ public final class SovereignPlans {
         if (tier != Tier.NORMAL) {
             pool.add(new Entry(COMBO, SovereignTuning.COMBO_WEIGHT_UNMOORED));
         }
+        pool.add(new Entry(WELL, SovereignTuning.wellWeight(tier)));
+        pool.add(new Entry(FALSE_SOVEREIGNS, SovereignTuning.falseSovereignsWeight(tier)));
         return pool;
     }
 
-    /** Below 35 percent: the same pool with the combo weighed up, and the shorter gaps of {@link SovereignTuning#gapTicks}. */
+    /** Below 35 percent: the same pool with the combo weighed up and the fracture added, and the shorter gaps of {@link SovereignTuning#gapTicks}. */
     private static List<Entry> collapsing(Tier tier) {
         List<Entry> pool = new ArrayList<>();
         pool.add(new Entry(MARK, SovereignTuning.CORE_WEIGHT));
@@ -84,6 +77,9 @@ public final class SovereignPlans {
         if (tier != Tier.NORMAL) {
             pool.add(new Entry(COMBO, SovereignTuning.COMBO_WEIGHT_COLLAPSING));
         }
+        pool.add(new Entry(WELL, SovereignTuning.wellWeight(tier)));
+        pool.add(new Entry(FALSE_SOVEREIGNS, SovereignTuning.falseSovereignsWeight(tier)));
+        pool.add(new Entry(FRACTURE, SovereignTuning.fractureWeight(tier)));
         return pool;
     }
 

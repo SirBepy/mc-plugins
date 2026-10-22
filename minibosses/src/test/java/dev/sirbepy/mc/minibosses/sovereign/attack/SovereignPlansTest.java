@@ -49,25 +49,66 @@ class SovereignPlansTest extends SovereignKitTestBase {
     }
 
     @Test
-    void eachTierHasItsOwnPoolsAndOnlyTheTwoAttacksAndTheirComboAreInThem() {
+    void eachTierHasItsOwnPoolsPhaseByPhase() {
         String mark = VoidMark.ID;
         String collapse = RiftCollapse.ID;
         String combo = MarkCollapseCombo.ID;
+        String well = GravityWell.ID;
+        String decoys = FalseSovereigns.ID;
+        String fracture = DimensionalFracture.ID;
         PhasePlan normal = SovereignPlans.forTier(Tier.NORMAL);
         PhasePlan heroic = SovereignPlans.forTier(Tier.HEROIC);
         PhasePlan mythic = SovereignPlans.forTier(Tier.MYTHIC);
 
         assertEquals(List.of(mark), ids(normal, 0), "Normal opens with the mark alone");
-        assertEquals(List.of(mark, collapse), ids(normal, 1));
-        assertEquals(List.of(mark, collapse), ids(normal, 2));
+        assertEquals(List.of(mark, collapse, well, decoys), ids(normal, 1));
+        assertEquals(List.of(mark, collapse, well, decoys, fracture), ids(normal, 2));
 
         assertEquals(List.of(mark, collapse), ids(heroic, 0), "the rifts join from Heroic");
-        assertEquals(List.of(mark, collapse, combo), ids(heroic, 1));
-        assertEquals(List.of(mark, collapse, combo), ids(heroic, 2));
+        assertEquals(List.of(mark, collapse, combo, well, decoys), ids(heroic, 1));
+        assertEquals(List.of(mark, collapse, combo, well, decoys, fracture), ids(heroic, 2));
 
         for (int phase = 0; phase < 3; phase++) {
             assertEquals(ids(heroic, phase), ids(mythic, phase), "Mythic gets everything Heroic does, harder");
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Tier.class)
+    void theWellAndTheFalseSovereignsComeFromTheSecondPhaseAndTheFractureOnlyInTheThird(Tier tier) {
+        PhasePlan plan = SovereignPlans.forTier(tier);
+
+        assertFalse(ids(plan, 0).contains(GravityWell.ID) || ids(plan, 0).contains(FalseSovereigns.ID)
+                || ids(plan, 0).contains(DimensionalFracture.ID), tier + ": the first phase has none of the three");
+        assertTrue(ids(plan, 1).contains(GravityWell.ID) && ids(plan, 1).contains(FalseSovereigns.ID));
+        assertFalse(ids(plan, 1).contains(DimensionalFracture.ID), tier + ": the fracture waits for the third phase");
+        assertTrue(ids(plan, 2).containsAll(List.of(GravityWell.ID, FalseSovereigns.ID, DimensionalFracture.ID)));
+        for (int phase = 0; phase < 3; phase++) {
+            assertEquals(phase == 2 ? 1 : 0, ids(plan, phase).stream().filter(DimensionalFracture.ID::equals).count());
+        }
+    }
+
+    @Test
+    void theNewAttacksAreWeighedPerTierAndTheFalseSovereignsAreRareOnNormal() {
+        for (Tier tier : Tier.values()) {
+            PhasePlan plan = SovereignPlans.forTier(tier);
+            assertEquals(SovereignTuning.wellWeight(tier), weightOf(plan, 1, GravityWell.ID));
+            assertEquals(SovereignTuning.falseSovereignsWeight(tier), weightOf(plan, 1, FalseSovereigns.ID));
+            assertEquals(SovereignTuning.fractureWeight(tier), weightOf(plan, 2, DimensionalFracture.ID));
+        }
+        PhasePlan normal = SovereignPlans.forTier(Tier.NORMAL);
+        assertTrue(weightOf(normal, 1, FalseSovereigns.ID) < weightOf(normal, 1, GravityWell.ID), "low weight on Normal");
+        assertTrue(weightOf(normal, 1, FalseSovereigns.ID) < weightOf(normal, 1, VoidMark.ID));
+        assertTrue(SovereignTuning.fractureWeight(Tier.NORMAL) <= SovereignTuning.fractureWeight(Tier.HEROIC));
+        assertTrue(SovereignTuning.falseSovereignsWeight(Tier.NORMAL) < SovereignTuning.falseSovereignsWeight(Tier.HEROIC));
+    }
+
+    @Test
+    void theFractureHasACooldownAndTheFalseSovereignsOneToo() {
+        assertEquals(SovereignTuning.FRACTURE_COOLDOWN_TICKS, new DimensionalFracture().cooldownTicks());
+        assertEquals(SovereignTuning.FALSE_COOLDOWN_TICKS, new FalseSovereigns().cooldownTicks());
+        assertTrue(SovereignTuning.FRACTURE_COOLDOWN_TICKS > 600, "a long cooldown, as Furnace Overload's");
+        assertEquals(0, new GravityWell().cooldownTicks());
     }
 
     @ParameterizedTest
@@ -109,6 +150,10 @@ class SovereignPlansTest extends SovereignKitTestBase {
             assertTrue(SovereignTuning.markFollowTicks(to) < SovereignTuning.markFollowTicks(from));
             assertTrue(SovereignTuning.markLockTicks(to) < SovereignTuning.markLockTicks(from));
             assertTrue(SovereignTuning.riftWarnTicks(to) < SovereignTuning.riftWarnTicks(from));
+            assertTrue(SovereignTuning.wellWarnTicks(to) < SovereignTuning.wellWarnTicks(from));
+            assertTrue(SovereignTuning.falseSplitTicks(to) < SovereignTuning.falseSplitTicks(from));
+            assertTrue(SovereignTuning.fractureWarnTicks(to) < SovereignTuning.fractureWarnTicks(from));
+            assertTrue(SovereignTuning.blinkGapTicks(to) < SovereignTuning.blinkGapTicks(from));
         }
     }
 
@@ -186,7 +231,7 @@ class SovereignPlansTest extends SovereignKitTestBase {
     }
 
     @Test
-    void aLongFightNeverLeavesAFighterOverTheVoidOrOutsideTheAreaAndSpawnsNothingExtra() throws ReflectiveOperationException {
+    void aLongFightNeverLeavesAFighterOverTheVoidOrOutsideTheAreaAndSpawnsNothingButDecoysWithinTheCap() throws ReflectiveOperationException {
         dig(-20, 20, -20, 20);
         floor(-9, 9, -9, 9);
         alice.teleport(at(7.5, 64, 7.5));
@@ -195,13 +240,14 @@ class SovereignPlansTest extends SovereignKitTestBase {
         boss.setHealth(20.0);
         tough(alice);
         int entities = ctx(boss).entities().count();
+        int decoyEntities = SovereignTuning.decoyCap(Tier.MYTHIC) * (def.partsFor(Tier.MYTHIC).size() + 1);
 
         for (int tick = 0; tick < 6000; tick++) {
             alice.setHealth(alice.getAttribute(Attribute.MAX_HEALTH).getValue());
             runtime.tick();
             assertTrue(hasFloorUnder(alice.getLocation().getX(), alice.getLocation().getZ()), "tick " + tick + ": " + alice.getLocation());
             assertTrue(ctx(boss).area().contains(alice.getLocation()));
+            assertTrue(ctx(boss).entities().count() <= entities + decoyEntities, "tick " + tick + ": nothing but capped decoys");
         }
-        assertEquals(entities, ctx(boss).entities().count(), "the attacks spawned no entities");
     }
 }

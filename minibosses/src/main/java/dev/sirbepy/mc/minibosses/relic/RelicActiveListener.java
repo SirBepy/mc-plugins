@@ -19,9 +19,9 @@ import java.util.function.LongSupplier;
 /**
  * Fires a relic's {@link RelicActive} on sneak + the swap-hands key while the relic sits in the
  * off hand. The swap is always cancelled for such a press, so the relic stays put whether the
- * ability fired or was still recharging. A Guardian whose relic has no registered active (the
- * Hollow Crown for now) swaps hands as usual. Cooldowns are per player and per
- * ability, in memory only: a restart clears them.
+ * ability fired, was refused or was still recharging. A Guardian whose relic has no registered
+ * active swaps hands as usual. Cooldowns are per player and per ability, in memory only: a restart
+ * clears them. A press the ability refuses ({@link RelicActive#tryFire}) starts no cooldown.
  */
 public final class RelicActiveListener implements Listener {
 
@@ -67,7 +67,8 @@ public final class RelicActiveListener implements Listener {
             return;
         }
         int rank = ranks.rankOf(offHand);
-        readyAt.put(key, time + active.get().cooldownSeconds(rank) * 1000L);
-        active.get().fire(player, rank);
+        if (active.get().tryFire(player, rank)) {
+            readyAt.put(key, time + active.get().cooldownSeconds(rank) * 1000L);
+        }
     }
 }

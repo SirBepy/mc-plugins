@@ -8,6 +8,7 @@ import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.FightArea;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
@@ -19,6 +20,8 @@ import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.GuardianTierRow;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
+import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignBlinks;
+import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignDecoys;
 import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignPlans;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -83,6 +86,10 @@ import java.util.logging.Logger;
  * and {@link SovereignAggro} turns it on the nearest fighter instead. Water hurts it: drowning damage
  * is cancelled. And it dodges every projectile, taking nothing and teleporting away: an arrow that hits
  * it is replaced by the same damage dealt as a melee blow from its shooter (see {@link #onProjectileHit}).
+ *
+ * <p>The False Sovereigns it raises ({@link SovereignDecoys}) stand on Endermen of their own, which get the
+ * same treatment and one thing more: no damage ever lands on one, a hit from a fighter dispels it, and it
+ * drops nothing, so it is neither a fighter nor a reward (see {@link #onDecoyDamage}).
  *
  * <p>Regression note (this Guardian's own sensitivity, being End-dimension like the Ender Dragon fight):
  * this fight's state (PDC tags, via the generalized {@code core.dragon.DragonFighters}) is fully
@@ -217,6 +224,7 @@ public final class SovereignFight implements Listener {
     private void begin(BossBrain brain) {
         tame(brain.context().boss());
         brain.context().addTicker(new SovereignAggro(brain.context()));
+        brain.context().addTicker(new SovereignBlinks(brain.context()));
         bodies.attach(brain, ctx -> {
         });
     }
@@ -276,6 +284,10 @@ public final class SovereignFight implements Listener {
      */
     @EventHandler(ignoreCancelled = true)
     public void onTeleport(EntityTeleportEvent event) {
+        if (SovereignDecoys.isDecoy(event.getEntity())) {
+            event.setCancelled(true); // a decoy stands where it was raised
+            return;
+        }
         if (!ours(event.getEntity()) || ScriptedTeleport.is(plugin, event.getEntity())) {
             return;
         }
@@ -320,6 +332,16 @@ public final class SovereignFight implements Listener {
      */
     @EventHandler(ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
+        if (event.getHitEntity() instanceof LivingEntity decoy && SovereignDecoys.isDecoy(decoy)
+                && event.getEntity() instanceof AbstractArrow arrow) {
+            // The decoy's Enderman dodges an arrow before any damage event, so the hit is read here.
+            if (RigBodies.playerBehind(arrow) != null) {
+                event.setCancelled(true);
+                arrow.remove();
+                dispelDecoy(decoy);
+            }
+            return;
+        }
         if (!(event.getHitEntity() instanceof LivingEntity boss) || !isOurs(boss)
                 || !(event.getEntity() instanceof AbstractArrow arrow)) {
             return;
@@ -347,6 +369,36 @@ public final class SovereignFight implements Listener {
         }
         double damage = Math.ceil(arrow.getVelocity().length() * arrow.getDamage());
         return arrow.isCritical() ? damage + ThreadLocalRandom.current().nextInt((int) damage / 2 + 2) : damage;
+    }
+
+    // --- the False Sovereigns ---
+
+    /** A decoy is a prop: no damage ever lands on it, and a blow from a fighter dispels it. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDecoyDamage(EntityDamageEvent event) {
+        if (!SovereignDecoys.isDecoy(event.getEntity())) {
+            return;
+        }
+        event.setCancelled(true);
+        if (event instanceof EntityDamageByEntityEvent byEntity && RigBodies.playerBehind(byEntity.getDamager()) != null) {
+            dispelDecoy(event.getEntity());
+        }
+    }
+
+    /** A decoy killed some other way (a command) pays nothing: no drops and no experience. */
+    @EventHandler
+    public void onDecoyDeath(EntityDeathEvent event) {
+        if (SovereignDecoys.isDecoy(event.getEntity())) {
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+        }
+    }
+
+    private void dispelDecoy(Entity decoy) {
+        UUID owner = FightEntities.ownerOf(decoy, plugin);
+        if (owner != null) {
+            runtime.get(owner).ifPresent(brain -> SovereignDecoys.of(brain.context()).dispel(decoy));
+        }
     }
 
     // --- damage, death ---

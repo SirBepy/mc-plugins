@@ -37,6 +37,12 @@ public final class SovereignTuning {
     public static final double PULL_MAX_Y_CHANGE = 2.0;
     /** A fighter closer than this to the rift centre is already there and is not pulled. */
     public static final double PULL_MIN_DISTANCE = 0.75;
+    /** The farthest one outward push moves a fighter, in blocks; it is clamped like a pull. */
+    public static final double PUSH_STEP_MAX = 3.0;
+    /** A blink never lands closer than this to a fighter: the boss does not appear inside a body. */
+    public static final double BLINK_BODY_CLEARANCE = 1.5;
+    /** Blocks a player walks in a second: what every pull and every safe pocket is measured against. */
+    public static final double WALK_BLOCKS_PER_SECOND = 4.317;
 
     // --- Void Mark ---
 
@@ -153,12 +159,168 @@ public final class SovereignTuning {
     /** Chance that a combo's mark is followed straight away by a collapse. */
     public static final double COMBO_CHAIN_CHANCE = 0.6;
 
+    // --- Gravity Well ---
+
+    /** The whole well: every fighter inside it is drawn toward its centre. */
+    public static final double WELL_RADIUS = 6.0;
+    /** The marked inner ring, the only part of the well that hurts. */
+    public static final double WELL_CORE_RADIUS = 2.0;
+    public static final double WELL_DAMAGE_MULTIPLE = 0.15;
+    public static final int WELL_DAMAGE_EVERY_TICKS = 10;
+    /** Ticks between the short steps a well draws a fighter in; the step itself is {@link #wellPullStep}. */
+    public static final int WELL_PULL_EVERY_TICKS = 4;
+    /** How far from a fighter a well centre may fall. */
+    public static final double WELL_SPREAD = 8.0;
+    /** Wells keep this far between their centres, a little over two radii, so no fighter stands in two. */
+    public static final double WELL_MIN_SPACING = 13.0;
+    /** Blocks a drifting well travels per tick toward the farthest fighter; far slower than anyone walks. */
+    public static final double WELL_DRIFT_PER_TICK = 0.03;
+    /** Ticks before a well closes that a bursting one warns with its ring pulled in. */
+    public static final int WELL_BURST_WARN_TICKS = 14;
+    public static final int WELL_RECOVERY_TICKS = 14;
+    public static final double WELL_PIT_RADIUS = 3.0;
+    public static final int WELL_PIT_TICKS = 40;
+
+    /** Ticks each well is warned before it starts to pull: long on Normal. */
+    public static int wellWarnTicks(Tier tier) {
+        return tier.by(56, 48, 40);
+    }
+
+    /** Ticks a well pulls, hurts and stays open. */
+    public static int wellActiveTicks(Tier tier) {
+        return tier.by(80, 90, 100);
+    }
+
+    /** Wells opened by one cast: one, two on Heroic, and one that drifts on Mythic. */
+    public static int wellCount(Tier tier) {
+        return tier.by(1, 2, 1);
+    }
+
+    /**
+     * Blocks one pull step draws a fighter in. Together with a drifting well's {@link #WELL_DRIFT_PER_TICK} it
+     * is always well below the distance walking covers in the same ticks, so a fighter can always walk out.
+     */
+    public static double wellPullStep(Tier tier) {
+        return tier.by(0.30, 0.40, 0.45);
+    }
+
+    public static boolean wellDrifts(Tier tier) {
+        return tier == Tier.MYTHIC;
+    }
+
+    /** A bursting well throws everyone inside it outward once as it closes. */
+    public static boolean wellBursts(Tier tier) {
+        return tier == Tier.MYTHIC;
+    }
+
+    // --- False Sovereigns ---
+
+    /** The ring the boss and its decoys split onto, centred on where the boss stood. */
+    public static final double FALSE_RING_RADIUS = 6.5;
+    /** Spots of the split keep this far apart once they are set on the ground. */
+    public static final double FALSE_SLOT_MIN_SPACING = 4.0;
+    public static final int FALSE_RECOVERY_TICKS = 14;
+    public static final int FALSE_COOLDOWN_TICKS = 500;
+    /** Ticks a decoy stands before it fires its pulse. */
+    public static final int DECOY_LIFE_TICKS = 160;
+    public static final double DECOY_HEALTH = 1.0;
+    public static final double DECOY_PULSE_RADIUS = 2.6;
+    public static final int DECOY_PULSE_WARN_TICKS = 30;
+    public static final double DECOY_PULSE_DAMAGE_MULTIPLE = 0.6;
+    /** Ticks the folded-arms pose is held as the decoys appear. */
+    public static final int DECOY_POSE_TICKS = 24;
+
+    /** Ticks the ring is marked before the boss and its decoys take their places. */
+    public static int falseSplitTicks(Tier tier) {
+        return tier.by(40, 34, 28);
+    }
+
+    /** Most decoys alive at once, and the number one cast makes. */
+    public static int decoyCap(Tier tier) {
+        return tier.by(2, 3, 4);
+    }
+
+    // --- Dimensional Fracture ---
+
+    /** The shockwave reaches this far from the boss: the whole fight area from near its middle. */
+    public static final double FRACTURE_RADIUS = 24.0;
+    public static final double FRACTURE_POCKET_RADIUS = 2.0;
+    /** A safe pocket lies within this of the fighter it is placed for. */
+    public static final double FRACTURE_POCKET_NEAR = 6.0;
+    public static final double FRACTURE_POCKET_SPACING = 4.5;
+    /** A safe pocket keeps this far from the boss's own spot. */
+    public static final double FRACTURE_POCKET_BOSS_CLEARANCE = 3.0;
+    /** Most pockets one fracture shows, whatever the number of fighters. */
+    public static final int FRACTURE_POCKET_MAX = 8;
+    public static final int FRACTURE_COOLDOWN_TICKS = 900;
+    public static final int FRACTURE_RECOVERY_TICKS = 16;
+    public static final int FRACTURE_HIT_POSE_TICKS = 24;
+    /** Ticks the shockwave takes to sweep out as particles; the hurt is decided when the warning ends. */
+    public static final int FRACTURE_WAVE_TICKS = 12;
+    /** Blocks between the particles along a crack. */
+    public static final double FRACTURE_CRACK_STEP = 1.0;
+    /** Mythic's second fracture: a short pause, a shorter warning, and a lighter blow. */
+    public static final int FRACTURE_SECOND_DELAY_TICKS = 20;
+    public static final int FRACTURE_SECOND_WARN_TICKS = 60;
+    public static final double FRACTURE_SECOND_DAMAGE_MULTIPLE = 0.9;
+
+    /** Ticks the cracks creep out and the pockets are marked before the shockwave. */
+    public static int fractureWarnTicks(Tier tier) {
+        return tier.by(100, 88, 76);
+    }
+
+    public static double fractureDamageMultiple(Tier tier) {
+        return tier.by(1.2, 1.3, 1.4);
+    }
+
+    /** Pockets the first fracture shows at least, after one for any fighter without one in reach; a later fracture's top-ups may be fewer. */
+    public static int fracturePockets(Tier tier) {
+        return tier.by(3, 4, 5);
+    }
+
+    public static int fractureCracks(Tier tier) {
+        return tier.by(8, 10, 12);
+    }
+
+    public static boolean hasSecondFracture(Tier tier) {
+        return tier == Tier.MYTHIC;
+    }
+
+    // --- Blinking between attacks ---
+
+    /** Ticks between the blinks of the walk and engage loop, at least. */
+    public static int blinkGapTicks(Tier tier) {
+        return tier.by(260, 220, 180);
+    }
+
+    /** Ticks between rolls for a blink once the gap has passed. */
+    public static final int BLINK_CHECK_EVERY_TICKS = 20;
+    public static final double BLINK_CHANCE = 0.4;
+    /** How far a flourish blink goes: a short hop to the side, not a leap across the arena. */
+    public static final double BLINK_DISTANCE = 5.0;
+    public static final double BLINK_SIDE_DEGREES = 55.0;
+    /** A flourish blink lands at least this far from every fighter. */
+    public static final double BLINK_FIGHTER_CLEARANCE = 4.0;
+
     // --- Phases ---
 
     /** Weight of Void Mark and Rift Collapse in every pool they share. */
     public static final int CORE_WEIGHT = 3;
     public static final int COMBO_WEIGHT_UNMOORED = 2;
     public static final int COMBO_WEIGHT_COLLAPSING = 3;
+
+    public static int wellWeight(Tier tier) {
+        return tier.by(2, 3, 3);
+    }
+
+    /** Low on Normal: a decoy is a puzzle before it is a threat. */
+    public static int falseSovereignsWeight(Tier tier) {
+        return tier.by(1, 2, 2);
+    }
+
+    public static int fractureWeight(Tier tier) {
+        return tier.by(2, 3, 3);
+    }
 
     /** Ticks between attacks in phase {@code phase} (0 veiled, 1 unmoored, 2 collapsing). */
     public static int gapTicks(Tier tier, int phase) {

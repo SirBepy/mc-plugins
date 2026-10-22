@@ -6,8 +6,9 @@ import {
 // /guardianadmin test: the body is the rig's item displays (14 parts on Normal, 20 on Mythic) on an
 // invisible base Enderman, the Bedrock stand-in (a second Enderman) is hidden from a Java client, the
 // Enderman never teleports on its own (it stays on the platform), the attack loop hurts the bot within
-// seconds of the rise (not only after half health), and killing the boss removes every fight entity and
-// drops nothing because test fights pay out nothing.
+// seconds of the rise (not only after half health), killing the boss removes every fight entity and
+// drops nothing because test fights pay out nothing, and in the last phase the false copies it raises stay
+// within their cap and are gone with the fight.
 const PLATFORM_Y = 200;
 const { bx: BX, bz: BZ } = randomOrigin();
 const BOT = `Sovereign${Math.floor(Math.random() * 1e6)}`;
@@ -108,7 +109,21 @@ try {
     await teleport(rcon, bot, BX + 4, PLATFORM_Y + 1, BZ + 4);
     await rise('mythic');
     await waitFor(async () => (await displays()) === 20, 'the Mythic rig has 20 item displays');
+  });
+
+  await step('in its last phase the Mythic Sovereign keeps its false copies within the cap and leaves none behind', async () => {
+    // Health 100 of 520 is the third phase, where the false copies, the wells and the fracture are all in play.
+    // A copy is a fight entity of its own (an Enderman tagged rig_double with a full set of part displays), at
+    // most four alive at once; whether one is raised in the time is chance, so the cap is the thing watched.
+    const copies = `@e[type=enderman,tag=minibosses.rig_double,${NEAR}]`;
+    await rcon.command(`minecraft:data merge entity ${boss} {Health:100f}`);
+    for (let second = 0; second < 40; second++) {
+      await sleep(1_000);
+      assert((await count(copies)) <= 4, 'at most four false copies are alive at once');
+      assert((await displays()) <= 20 * 5, 'the boss and four copies have at most 100 part displays between them');
+    }
     await slay();
+    assert((await count(copies)) === 0, 'no false copy outlives the fight');
   });
 
   console.log(`\nGuardian Sovereign e2e: ${results.length} passed`);

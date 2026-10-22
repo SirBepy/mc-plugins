@@ -70,7 +70,7 @@ public final class BedrockStandIn {
     }
 
     /** The living entity class the rig file's hitbox names (lower case, for example {@code wither_skeleton}). */
-    private static Class<? extends LivingEntity> standInClass(String hitboxEntity) {
+    static Class<? extends LivingEntity> standInClass(String hitboxEntity) {
         EntityType type = Registry.ENTITY_TYPE.get(NamespacedKey.minecraft(hitboxEntity));
         Class<? extends Entity> entityClass = type == null ? null : type.getEntityClass();
         if (entityClass == null || !LivingEntity.class.isAssignableFrom(entityClass)) {

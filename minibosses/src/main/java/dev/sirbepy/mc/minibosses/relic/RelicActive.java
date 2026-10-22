@@ -18,4 +18,13 @@ public interface RelicActive {
     int cooldownSeconds(int rank);
 
     void fire(Player player, int rank);
+
+    /**
+     * Fires the ability unless it cannot happen right now, and says whether it did; the listener starts the
+     * cooldown only for a press that fired. An ability that always works leaves this to {@link #fire}.
+     */
+    default boolean tryFire(Player player, int rank) {
+        fire(player, rank);
+        return true;
+    }
 }

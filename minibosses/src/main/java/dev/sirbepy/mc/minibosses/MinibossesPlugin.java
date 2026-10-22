@@ -39,6 +39,8 @@ import dev.sirbepy.mc.minibosses.sovereign.HollowCrown;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignDiscovery;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignFight;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignLoot;
+import dev.sirbepy.mc.minibosses.sovereign.VoidStep;
+import dev.sirbepy.mc.minibosses.sovereign.VoidStepVisuals;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
 import dev.sirbepy.mc.minibosses.tyrant.EmberWard;
@@ -143,7 +145,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         DragonFighters sovereignFighters = new DragonFighters(new NamespacedKey(this, "sovereign-fighters"),
                 System::currentTimeMillis);
         hollowCrown = new HollowCrown(this);
-        SovereignLoot sovereignLoot = new SovereignLoot(hollowCrown);
+        SovereignLoot sovereignLoot = new SovereignLoot(hollowCrown, relicRanks, sigils);
         sovereignFight = new SovereignFight(this, guardians, sovereignFighters, sovereignLoot, hallOfFame, getLogger(),
                 runtime, arenas, bedrock::isBedrock);
         dev.sirbepy.mc.minibosses.sovereign.SummonCooldown sovereignCooldown =
@@ -170,7 +172,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(sovereignDiscovery, this);
 
         // Relic ranks: sigil drops are in the loot tables; this block adds the smithing upgrade,
-        // the sigil guard, and the sneak + swap-hands actives (the Heart's and the Core's; the Crown has none yet).
+        // the sigil guard, and the sneak + swap-hands actives (the Heart's pulse, the Core's ward and the Crown's step).
         Relics relics = new Relics();
         relics.register(SentinelFight.GUARDIAN_ID, Material.HEART_OF_THE_SEA, heartOfTheWild::isHeartOfTheWild);
         relics.register(TyrantFight.GUARDIAN_ID, Material.NETHER_STAR, ashenCore::isAshenCore);
@@ -182,7 +184,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(new SigilGuardListener(sigils), this);
         getServer().getPluginManager().registerEvents(new RelicActiveListener(relics, relicRanks,
                 System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)),
-                new EmberWard(new EmberWardVisuals(this)))), this);
+                new EmberWard(new EmberWardVisuals(this)), new VoidStep(new VoidStepVisuals(), arenas))), this);
 
         // Shared boss-fight engine: one task ticks every live Guardian's attack loop. Each Guardian
         // registers its resume plan in its own constructor.

@@ -29,7 +29,7 @@ public final class RigBody implements Animator {
     /** Ticks between footstep thuds while the base walks. */
     private static final int STEP_TICKS = 12;
 
-    private static final PotionEffect INVISIBLE = new PotionEffect(PotionEffectType.INVISIBILITY,
+    static final PotionEffect INVISIBLE = new PotionEffect(PotionEffectType.INVISIBILITY,
             PotionEffect.INFINITE_DURATION, 0, false, false, false);
 
     private final FightContext ctx;

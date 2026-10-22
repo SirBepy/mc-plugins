@@ -8,8 +8,11 @@ import dev.sirbepy.mc.minibosses.engine.RunningAttack;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
 import dev.sirbepy.mc.minibosses.kit.RecordingMobGoals;
+import dev.sirbepy.mc.minibosses.kit.ScriptedTeleport;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.relic.RelicRanks;
+import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
 import dev.sirbepy.mc.minibosses.sovereign.HollowCrown;
@@ -103,7 +106,7 @@ public abstract class SovereignKitTestBase {
         runtime = new GuardianRuntime(plugin, () -> rng, effects, player -> !airborne.contains(player.getUniqueId()));
         server.getPluginManager().registerEvents(runtime, plugin);
         fight = new SovereignFight(plugin, guardians, new DragonFighters(new NamespacedKey("test", "sovereign-fighters"), clock::get),
-                new SovereignLoot(new HollowCrown(plugin)), new HallOfFame(dir.toFile(), LOG), LOG, runtime, arenas,
+                new SovereignLoot(new HollowCrown(plugin), new RelicRanks(plugin), new Sigils(plugin)), new HallOfFame(dir.toFile(), LOG), LOG, runtime, arenas,
                 bedrock::contains, goals::goals);
         server.getPluginManager().registerEvents(fight, plugin);
         def = RigDefinition.load(ID, LOG).orElseThrow();
@@ -155,6 +158,11 @@ public abstract class SovereignKitTestBase {
 
     protected LivingEntity spawn(Tier tier) {
         return fight.spawn(at(0, 64, 0), tier).orElseThrow();
+    }
+
+    /** Moves the boss as the fight's own blink does: the fight's listener cancels every other teleport of it. */
+    protected void place(LivingEntity boss, Location to) {
+        ScriptedTeleport.run(plugin, boss, () -> boss.teleport(to));
     }
 
     protected FightContext ctx(LivingEntity boss) {

@@ -9,6 +9,7 @@ import dev.sirbepy.mc.minibosses.rig.RigMath;
 import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignKitTestBase;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
@@ -262,6 +263,30 @@ class SovereignRigTest extends SovereignKitTestBase {
             Location to = at((from + i) * 0.3, 64, 0);
             dev.sirbepy.mc.minibosses.kit.ScriptedTeleport.run(plugin, boss, () -> boss.teleport(to));
             runtime.tick();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Tier.class)
+    void everyTierShedsAFewAmbientParticlesInItsGlowColourOfItsOwnKind(Tier tier) {
+        spawn(tier);
+
+        tickRuntime(5);
+
+        int drawn = effects.dust.size() + effects.particles.size();
+        assertTrue(drawn >= 2 && drawn <= 6, "a handful per five ticks, not a cloud: " + drawn);
+        assertTrue(effects.dust.stream().anyMatch(d -> d.color().equals(Color.fromRGB(def.palette(tier)[2]))),
+                "motes in the tier's glow colour (violet, blue, gold)");
+        switch (tier) {
+            case NORMAL -> assertTrue(effects.drew(Particle.END_ROD));
+            case HEROIC -> assertTrue(effects.drew(Particle.PORTAL));
+            case MYTHIC -> {
+                assertTrue(effects.drew(Particle.WITCH));
+                assertTrue(effects.drew(Particle.LARGE_SMOKE), "and dark smoke off the tendrils");
+            }
+        }
+        if (tier != Tier.MYTHIC) {
+            assertFalse(effects.drew(Particle.LARGE_SMOKE), "the smoke is Mythic's alone");
         }
     }
 

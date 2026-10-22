@@ -38,6 +38,7 @@ public final class FightContext {
     private Animator animator = Animator.NONE;
     private int phase;
     private int staggerLeft;
+    private boolean attacking;
 
     /**
      * {@code onGround} is a seam: the live check reads the client-reported flag, which a test cannot
@@ -134,6 +135,20 @@ public final class FightContext {
      */
     public void stagger(int ticks) {
         staggerLeft = Math.max(staggerLeft, ticks);
+    }
+
+    /** Whether the boss is staggered right now. */
+    public boolean staggered() {
+        return staggerLeft > 0;
+    }
+
+    /** Whether an attack is running; false while the boss walks and engages between attacks. */
+    public boolean attacking() {
+        return attacking;
+    }
+
+    void attacking(boolean attacking) {
+        this.attacking = attacking;
     }
 
     /** One tick of stagger used up; false when the boss is not staggered. */

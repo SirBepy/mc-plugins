@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Ground the Sovereign's attacks leave behind for a few seconds: the void pockets of a Mythic Void Mark,
- * which hurt whoever stands in them, and the pits of a collapsed rift, which are only drawn. They belong
+ * which hurt whoever stands in them, and the pits of a collapsed rift or a closed Gravity Well, which are only drawn. They belong
  * to the fight, not to the attack that made them, so they live in a {@link FightTicker} that keeps
  * running between attacks and is closed when the fight ends. A patch is drawn for its whole life (never
  * invisible damage), expires on its own, and at most {@link SovereignTuning#PATCH_MAX} exist at once: a
@@ -62,7 +62,12 @@ final class VoidPatches implements FightTicker {
 
     /** A collapsed rift's pit at {@code at}: drawn for {@link SovereignTuning#RIFT_PIT_TICKS}, harmless. */
     void openPit(Location at, double radius) {
-        add(new Patch(at, radius, now + SovereignTuning.RIFT_PIT_TICKS, 0.0, now));
+        openPit(at, radius, SovereignTuning.RIFT_PIT_TICKS);
+    }
+
+    /** A harmless pit drawn for {@code lifeTicks}: what a closed Gravity Well leaves. */
+    void openPit(Location at, double radius, int lifeTicks) {
+        add(new Patch(at, radius, now + lifeTicks, 0.0, now));
     }
 
     private void add(Patch patch) {

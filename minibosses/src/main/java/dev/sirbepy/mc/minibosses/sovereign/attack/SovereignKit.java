@@ -23,6 +23,8 @@ final class SovereignKit {
 
     /** Ticks the squashed, streaming pose is held around a blink. */
     static final int BLINK_POSE_TICKS = 8;
+    /** Points of a circle's rim that {@link #standableDisc} checks for ground. */
+    private static final int RIM_POINTS = 8;
 
     private SovereignKit() {
     }
@@ -44,6 +46,24 @@ final class SovereignKit {
     }
 
     /**
+     * Whether a disc of {@code radius} around {@code centre} lies wholly inside the area with ground under
+     * its middle and under eight points of its rim: a marked circle a fighter can stand anywhere in.
+     */
+    static boolean standableDisc(FightContext ctx, Location centre, double radius) {
+        if (!standable(ctx, centre)) {
+            return false;
+        }
+        for (int k = 0; k < RIM_POINTS; k++) {
+            double angle = Math.PI * 2 * k / RIM_POINTS;
+            Location rim = centre.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            if (!ctx.area().contains(rim) || !ctx.area().hasGround(rim.getX(), rim.getZ(), centre.getY())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * A random spot within {@code radius} of {@code near} that is standable and at least
      * {@code minSpacing} from every spot in {@code placed}; empty if none is found within
      * {@link SovereignTuning#PLACE_ATTEMPTS} tries. A spot over a void or too close to another is
@@ -60,7 +80,8 @@ final class SovereignKit {
         return Optional.empty();
     }
 
-    private static boolean keepsSpacing(Location candidate, List<Location> placed, double minSpacing) {
+    /** Whether {@code candidate} is at least {@code minSpacing} blocks (on the ground plane) from every spot in {@code placed}. */
+    static boolean keepsSpacing(Location candidate, List<Location> placed, double minSpacing) {
         for (Location other : placed) {
             if (Math.hypot(candidate.getX() - other.getX(), candidate.getZ() - other.getZ()) < minSpacing) {
                 return false;
@@ -97,7 +118,8 @@ final class SovereignKit {
     /**
      * The boss's scripted blink: it vanishes from where it stands and appears on the {@link #landing} nearest
      * {@code wanted}. The only teleport the Sovereign's listener lets through (see {@link ScriptedTeleport});
-     * false, and the boss stays put, when there is no standable ground near {@code wanted}.
+     * false, and the boss stays put, when there is no standable ground near {@code wanted} or the landing would
+     * put the boss inside a fighter ({@link SovereignTuning#BLINK_BODY_CLEARANCE}).
      */
     static boolean blink(FightContext ctx, Location wanted) {
         Optional<Location> landing = landing(ctx, wanted);
@@ -107,6 +129,9 @@ final class SovereignKit {
         LivingEntity boss = ctx.boss();
         Location from = boss.getLocation();
         Location to = landing.get();
+        if (onAFighter(ctx, to, SovereignTuning.BLINK_BODY_CLEARANCE)) {
+            return false;
+        }
         to.setYaw(from.getYaw());
         to.setPitch(from.getPitch());
         ctx.animator().play("blink", BLINK_POSE_TICKS);
@@ -116,6 +141,17 @@ final class SovereignKit {
         ctx.effects().sound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 2.0f, 0.8f);
         ctx.effects().particle(to.getWorld(), Particle.PORTAL, to.getX(), to.getY() + 1.5, to.getZ(), 24, 0.6);
         return true;
+    }
+
+    /** Whether any fighter stands within {@code clearance} blocks of {@code at} on the ground plane. */
+    static boolean onAFighter(FightContext ctx, Location at, double clearance) {
+        for (Player fighter : ctx.fighters()) {
+            Location where = fighter.getLocation();
+            if (Math.hypot(where.getX() - at.getX(), where.getZ() - at.getZ()) < clearance) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -131,8 +167,23 @@ final class SovereignKit {
         if (distance < SovereignTuning.PULL_MIN_DISTANCE) {
             return Optional.empty();
         }
-        Vector direction = toward.normalize();
-        double step = Math.min(Math.min(maxStep, SovereignTuning.PULL_STEP_MAX), distance);
+        return stepDestination(ctx, from, toward.normalize(),
+                Math.min(Math.min(maxStep, SovereignTuning.PULL_STEP_MAX), distance));
+    }
+
+    /**
+     * Where a push from {@code centre} would put a fighter standing at {@code from}, or empty when it must
+     * not happen: the mirror of {@link #pullDestination}, capped at {@link SovereignTuning#PUSH_STEP_MAX} and
+     * halved or skipped by the same rules, so an outward push never carries anyone out of the area or over a gap.
+     */
+    static Optional<Location> pushDestination(FightContext ctx, Location from, Location centre, double maxStep) {
+        Vector away = from.toVector().subtract(centre.toVector()).setY(0);
+        // Exactly on the centre there is no "away"; any direction beats none, and the clamps still apply.
+        Vector direction = away.lengthSquared() < 1.0e-6 ? new Vector(1, 0, 0) : away.normalize();
+        return stepDestination(ctx, from, direction, Math.min(maxStep, SovereignTuning.PUSH_STEP_MAX));
+    }
+
+    private static Optional<Location> stepDestination(FightContext ctx, Location from, Vector direction, double step) {
         for (int tries = 0; tries <= SovereignTuning.PULL_SHORTEN_TRIES; tries++) {
             Location ground = AttackKit.ground(ctx, from.getX() + direction.getX() * step,
                     from.getZ() + direction.getZ() * step, from.getY());
@@ -165,6 +216,13 @@ final class SovereignKit {
     /** Pulls {@code player} one capped step toward {@code centre}; false when {@link #pullDestination} refuses. */
     static boolean pull(FightContext ctx, Player player, Location centre, double maxStep) {
         Optional<Location> to = pullDestination(ctx, player.getLocation(), centre, maxStep);
+        to.ifPresent(player::teleport);
+        return to.isPresent();
+    }
+
+    /** Pushes {@code player} one capped step away from {@code centre}; false when {@link #pushDestination} refuses. */
+    static boolean push(FightContext ctx, Player player, Location centre, double maxStep) {
+        Optional<Location> to = pushDestination(ctx, player.getLocation(), centre, maxStep);
         to.ifPresent(player::teleport);
         return to.isPresent();
     }

@@ -245,4 +245,79 @@ class SovereignKitTest extends SovereignKitTestBase {
         assertEquals(90f, alice.getLocation().getYaw());
         assertEquals(10f, alice.getLocation().getPitch());
     }
+
+    // --- pushes ---
+
+    @Test
+    void aPushMovesAFighterAwayFromTheCentreByAtMostTheCapAndNeverMore() {
+        FightContext ctx = fightContext();
+        Location centre = at(0.5, 64, 0.5);
+
+        Location far = SovereignKit.pushDestination(ctx, at(2.0, 64, 0.5), centre, 99).orElseThrow();
+        assertEquals(2.0 + SovereignTuning.PUSH_STEP_MAX, far.getX(), 1e-6, "capped, whatever the caller asks");
+        assertEquals(0.5, far.getZ(), 1e-6);
+
+        Location small = SovereignKit.pushDestination(ctx, at(2.0, 64, 0.5), centre, 1.0).orElseThrow();
+        assertEquals(3.0, small.getX(), 1e-6, "a smaller ask than the cap is kept");
+    }
+
+    @Test
+    void aFighterExactlyOnTheCentreIsPushedOneWayAndNotLeftOutNorMovedFurtherThanTheCap() {
+        FightContext ctx = fightContext();
+
+        Location to = SovereignKit.pushDestination(ctx, at(0.5, 64, 0.5), at(0.5, 64, 0.5), 99).orElseThrow();
+
+        assertEquals(SovereignTuning.PUSH_STEP_MAX, flat(0.5, 0.5, to.getX(), to.getZ()), 1e-6);
+    }
+
+    @Test
+    void aPushTowardAnEdgeIsShortenedUntilItStaysInsideTheAreaAndSkippedWhenNoneFits() {
+        FightContext ctx = fightContext();
+        Location centre = at(5.0, 64, 0.5);
+
+        Location near = SovereignKit.pushDestination(ctx, at(14.0, 64, 0.5), centre, 99).orElseThrow();
+        assertTrue(ctx.area().contains(near), "never out of the area: " + near);
+        assertTrue(near.getX() - 14.0 < SovereignTuning.PUSH_STEP_MAX, "halved because the full step left the area");
+
+        assertTrue(SovereignKit.pushDestination(ctx, at(14.99, 64, 0.5), centre, 99).isEmpty(),
+                "right at the edge every shortened step still leaves it");
+    }
+
+    @Test
+    void aPushNeverCarriesAFighterOverAHoleOrAcrossAGap() {
+        FightContext ctx = fightContext();
+        dig(10, 14, -3, 3);
+        alice.teleport(at(8.5, 64, 0.5));
+
+        boolean pushed = SovereignKit.push(ctx, alice, at(5.5, 64, 0.5), 99);
+
+        assertTrue(!pushed || hasFloorUnder(alice.getLocation().getX(), alice.getLocation().getZ()), "still on the floor");
+        assertTrue(alice.getLocation().getX() < 10, "and short of the hole: " + alice.getLocation());
+    }
+
+    // --- safe discs and blinks near fighters ---
+
+    @Test
+    void aDiscIsStandableOnlyWhollyInsideTheAreaAndWithGroundUnderItsMiddleAndRim() {
+        FightContext ctx = fightContext();
+        dig(6, 6, 0, 0); // one block of void in the rim of a disc about (4.5, 0.5) of radius 2
+
+        assertTrue(SovereignKit.standableDisc(ctx, at(0.5, 64, 0.5), 2.0));
+        assertFalse(SovereignKit.standableDisc(ctx, at(4.5, 64, 0.5), 2.0), "a hole in the rim");
+        assertFalse(SovereignKit.standableDisc(ctx, at(14.0, 64, 0.5), 2.0), "the rim reaches past the edge of the area");
+        dig(-1, 1, -1, 1);
+        assertFalse(SovereignKit.standableDisc(ctx, at(0.5, 64, 0.5), 2.0), "no ground under the middle");
+    }
+
+    @Test
+    void aBlinkNeverPutsTheBossInsideAFighterButLandsClearOfThem() {
+        LivingEntity boss = spawn(Tier.NORMAL);
+        FightContext ctx = ctx(boss);
+        alice.teleport(at(8.5, 64, 6.5));
+
+        assertFalse(SovereignKit.blink(ctx, at(8.5, 64, 6.5)), "onto a fighter");
+        assertFalse(SovereignKit.blink(ctx, at(8.5 + SovereignTuning.BLINK_BODY_CLEARANCE - 0.2, 64, 6.5)), "into one's body");
+        assertEquals(0.0, boss.getLocation().getX(), 1e-9, "the boss stayed where it was");
+        assertTrue(SovereignKit.blink(ctx, at(8.5 + SovereignTuning.BLINK_BODY_CLEARANCE + 0.2, 64, 6.5)), "just clear of them");
+    }
 }

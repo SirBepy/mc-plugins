@@ -127,6 +127,7 @@ public final class BossBrain {
         }
         BossAttack attack = next.get();
         current = attack.start(ctx);
+        ctx.attacking(true);
         currentId = attack.id();
         lastId = currentId;
         if (attack.cooldownTicks() > 0) {
@@ -144,6 +145,7 @@ public final class BossBrain {
 
     private void finishAttack() {
         current = null;
+        ctx.attacking(false);
         ctx.entities().clearAttackScoped();
     }
 

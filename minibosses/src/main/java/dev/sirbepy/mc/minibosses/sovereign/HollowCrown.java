@@ -21,10 +21,9 @@ import java.util.List;
  * each re-theme a drop-only vanilla item for - a Shulker Shell already comes only from the End, so
  * a player seeing one in a Sovereign's loot reads as "a real End artifact" rather than a confusing
  * reskin of something craftable), held in the off hand for a passive Slow Falling while the
- * Sovereign's own grip on gravity still lingers in it - a deliberate nod to the exposed-sky/void-
- * edge arena the todo's notes call out for this Guardian's Mythic mechanic, even though that
- * mechanic itself is a later dispatch's job. Identified only by the {@code hollow_crown} PDC
- * marker, the same marker-not-name-or-material convention the other two relics use.
+ * Sovereign's own grip on gravity still lingers in it, which suits the exposed-sky, void-edge arena it
+ * is won in. Sneak and swap-hands with it in the off hand is the {@link VoidStep}. Identified only by the
+ * {@code hollow_crown} PDC marker, the same marker-not-name-or-material convention the other two relics use.
  */
 public final class HollowCrown {
 

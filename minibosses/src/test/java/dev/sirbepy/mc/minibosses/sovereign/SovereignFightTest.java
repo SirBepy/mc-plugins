@@ -21,6 +21,8 @@ import dev.sirbepy.mc.minibosses.progress.GuardianKills;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.relic.RelicRanks;
+import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.sovereign.attack.SovereignPlans;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import org.bukkit.Location;
@@ -131,7 +133,7 @@ class SovereignFightTest {
         guardians.load();
 
         hollowCrown = new HollowCrown(plugin);
-        SovereignLoot loot = new SovereignLoot(hollowCrown);
+        SovereignLoot loot = new SovereignLoot(hollowCrown, new RelicRanks(plugin), new Sigils(plugin));
         DragonFighters fighters = new DragonFighters(KEY, clock::get);
         hallOfFame = new HallOfFame(tempDir.toFile(), LOG);
         GuardianKills kills = new GuardianKills(tempDir.toFile(), LOG);
@@ -347,6 +349,27 @@ class SovereignFightTest {
 
         assertTrue(death.getDrops().stream().anyMatch(hollowCrown::isHollowCrown),
                 "a Normal-tier kill must drop the Hollow Crown relic");
+    }
+
+    @Test
+    void aHeroicKillDropsOneVoidSigilAndAMythicKillTwoPlusAMythicOneAlongsideTheRankOneCrown() {
+        Sigils sigils = new Sigils(plugin);
+        alice.teleport(new Location(world, 0, 64, 0));
+        for (Tier tier : new Tier[] {Tier.HEROIC, Tier.MYTHIC}) {
+            LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), tier).orElseThrow();
+            EntityDeathEvent death = death(boss);
+
+            fight.onDeath(death);
+
+            int heroic = death.getDrops().stream().filter(d -> sigils.is(d, SovereignFight.GUARDIAN_ID, Tier.HEROIC))
+                    .mapToInt(ItemStack::getAmount).sum();
+            int mythic = death.getDrops().stream().filter(d -> sigils.is(d, SovereignFight.GUARDIAN_ID, Tier.MYTHIC))
+                    .mapToInt(ItemStack::getAmount).sum();
+            assertEquals(tier == Tier.HEROIC ? 1 : 2, heroic, tier + " Void Sigils");
+            assertEquals(tier == Tier.HEROIC ? 0 : 1, mythic, tier + " Mythic Void Sigils");
+            ItemStack crown = death.getDrops().stream().filter(hollowCrown::isHollowCrown).findFirst().orElseThrow();
+            assertEquals(1, new RelicRanks(plugin).rankOf(crown));
+        }
     }
 
     @Test

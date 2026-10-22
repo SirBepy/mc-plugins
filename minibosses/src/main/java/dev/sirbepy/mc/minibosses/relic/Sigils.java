@@ -36,13 +36,18 @@ public final class Sigils {
     // keep it apart from the plain emeralds the same kill drops.
     // Tyrant: Heroic borrows charcoal (ash) and Mythic blaze powder with a glint override, so neither
     // is mistaken for the gold ingots and nether bricks the same kill drops.
+    // Sovereign: Heroic borrows the amethyst shard (void violet) and Mythic the echo shard with a glint
+    // override, so neither is mistaken for the ender pearls and end stone the same kill drops.
     private static final Map<String, Kind> KINDS = Map.of(
             "overgrown_sentinel", new Kind("Overgrown Sentinel", "Heart of the Wild",
                     "Verdant Sigil", NamedTextColor.GREEN, NamespacedKey.minecraft("turtle_scute"),
                     "Mythic Verdant Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("emerald")),
             "ashen_tyrant", new Kind("Ashen Tyrant", "Ashen Core",
                     "Ashen Sigil", NamedTextColor.RED, NamespacedKey.minecraft("charcoal"),
-                    "Mythic Ashen Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("blaze_powder")));
+                    "Mythic Ashen Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("blaze_powder")),
+            "void_sovereign", new Kind("Void Sovereign", "Hollow Crown",
+                    "Void Sigil", NamedTextColor.DARK_PURPLE, NamespacedKey.minecraft("amethyst_shard"),
+                    "Mythic Void Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("echo_shard")));
 
     private final NamespacedKey guardianKey;
     private final NamespacedKey tierKey;
