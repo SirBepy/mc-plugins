@@ -42,6 +42,20 @@ public final class ChronicleProgress {
         save();
     }
 
+    /**
+     * True from the moment the finale starts until the book is handed over. Stored as "owed" rather
+     * than "given" so players who finished before this flag existed (and already hold the book) are
+     * never given a second one.
+     */
+    public boolean bookOwed(UUID player) {
+        return state.getBoolean(player + ".book-owed");
+    }
+
+    public void setBookOwed(UUID player, boolean owed) {
+        state.set(player + ".book-owed", owed ? true : null);
+        save();
+    }
+
     public boolean hasFragment(UUID player, String guardianId) {
         return state.getStringList(player + ".fragments").contains(guardianId);
     }

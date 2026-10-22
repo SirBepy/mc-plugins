@@ -101,4 +101,44 @@ class ChronicleListenerTest {
 
         assertTrue(Arrays.stream(alice.getInventory().getContents()).allMatch(item -> item == null));
     }
+
+    private long books(PlayerMock player) {
+        return Arrays.stream(player.getInventory().getContents())
+                .filter(item -> item != null && item.getType() == Material.WRITTEN_BOOK).count();
+    }
+
+    @Test
+    void aPlayerWhoLogsOffMidFinaleStillGetsTheBookOnceOnRejoin() {
+        chronicle.progress().setStage(alice.getUniqueId(), chronicle.finaleStage());
+        listener.talk(alice);
+        alice.disconnect();
+        server.getScheduler().performTicks(ChronicleListener.LINE_GAP_TICKS * 5);
+
+        alice.reconnect();
+        assertEquals(1, books(alice), "the book arrives on the next join");
+
+        alice.disconnect();
+        alice.reconnect();
+        assertEquals(1, books(alice), "and only once");
+    }
+
+    @Test
+    void aPlayerWhoStaysGetsTheBookWhenTheFinaleEndsAndNotAgainOnRejoin() {
+        chronicle.progress().setStage(alice.getUniqueId(), chronicle.finaleStage());
+        listener.talk(alice);
+        server.getScheduler().performTicks(ChronicleListener.LINE_GAP_TICKS * 5);
+        assertEquals(1, books(alice));
+
+        alice.disconnect();
+        alice.reconnect();
+        assertEquals(1, books(alice));
+    }
+
+    @Test
+    void aFinishedPlayerFromBeforeTheFlagExistedIsNotHandedAnotherBook() {
+        chronicle.progress().setStage(alice.getUniqueId(), chronicle.doneStage());
+        alice.disconnect();
+        alice.reconnect();
+        assertEquals(0, books(alice));
+    }
 }

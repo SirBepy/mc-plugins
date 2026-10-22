@@ -15,6 +15,7 @@ import dev.sirbepy.mc.minibosses.chronicle.ChronicleCommand;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleListener;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleProgress;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleText;
+import dev.sirbepy.mc.minibosses.chronicle.ChroniclerGuardListener;
 import dev.sirbepy.mc.minibosses.chronicle.ChroniclerNpc;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
@@ -211,6 +212,8 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
     /** The Guardian Chronicles run only where the story key is present; without it the NPC stays away. */
     private void enableChronicles(GuardianKills kills) {
         ChroniclerNpc chronicler = new ChroniclerNpc(this, getDataFolder(), getLogger(), bedrock::isBedrock);
+        // Registered even without the key: `/chronicle admin place` still spawns her bodies.
+        getServer().getPluginManager().registerEvents(new ChroniclerGuardListener(chronicler), this);
         Chronicle chronicle = null;
         ChronicleListener listener = null;
         Optional<ChronicleText> story = unlockChronicles();

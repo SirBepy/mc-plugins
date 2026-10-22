@@ -12,19 +12,11 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityCombustEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityTransformEvent;
-import org.bukkit.event.entity.PlayerLeashEntityEvent;
-import org.bukkit.event.entity.VillagerAcquireTradeEvent;
-import org.bukkit.event.entity.VillagerCareerChangeEvent;
-import org.bukkit.event.entity.VillagerReplenishTradeEvent;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -37,10 +29,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
- * Everything players touch in the Chronicles: talking to the Chronicler (either body; nothing
- * hurts, burns, converts, leashes or trades with her), the fragment each fighter gets on their
+ * Everything players touch in the Chronicles: talking to the Chronicler (either body; keeping her
+ * unharmed is {@link ChroniclerGuardListener}'s job), the fragment each fighter gets on their
  * first kill of a Guardian, reading a fragment, the discovery biome watcher, and the finished book.
  * Lines are spoken one at a time, {@link #LINE_GAP_TICKS} apart, and a player already mid-speech
  * can't start a second one.
@@ -62,22 +55,11 @@ public final class ChronicleListener implements Listener {
         this.fragmentKey = new NamespacedKey(plugin, "chronicle_fragment");
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
+    /** The click itself is cancelled by {@link ChroniclerGuardListener}; this only starts the talk. */
+    @EventHandler
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (!npc.isChronicler(event.getRightClicked())) {
-            return;
-        }
-        event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND) {
+        if (npc.isChronicler(event.getRightClicked()) && event.getHand() == EquipmentSlot.HAND) {
             talk(event.getPlayer());
-        }
-    }
-
-    /** Armor-stand style clicks arrive as this subclass first; only the cancel matters here. */
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onInteractAt(PlayerInteractAtEntityEvent event) {
-        if (npc.isChronicler(event.getRightClicked())) {
-            event.setCancelled(true);
         }
     }
 
@@ -87,14 +69,31 @@ public final class ChronicleListener implements Listener {
         }
         Chronicle.Talk talk = chronicle.talk(player.getUniqueId());
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.6f, 0.8f);
-        speak(player, talk.lines(), false, () -> {
+        speak(player, talk.lines(), false, current -> {
             if (talk.finale()) {
-                finish(player);
+                finish(current);
             }
         });
     }
 
+    /**
+     * A player who logged off while Thessa spoke the finale still owes nothing but a join: the book
+     * is tracked as owed in the progress file, so it is handed over once, on whichever of the end of
+     * the speech or the next join comes first.
+     */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (!speaking.contains(player.getUniqueId())) {
+            finish(player);
+        }
+    }
+
     private void finish(Player player) {
+        if (!chronicle.progress().bookOwed(player.getUniqueId())) {
+            return;
+        }
+        chronicle.progress().setBookOwed(player.getUniqueId(), false);
         player.getInventory().addItem(finishedBook(player)).values()
                 .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
@@ -104,13 +103,15 @@ public final class ChronicleListener implements Listener {
         }
     }
 
+    @SuppressWarnings("deprecation")
     public ItemStack finishedBook(Player player) {
         ChronicleText.Finale finale = chronicle.text().finale();
         ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) book.getItemMeta();
         meta.setTitle(finale.bookTitle());
         meta.setAuthor(finale.bookAuthor());
-        meta.addPages(components(chronicle.bookPages(player.getUniqueId())).toArray(Component[]::new));
+        // Plain-string pages: the story text carries no formatting, and MockBukkit cannot build Component pages.
+        meta.addPage(chronicle.bookPages(player.getUniqueId()).toArray(String[]::new));
         book.setItemMeta(meta);
         return book;
     }
@@ -186,13 +187,14 @@ public final class ChronicleListener implements Listener {
             List<String> echo = chronicle.discover(player.getUniqueId(), biome);
             if (!echo.isEmpty()) {
                 player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 0.6f);
-                speak(player, echo, true, () -> player.sendMessage(Component.text(
+                speak(player, echo, true, current -> current.sendMessage(Component.text(
                         "Your chronicle has a new page. /chronicle", NamedTextColor.GRAY)));
             }
         }
     }
 
-    private void speak(Player player, List<String> lines, boolean echo, Runnable after) {
+    /** {@code after} gets the player's current handle: one who rejoined mid-speech is a new object. */
+    private void speak(Player player, List<String> lines, boolean echo, Consumer<Player> after) {
         speaking.add(player.getUniqueId());
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
@@ -206,59 +208,11 @@ public final class ChronicleListener implements Listener {
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             speaking.remove(player.getUniqueId());
-            if (player.isOnline()) {
-                after.run();
+            Player current = Bukkit.getPlayer(player.getUniqueId());
+            if (current != null) {
+                after.accept(current);
             }
         }, Math.max(0, lines.size() - 1) * LINE_GAP_TICKS + 1);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onDamage(EntityDamageEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onCombust(EntityCombustEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onTransform(EntityTransformEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onLeash(PlayerLeashEntityEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onCareerChange(VillagerCareerChangeEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onAcquireTrade(VillagerAcquireTradeEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onReplenish(VillagerReplenishTradeEvent event) {
-        if (npc.isChronicler(event.getEntity())) {
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler

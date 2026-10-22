@@ -73,6 +73,7 @@ public final class Chronicle {
         }
         if (stage == finaleStage()) {
             progress.setStage(player, doneStage());
+            progress.setBookOwed(player, true);
             return new Talk(resolve(text.finale().lines(), player), true);
         }
         ChronicleText.Chapter chapter = text.chapters().get((stage - 1) / 2);

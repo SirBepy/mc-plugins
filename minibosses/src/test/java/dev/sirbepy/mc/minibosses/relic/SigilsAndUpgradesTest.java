@@ -7,14 +7,23 @@ import dev.sirbepy.mc.minibosses.sentinel.SentinelLoot;
 import dev.sirbepy.mc.minibosses.sovereign.HollowCrown;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import io.papermc.paper.event.player.PlayerPurchaseEvent;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.Crafter;
+import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.inventory.CraftingInventory;
+import org.bukkit.inventory.CraftingRecipe;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.MerchantInventory;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +34,7 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.plugin.PluginMock;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
 
@@ -324,6 +334,55 @@ class SigilsAndUpgradesTest {
         server.getPluginManager().callEvent(new PrepareItemCraftEvent(grid, alice.openInventory(grid), false));
 
         assertNotNull(grid.getResult(), "the guard only blocks sigils");
+    }
+
+    @Test
+    void aCrafterHoldingASigilCraftsNothingButPlainPaperStillDoes() {
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils), plugin);
+        World world = server.addSimpleWorld("crafters");
+        Block withSigil = world.getBlockAt(0, 64, 0);
+        withSigil.setType(Material.CRAFTER);
+        ((Crafter) withSigil.getState()).getInventory().setItem(0, heroic());
+        Block plain = world.getBlockAt(4, 64, 0);
+        plain.setType(Material.CRAFTER);
+        ((Crafter) plain.getState()).getInventory().setItem(0, new ItemStack(Material.PAPER));
+        CraftingRecipe recipe = (CraftingRecipe) server.getRecipesFor(new ItemStack(Material.BOOK)).getFirst();
+
+        CrafterCraftEvent blocked = new CrafterCraftEvent(withSigil, recipe, new ItemStack(Material.BOOK));
+        CrafterCraftEvent allowed = new CrafterCraftEvent(plain, recipe, new ItemStack(Material.BOOK));
+        server.getPluginManager().callEvent(blocked);
+        server.getPluginManager().callEvent(allowed);
+
+        assertTrue(blocked.isCancelled(), "a sigil in a Crafter must not be consumed");
+        assertFalse(allowed.isCancelled(), "the guard only blocks sigils");
+    }
+
+    @Test
+    void aVillagerTradeWithASigilInItsInputIsRefusedButPlainPaperTrades() {
+        // MockBukkit cannot open a merchant view, so a stand-in inventory serves the two input slots.
+        ItemStack[] slots = new ItemStack[2];
+        MerchantInventory input = (MerchantInventory) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{MerchantInventory.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("getItem")) {
+                        return slots[(int) args[0]];
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils, player -> input), plugin);
+        Merchant merchant = (Merchant) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Merchant.class},
+                (proxy, method, args) -> null);
+        MerchantRecipe trade = new MerchantRecipe(new ItemStack(Material.EMERALD), 16);
+        trade.addIngredient(new ItemStack(Material.PAPER, 24));
+
+        slots[0] = heroic();
+        PlayerPurchaseEvent blocked = new PlayerPurchaseEvent(alice, merchant, trade, true, true);
+        server.getPluginManager().callEvent(blocked);
+        slots[0] = new ItemStack(Material.PAPER, 24);
+        PlayerPurchaseEvent allowed = new PlayerPurchaseEvent(alice, merchant, trade, true, true);
+        server.getPluginManager().callEvent(allowed);
+
+        assertTrue(blocked.isCancelled(), "a sigil must not be sold as paper");
+        assertFalse(allowed.isCancelled(), "the guard only blocks sigils");
     }
 
     private ItemStack tyrantHeroic() {
