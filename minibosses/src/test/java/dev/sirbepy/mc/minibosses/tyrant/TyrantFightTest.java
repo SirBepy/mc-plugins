@@ -16,6 +16,8 @@ import dev.sirbepy.mc.minibosses.progress.GuardianKills;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.relic.RelicRanks;
+import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import org.bukkit.Location;
@@ -26,6 +28,7 @@ import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BossBar;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.WitherSkeleton;
 import org.bukkit.event.EventHandler;
@@ -112,7 +115,7 @@ class TyrantFightTest {
         guardians.load();
 
         ashenCore = new AshenCore(plugin);
-        TyrantLoot loot = new TyrantLoot(ashenCore);
+        TyrantLoot loot = new TyrantLoot(ashenCore, new RelicRanks(plugin), new Sigils(plugin));
         DragonFighters fighters = new DragonFighters(KEY, clock::get);
         hallOfFame = new HallOfFame(tempDir.toFile(), LOG);
         GuardianKills kills = new GuardianKills(tempDir.toFile(), LOG);
@@ -335,6 +338,41 @@ class TyrantFightTest {
 
         assertTrue(death.getDrops().stream().anyMatch(ashenCore::isAshenCore),
                 "a Normal-tier kill must drop the Ashen Core relic");
+    }
+
+    @Test
+    void aHeroicKillDropsOneAshenSigilAndAMythicKillTwoPlusAMythicOneThroughTheFightsOwnDeathHandler() {
+        Sigils sigils = new Sigils(plugin);
+        for (Tier tier : new Tier[] {Tier.HEROIC, Tier.MYTHIC}) {
+            alice.teleport(new Location(world, 0, 64, 0));
+            LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), tier).orElseThrow();
+            EntityDeathEvent death = new EntityDeathEvent(boss,
+                    DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
+
+            fight.onDeath(death);
+
+            int heroic = death.getDrops().stream().filter(d -> sigils.is(d, TyrantFight.GUARDIAN_ID, Tier.HEROIC))
+                    .mapToInt(ItemStack::getAmount).sum();
+            int mythic = death.getDrops().stream().filter(d -> sigils.is(d, TyrantFight.GUARDIAN_ID, Tier.MYTHIC))
+                    .mapToInt(ItemStack::getAmount).sum();
+            assertEquals(tier == Tier.HEROIC ? 1 : 2, heroic, tier + " Ashen Sigils");
+            assertEquals(tier == Tier.HEROIC ? 0 : 1, mythic, tier + " Mythic Ashen Sigils");
+            assertTrue(death.getDrops().stream().anyMatch(ashenCore::isAshenCore), "and the Core, as before");
+            runtime.shutdown();
+            world.getEntities().stream().filter(e -> !(e instanceof org.bukkit.entity.Player)).forEach(Entity::remove);
+        }
+    }
+
+    @Test
+    void aTestRehearsalDropsNoSigilsEither() {
+        LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.MYTHIC).orElseThrow();
+        TestFight.mark(boss, TestFight.key(plugin));
+        EntityDeathEvent death = new EntityDeathEvent(boss,
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>());
+
+        fight.onDeath(death);
+
+        assertTrue(death.getDrops().isEmpty());
     }
 
     @Test

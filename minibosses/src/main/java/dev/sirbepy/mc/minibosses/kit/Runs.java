@@ -101,6 +101,22 @@ public final class Runs {
         };
     }
 
+    /** Does nothing for {@code ticks} ticks, then finishes: the wind-up between an attack's pose and its first warning. */
+    public static RunningAttack pause(int ticks) {
+        return new RunningAttack() {
+            private int left = ticks;
+
+            @Override
+            public boolean tick() {
+                return --left <= 0;
+            }
+
+            @Override
+            public void cancel() {
+            }
+        };
+    }
+
     /** {@code first}, then whatever {@code next} builds once it is done; a null from {@code next} ends the attack there. */
     public static RunningAttack then(RunningAttack first, Supplier<RunningAttack> next) {
         return new RunningAttack() {

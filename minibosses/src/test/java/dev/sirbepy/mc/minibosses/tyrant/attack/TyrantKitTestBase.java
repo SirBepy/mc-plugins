@@ -9,6 +9,8 @@ import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.relic.RelicRanks;
+import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
@@ -17,6 +19,8 @@ import dev.sirbepy.mc.minibosses.tyrant.TyrantLoot;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +37,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
@@ -88,7 +93,7 @@ public abstract class TyrantKitTestBase {
         runtime = new GuardianRuntime(plugin, () -> new Random(1), effects, player -> !airborne.contains(player.getUniqueId()));
         server.getPluginManager().registerEvents(runtime, plugin);
         fight = new TyrantFight(plugin, guardians, new DragonFighters(new NamespacedKey("test", "tyrant-fighters"), clock::get),
-                new TyrantLoot(new AshenCore(plugin)), new HallOfFame(dir.toFile(), LOG), LOG, runtime, arenas, bedrock::contains);
+                new TyrantLoot(new AshenCore(plugin), new RelicRanks(plugin), new Sigils(plugin)), new HallOfFame(dir.toFile(), LOG), LOG, runtime, arenas, bedrock::contains);
         server.getPluginManager().registerEvents(fight, plugin);
         def = RigDefinition.load(ID, LOG).orElseThrow();
     }
@@ -147,6 +152,22 @@ public abstract class TyrantKitTestBase {
             }
         }
         return -1;
+    }
+
+    /** A player who survives every hit of a Mythic attack, so a test can read each one off the health bar. */
+    protected static void tough(PlayerMock player) {
+        player.getAttribute(Attribute.MAX_HEALTH).setBaseValue(400.0);
+        player.setHealth(400.0);
+    }
+
+    /** Where {@code particle} was drawn, in the order it was drawn. */
+    protected List<RecordingEffects.Mote> motes(Particle particle) {
+        return effects.particles.stream().filter(m -> m.particle() == particle).toList();
+    }
+
+    /** Horizontal distance from {@code mote} to the point {@code x, z}. */
+    protected static double flatDistance(RecordingEffects.Mote mote, double x, double z) {
+        return Math.hypot(mote.x() - x, mote.z() - z);
     }
 
     protected boolean isHeld(LivingEntity boss) {

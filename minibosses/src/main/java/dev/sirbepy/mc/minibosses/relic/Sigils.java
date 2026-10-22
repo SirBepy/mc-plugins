@@ -31,13 +31,18 @@ public final class Sigils {
                         String mythicName, NamedTextColor mythicColor, NamespacedKey mythicModel) {
     }
 
-    // Heroic borrows the turtle scute (a pale green scale) and Mythic the emerald with a glint
-    // override: the emerald's colour reads "Sentinel" at a glance, and the glint plus gold name
+    // Sentinel: Heroic borrows the turtle scute (a pale green scale) and Mythic the emerald with a
+    // glint override: the emerald's colour reads "Sentinel" at a glance, and the glint plus gold name
     // keep it apart from the plain emeralds the same kill drops.
+    // Tyrant: Heroic borrows charcoal (ash) and Mythic blaze powder with a glint override, so neither
+    // is mistaken for the gold ingots and nether bricks the same kill drops.
     private static final Map<String, Kind> KINDS = Map.of(
             "overgrown_sentinel", new Kind("Overgrown Sentinel", "Heart of the Wild",
                     "Verdant Sigil", NamedTextColor.GREEN, NamespacedKey.minecraft("turtle_scute"),
-                    "Mythic Verdant Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("emerald")));
+                    "Mythic Verdant Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("emerald")),
+            "ashen_tyrant", new Kind("Ashen Tyrant", "Ashen Core",
+                    "Ashen Sigil", NamedTextColor.RED, NamespacedKey.minecraft("charcoal"),
+                    "Mythic Ashen Sigil", NamedTextColor.GOLD, NamespacedKey.minecraft("blaze_powder")));
 
     private final NamespacedKey guardianKey;
     private final NamespacedKey tierKey;
@@ -66,7 +71,7 @@ public final class Sigils {
                 gray("Shed by the " + kind.guardianName() + "."),
                 gray(mythic
                         ? "At a smithing table, raises a rank II " + kind.relicName() + " to rank III."
-                        : "At a smithing table, two raise a " + kind.relicName() + " to rank II.")));
+                        : "At a smithing table, two raise " + withArticle(kind.relicName()) + " to rank II.")));
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         pdc.set(guardianKey, PersistentDataType.STRING, guardianId);
         pdc.set(tierKey, PersistentDataType.STRING, tier.name());
@@ -104,6 +109,10 @@ public final class Sigils {
     public boolean is(ItemStack item, String guardianId, Tier tier) {
         return guardianOf(item).filter(guardianId::equals).isPresent()
                 && tierOf(item).filter(tier::equals).isPresent();
+    }
+
+    private static String withArticle(String noun) {
+        return ("AEIOU".indexOf(Character.toUpperCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
     }
 
     private static Component gray(String text) {

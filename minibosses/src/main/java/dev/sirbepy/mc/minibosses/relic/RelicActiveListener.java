@@ -20,7 +20,7 @@ import java.util.function.LongSupplier;
  * Fires a relic's {@link RelicActive} on sneak + the swap-hands key while the relic sits in the
  * off hand. The swap is always cancelled for such a press, so the relic stays put whether the
  * ability fired or was still recharging. A Guardian whose relic has no registered active (the
- * Ashen Core and Hollow Crown for now) swaps hands as usual. Cooldowns are per player and per
+ * Hollow Crown for now) swaps hands as usual. Cooldowns are per player and per
  * ability, in memory only: a restart clears them.
  */
 public final class RelicActiveListener implements Listener {

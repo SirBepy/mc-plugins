@@ -14,6 +14,7 @@ import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.GuardianTierRow;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
+import dev.sirbepy.mc.minibosses.tyrant.attack.AshenMinions;
 import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,6 +26,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
@@ -220,6 +222,12 @@ public final class TyrantFight implements Listener {
         if (event.isCancelled()) {
             return;
         }
+        if (event instanceof EntityDamageByEntityEvent byEntity && onTheFightsSide(byEntity.getDamager())
+                && onTheFightsSide(event.getEntity())) {
+            // The boss and its Ashen minions never hurt one another, whatever stray blow or blast lands.
+            event.setCancelled(true);
+            return;
+        }
         if (event.getEntity() instanceof LivingEntity boss && isOurs(boss)) {
             fighters.onDamage(event, boss);
             if (event instanceof EntityDamageByEntityEvent byEntity && boss instanceof Mob mob
@@ -241,6 +249,11 @@ public final class TyrantFight implements Listener {
         }
     }
 
+    /** The Tyrant itself or one of the Ashen minions it summoned. */
+    private boolean onTheFightsSide(Entity entity) {
+        return AshenMinions.isMinion(entity) || (entity instanceof LivingEntity living && isOurs(living));
+    }
+
     private void updateBossBar(LivingEntity boss, double health) {
         BossBar bar = bossBars.get(boss.getUniqueId());
         AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
@@ -252,6 +265,12 @@ public final class TyrantFight implements Listener {
     @EventHandler
     public void onDeath(EntityDeathEvent event) {
         LivingEntity boss = event.getEntity();
+        if (AshenMinions.isMinion(boss)) {
+            // A minion is part of the fight, not a reward: no loot, no experience.
+            event.getDrops().clear();
+            event.setDroppedExp(0);
+            return;
+        }
         if (!isOurs(boss)) {
             return;
         }

@@ -72,6 +72,12 @@ public final class FightEntities {
         return entities.size();
     }
 
+    /** Removes one tracked entity ahead of the fight's end (an add that timed out or died) and forgets it. */
+    public void despawn(Entity entity) {
+        entities.remove(entity);
+        entity.remove();
+    }
+
     /** Removes what the finished or cancelled attack spawned; entities that last the fight stay. */
     public void clearAttackScoped() {
         for (Iterator<Map.Entry<Entity, Boolean>> it = entities.entrySet().iterator(); it.hasNext(); ) {

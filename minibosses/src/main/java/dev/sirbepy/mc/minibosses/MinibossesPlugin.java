@@ -44,6 +44,8 @@ import dev.sirbepy.mc.minibosses.sovereign.VoidPullAbility;
 import dev.sirbepy.mc.minibosses.sovereign.VoidStepAbility;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
+import dev.sirbepy.mc.minibosses.tyrant.EmberWard;
+import dev.sirbepy.mc.minibosses.tyrant.EmberWardVisuals;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantDiscovery;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantFight;
 import dev.sirbepy.mc.minibosses.tyrant.TyrantLoot;
@@ -134,7 +136,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         DragonFighters tyrantFighters = new DragonFighters(new NamespacedKey(this, "tyrant-fighters"),
                 System::currentTimeMillis);
         ashenCore = new AshenCore(this);
-        TyrantLoot tyrantLoot = new TyrantLoot(ashenCore);
+        TyrantLoot tyrantLoot = new TyrantLoot(ashenCore, relicRanks, sigils);
         tyrantFight = new TyrantFight(this, guardians, tyrantFighters, tyrantLoot, hallOfFame, getLogger(),
                 runtime, arenas, bedrock::isBedrock);
         dev.sirbepy.mc.minibosses.tyrant.SummonCooldown tyrantCooldown =
@@ -174,7 +176,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(sovereignDiscovery, this);
 
         // Relic ranks: sigil drops are in the loot tables; this block adds the smithing upgrade,
-        // the sigil guard, and the sneak + swap-hands active (only the Heart has one so far).
+        // the sigil guard, and the sneak + swap-hands actives (the Heart's and the Core's; the Crown has none yet).
         Relics relics = new Relics();
         relics.register(SentinelFight.GUARDIAN_ID, Material.HEART_OF_THE_SEA, heartOfTheWild::isHeartOfTheWild);
         relics.register(TyrantFight.GUARDIAN_ID, Material.NETHER_STAR, ashenCore::isAshenCore);
@@ -185,7 +187,8 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(relicUpgrades, this);
         getServer().getPluginManager().registerEvents(new SigilGuardListener(sigils), this);
         getServer().getPluginManager().registerEvents(new RelicActiveListener(relics, relicRanks,
-                System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)))), this);
+                System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)),
+                new EmberWard(new EmberWardVisuals(this)))), this);
 
         // Shared boss-fight engine: one task ticks every live Guardian's attack loop. The Sentinel and
         // the Tyrant register their resume plans in their own constructors; the Sovereign has none yet.

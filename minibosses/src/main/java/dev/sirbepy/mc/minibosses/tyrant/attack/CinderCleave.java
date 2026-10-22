@@ -55,7 +55,8 @@ public final class CinderCleave implements BossAttack {
         return Runs.held(ctx, this::begin);
     }
 
-    private RunningAttack begin(FightContext ctx) {
+    /** The cleave without its body hold, for {@link CleaveStompCombo}, which holds the body through the whole chain. */
+    RunningAttack begin(FightContext ctx) {
         Tier tier = ctx.tier();
         int warn = TyrantTuning.cleaveWarnTicks(tier);
         double base = AttackKit.baseDamage(ctx, TyrantTuning.FALLBACK_BASE_DAMAGE);
@@ -176,8 +177,6 @@ public final class CinderCleave implements BossAttack {
 
     /** The greatsword's tip in {@code pose}, from the model's own anchor; null for a boss with no model. */
     private Location bladeTip(FightContext ctx, String pose, Location feet) {
-        return AttackKit.body(ctx)
-                .map(b -> RigMath.anchor(b.rig().definition(), ctx.tier(), pose, "blade_tip", feet))
-                .orElse(null);
+        return TyrantKit.anchor(ctx, pose, "blade_tip", feet);
     }
 }

@@ -17,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,12 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CinderCleaveTest extends TyrantKitTestBase {
 
     private static final double HIT = BASE * TyrantTuning.CLEAVE_DAMAGE_MULTIPLE;
-
-    /** A player who survives every hit of a Mythic cleave, so a test can read each one off the health bar. */
-    private static void tough(PlayerMock player) {
-        player.getAttribute(Attribute.MAX_HEALTH).setBaseValue(400.0);
-        player.setHealth(400.0);
-    }
 
     // --- the arc ---
 
@@ -375,7 +371,7 @@ class CinderCleaveTest extends TyrantKitTestBase {
     // --- the engine runs it ---
 
     @Test
-    void aLoneAttackRepeatsAndTheBossIsFreeToWalkAndMeleeBetweenSwings() {
+    void thePhaseKeepsPickingFromItsPoolAndTheBossIsFreeToWalkAndMeleeBetweenAttacks() {
         LivingEntity boss = spawn(Tier.NORMAL);
         tough(alice);
         BossBrain brain = runtime.get(boss.getUniqueId()).orElseThrow();
@@ -383,12 +379,16 @@ class CinderCleaveTest extends TyrantKitTestBase {
         int starts = 0;
         int freeTicks = 0;
         boolean wasRunning = false;
-        for (int tick = 0; tick < 400; tick++) {
+        String previous = null;
+        for (int tick = 0; tick < 700; tick++) {
             runtime.tick();
             boolean running = brain.currentAttackId().isPresent();
             if (running && !wasRunning) {
                 starts++;
-                assertEquals(CinderCleave.ID, brain.currentAttackId().get());
+                String id = brain.currentAttackId().get();
+                assertTrue(List.of(CinderCleave.ID, FlameBarrage.ID).contains(id), "the first phase's pool: " + id);
+                assertFalse(id.equals(previous), "a pool of several never repeats the attack it just used");
+                previous = id;
             }
             if (!running && starts > 0 && !isHeld(boss)) {
                 freeTicks++;
@@ -396,9 +396,9 @@ class CinderCleaveTest extends TyrantKitTestBase {
             wasRunning = running;
         }
 
-        assertTrue(starts >= 4, "the same attack is picked again and again: " + starts);
+        assertTrue(starts >= 4, "attacks keep coming: " + starts);
         assertTrue(freeTicks >= 3 * TyrantTuning.gapTicks(Tier.NORMAL, 0) / 2,
                 "the AI is let go for the gap between swings: " + freeTicks);
-        assertTrue(alice.getHealth() < 400.0 - 2 * HIT, "and the swings keep landing");
+        assertTrue(alice.getHealth() < 400.0 - 2 * HIT, "and the attacks keep landing");
     }
 }
