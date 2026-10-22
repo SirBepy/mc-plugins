@@ -27,10 +27,13 @@ const playersDir = path.join(runDir, 'plugins', 'Almanac', 'players');
 const originalConfig = fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : null;
 
 const TEST_CONFIG = `drops:
-  farming: { common: 1.0, uncommon: 1.0, rare: 1.0 }
-  fishing: { common: 1.0, uncommon: 1.0, rare: 1.0 }
-  breeding: { common: 1.0, uncommon: 1.0, rare: 1.0 }
+  farming: { common: 1.0, uncommon: 1.0, rare: 1.0, epic: 0, legendary: 0 }
+  fishing: { common: 1.0, uncommon: 1.0, rare: 1.0, epic: 0, legendary: 0 }
+  breeding: { common: 1.0, uncommon: 1.0, rare: 1.0, epic: 0, legendary: 0 }
   max-final-chance: 1.0
+  # No 10 minute lock and no crop/time/weather fit, so every valid event drops exactly one piece.
+  lock-minutes: 0
+  ignore-restrictions: true
   missing-bias: 0.7
 breeding:
   roll-cooldown-seconds: 30

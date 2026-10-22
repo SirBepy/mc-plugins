@@ -8,6 +8,8 @@ import java.util.Optional;
 
 /** Declared rarest first, which is the order the drop engine rolls them in. */
 public enum Tier {
+    LEGENDARY(NamedTextColor.RED),
+    EPIC(NamedTextColor.GOLD),
     RARE(NamedTextColor.LIGHT_PURPLE),
     UNCOMMON(NamedTextColor.AQUA),
     COMMON(NamedTextColor.WHITE);

@@ -2,6 +2,7 @@ package dev.sirbepy.mc.almanac.listener;
 
 import dev.sirbepy.mc.almanac.Announcer;
 import dev.sirbepy.mc.almanac.AlmanacService;
+import dev.sirbepy.mc.almanac.drop.DropContext;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
 import dev.sirbepy.mc.almanac.model.Category;
 import org.bukkit.GameMode;
@@ -48,7 +49,8 @@ public final class HarvestListener implements Listener {
         if (!countsAsFarming(player, event.getBlock().getType(), event.getBlock().getBlockData())) {
             return;
         }
-        engine.roll(player.getUniqueId(), Category.FARMING).ifPresent(grant -> announcer.announce(player, grant));
+        DropContext context = DropContext.of(event.getBlock().getWorld(), event.getBlock().getType().name());
+        engine.roll(player.getUniqueId(), Category.FARMING, context).ifPresent(grant -> announcer.announce(player, grant));
     }
 
     /** Runs in the same break, so the extra item is part of that harvest's drop list and can't loop. */

@@ -141,8 +141,12 @@ public final class AlmanacMenus {
         int count = owned.count(piece.id());
         String tier = piece.tier().key();
         if (count == 0) {
+            List<String> hidden = new ArrayList<>(List.of("Not found yet", "Tier: " + tier));
+            if (!piece.hint().isEmpty()) {
+                hidden.add("Hint: " + piece.hint() + ".");
+            }
             return Icons.named(new ItemStack(Material.GRAY_STAINED_GLASS_PANE), piece.name(), NamedTextColor.DARK_GRAY,
-                    List.of("Not found yet", "Tier: " + tier), LORE, HIGHLIGHT);
+                    hidden, LORE, HIGHLIGHT);
         }
         List<String> lore = new ArrayList<>();
         lore.add(piece.description());

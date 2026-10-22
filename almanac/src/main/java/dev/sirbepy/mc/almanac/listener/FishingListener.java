@@ -2,9 +2,12 @@ package dev.sirbepy.mc.almanac.listener;
 
 import dev.sirbepy.mc.almanac.AlmanacService;
 import dev.sirbepy.mc.almanac.Announcer;
+import dev.sirbepy.mc.almanac.drop.DropContext;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
 import dev.sirbepy.mc.almanac.model.Category;
 import dev.sirbepy.mc.almanac.model.SetIds;
+import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
@@ -49,6 +52,18 @@ public final class FishingListener implements Listener {
             return;
         }
         var player = event.getPlayer();
-        engine.roll(player.getUniqueId(), Category.FISHING).ifPresent(grant -> announcer.announce(player, grant));
+        DropContext context = DropContext.of(player.getWorld(), catchKey(event.getCaught()));
+        engine.roll(player.getUniqueId(), Category.FISHING, context).ifPresent(grant -> announcer.announce(player, grant));
+    }
+
+    /** The four fish name themselves; anything else pulled out of the water (treasure, junk) is "junk". */
+    private static String catchKey(Entity caught) {
+        if (caught instanceof Item item) {
+            Material type = item.getItemStack().getType();
+            if (type == Material.COD || type == Material.SALMON || type == Material.TROPICAL_FISH || type == Material.PUFFERFISH) {
+                return type.name();
+            }
+        }
+        return "junk";
     }
 }

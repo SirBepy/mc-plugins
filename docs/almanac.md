@@ -48,10 +48,22 @@ GUI. Players can trade duplicates, one trade session per player pair per 24 h.
 
 ### 2.3 Drop engine
 - One roll per valid event, in this order: (1) pick tier by independent chances, rarest first:
-  rare, uncommon, common; at most one piece drops per event. (2) choose a piece of that category
-  and tier; with `missing-bias` (default 0.7) pick among pieces the player lacks if any exist.
-- Base chances (config, `drops.<category>.<tier>`): farming common 0.12, uncommon 0.06, rare 0.02;
-  fishing common 0.12, uncommon 0.06, rare 0.02; breeding common 0.30, uncommon 0.20, rare 0.05.
+  legendary, epic, rare, uncommon, common; at most one piece drops per event. A tier is only rolled when
+  some piece in it fits the event (see "Sources and conditions"). (2) choose a piece of that category
+  and tier that fits; with `missing-bias` (default 0.7) pick among fitting pieces the player lacks.
+- Base chances (config, `drops.<category>.<tier>`, tuned 2026-10-22 after Coffiebag cleared all 18 farming
+  pieces in five minutes): farming common 0.004, uncommon 0.002, rare 0.0006, epic 0.00018, legendary 0.00006;
+  fishing 0.012 / 0.006 / 0.002 / 0.0006 / 0.0002; breeding 0.03 / 0.02 / 0.005 / 0.0015 / 0.0005.
+  Farming is lowest because one big farm makes hundreds of events a minute.
+- Drop lock: after a drop of any kind a player gets no further drop in any category for
+  `drops.lock-minutes` (10). A miss does not start it; it is in memory and survives a relog, not a restart.
+- Sources and conditions: each piece in sets.yml may list `sources` (crop block, fish kind or `junk`, or
+  baby entity type) and `when` (alternatives of time and weather, `a+b` means both at once). Times: dawn,
+  day, dusk, night from the overworld clock (the Nether and End read the overworld's); rain is true in a
+  thunderstorm too. Locked pieces show only the time/weather half as a hint. Every crop is a source of some
+  piece and every time and weather appears in every category; every epic and legendary piece needs a
+  thunderstorm or dusk rain. The datapack's tomatoes grow as beetroot blocks (UNVERIFIED on the live
+  world), so beetroots covers them. `drops.ignore-restrictions: true` is for test servers only.
 - Multiplier: `mult = 1 + (HarvestingArts ? 0.5 : 0) + (BountifulHarvest ? 1.0 : 0)` (additive, so
   both = 2.5x), applied to the base chance of every category. Final chance per tier is capped at
   `drops.max-final-chance` = 0.40. Bountiful Harvest and Harvesting Arts never touch shiny chance or
@@ -62,7 +74,9 @@ GUI. Players can trade duplicates, one trade session per player pair per 24 h.
 
 ### 2.4 Sets (sets.yml; names fixed by the wish, member piece names are the builder's flavor)
 Farming: **Green Thumb** (4 pieces), **Master Botanist** (4), **Harvesting Arts** (4),
-**Bountiful Harvest** (6, all tier rare).
+**Bountiful Harvest** (6: 3 epic, 3 legendary). Epic and legendary pieces were re-tiered from rare on
+2026-10-22: Harvest Bell, Golden Sickle, Tideglass, Blessed Cradle and Egg Basket are epic; Pearl Abacus,
+Golden Feather and Antler Crest are legendary.
 Fishing: **Angler's Instinct** (4), **Merchant's Eye** (4).
 Breeding: **Gentle Hand** (4), **Master Breeder** (5), **Keeper of the Flock** (5), **Keeper of the Herd** (5).
 Archivist's Blessing is NOT a collectible set: it is the activity-completion meta reward (section 2.6).

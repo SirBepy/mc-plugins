@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.almanac.listener;
 
 import dev.sirbepy.mc.almanac.Announcer;
+import dev.sirbepy.mc.almanac.drop.DropContext;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
 import dev.sirbepy.mc.almanac.model.Category;
 import org.bukkit.entity.Player;
@@ -23,7 +24,8 @@ public final class BreedingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreed(EntityBreedEvent event) {
         if (event.getBreeder() instanceof Player player) {
-            engine.roll(player.getUniqueId(), Category.BREEDING).ifPresent(grant -> announcer.announce(player, grant));
+            DropContext context = DropContext.of(event.getEntity().getWorld(), event.getEntityType().name());
+            engine.roll(player.getUniqueId(), Category.BREEDING, context).ifPresent(grant -> announcer.announce(player, grant));
         }
     }
 }

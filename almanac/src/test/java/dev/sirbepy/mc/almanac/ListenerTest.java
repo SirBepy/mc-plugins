@@ -53,8 +53,15 @@ class ListenerTest extends AlmanacTestBase {
         return block;
     }
 
+    // The test world is at tick 0 (dawn) with clear weather. Wheat at dawn fits an uncommon and a common piece
+    // and nothing rarer, so a tier with no fitting piece is never rolled: uncommon misses, common hits.
     private void commonRollSucceeds() {
-        dice.queueDoubles(0.99, 0.99, 0.01);
+        dice.queueDoubles(0.99, 0.001);
+    }
+
+    // A cod at dawn fits only the Tackle Box, so the common roll is the only one made.
+    private void fishRollSucceeds() {
+        dice.queueDoubles(0.01);
     }
 
     @Test
@@ -69,7 +76,7 @@ class ListenerTest extends AlmanacTestBase {
         commonRollSucceeds();
         server.getPluginManager().callEvent(new BlockBreakEvent(crop(Material.WHEAT, 6), alice));
         assertEquals(0, totalOwned(alice));
-        assertEquals(3, dice.leftover().size(), "the dice were not touched");
+        assertEquals(2, dice.leftover().size(), "the dice were not touched");
     }
 
     @Test
@@ -187,7 +194,7 @@ class ListenerTest extends AlmanacTestBase {
 
     @Test
     void catchingAFishRollsAPiece() {
-        commonRollSucceeds();
+        fishRollSucceeds();
         fish(PlayerFishEvent.State.CAUGHT_FISH, world.dropItem(new Location(world, 0, 64, 0), new ItemStack(Material.COD)), hook(new HookState()));
         assertEquals(1, totalOwned(alice));
         assertEquals(Category.FISHING, catalog.pieces().stream().filter(p -> owns(alice, p.id())).findFirst().orElseThrow().category());
@@ -195,7 +202,7 @@ class ListenerTest extends AlmanacTestBase {
 
     @Test
     void anEmptyCastNeverRolls() {
-        commonRollSucceeds();
+        fishRollSucceeds();
         fish(PlayerFishEvent.State.FAILED_ATTEMPT, null, hook(new HookState()));
         fish(PlayerFishEvent.State.REEL_IN, null, hook(new HookState()));
         fish(PlayerFishEvent.State.BITE, null, hook(new HookState()));
@@ -204,7 +211,7 @@ class ListenerTest extends AlmanacTestBase {
 
     @Test
     void anItemHookedAsAnEntityRollsButARealMobDoesNot() {
-        commonRollSucceeds();
+        fishRollSucceeds();
         fish(PlayerFishEvent.State.CAUGHT_ENTITY, world.spawn(new Location(world, 0, 64, 0), Cow.class), hook(new HookState()));
         assertEquals(0, totalOwned(alice));
 
@@ -233,7 +240,7 @@ class ListenerTest extends AlmanacTestBase {
     void castingDoesNotRollAPiece() {
         giveSet(alice, "anglers_instinct");
         int before = totalOwned(alice);
-        commonRollSucceeds();
+        fishRollSucceeds();
         fish(PlayerFishEvent.State.FISHING, null, hook(new HookState()));
         assertEquals(before, totalOwned(alice));
     }
@@ -249,7 +256,8 @@ class ListenerTest extends AlmanacTestBase {
 
     @Test
     void aBabyBredByAPlayerRollsAPiece() {
-        dice.queueDoubles(0.99, 0.99, 0.25);
+        // A cow calf at dawn fits an uncommon and a common piece.
+        dice.queueDoubles(0.99, 0.01);
         breed(alice);
         assertEquals(1, totalOwned(alice));
         assertTrue(catalog.pieces().stream().filter(p -> owns(alice, p.id())).allMatch(p -> p.category() == Category.BREEDING));
@@ -257,16 +265,16 @@ class ListenerTest extends AlmanacTestBase {
 
     @Test
     void aBabyWithNoPlayerBreederNeverRolls() {
-        dice.queueDoubles(0.99, 0.99, 0.25);
+        dice.queueDoubles(0.99, 0.01);
         breed(null);
         assertEquals(0, totalOwned(alice));
     }
 
     @Test
     void twoBabiesInsideTheCooldownRollOnce() {
-        dice.queueDoubles(0.99, 0.99, 0.25);
+        dice.queueDoubles(0.99, 0.01);
         breed(alice);
-        dice.queueDoubles(0.99, 0.99, 0.25);
+        dice.queueDoubles(0.99, 0.01);
         breed(alice);
         assertEquals(1, totalOwned(alice));
     }
@@ -278,7 +286,7 @@ class ListenerTest extends AlmanacTestBase {
         Cow baby = world.spawn(new Location(world, 1, 64, 2), Cow.class);
         EntityBreedEvent event = new EntityBreedEvent(baby, mother, father, alice, new ItemStack(Material.WHEAT), 1);
         event.setCancelled(true);
-        dice.queueDoubles(0.99, 0.99, 0.01);
+        dice.queueDoubles(0.99, 0.01);
         server.getPluginManager().callEvent(event);
         assertFalse(owns(alice, first(Category.BREEDING, Tier.COMMON).id()));
         assertEquals(0, totalOwned(alice));

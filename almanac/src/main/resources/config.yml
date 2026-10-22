@@ -4,10 +4,16 @@
 
 drops:
   # Chance per valid event (a fully grown crop broken, a fish caught, a baby born) that a piece of
-  # that tier drops. The rarest tier rolls first and at most one piece drops per event.
-  farming: { common: 0.12, uncommon: 0.06, rare: 0.02 }
-  fishing: { common: 0.12, uncommon: 0.06, rare: 0.02 }
-  breeding: { common: 0.30, uncommon: 0.20, rare: 0.05 }
+  # that tier drops. The rarest tier rolls first and at most one piece drops per event. A tier only rolls
+  # when some piece in it fits the event's crop/catch/baby and the current time and weather (sets.yml).
+  # Farming is far lower than fishing because one big farm makes hundreds of events a minute.
+  farming: { common: 0.004, uncommon: 0.002, rare: 0.0006, epic: 0.00018, legendary: 0.00006 }
+  fishing: { common: 0.012, uncommon: 0.006, rare: 0.002, epic: 0.0006, legendary: 0.0002 }
+  breeding: { common: 0.03, uncommon: 0.02, rare: 0.005, epic: 0.0015, legendary: 0.0005 }
+  # After a drop of any kind, that player gets no further drop (any category) for this many minutes.
+  lock-minutes: 10
+  # Test servers only: true makes every piece fit every event, ignoring the crop, catch, time and weather.
+  ignore-restrictions: false
   # No chance ever goes above this, however many multipliers stack.
   max-final-chance: 0.40
   # Chance the dropped piece is one the player lacks, when they lack any in that tier.

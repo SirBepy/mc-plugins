@@ -5,10 +5,14 @@ import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /** Every set and piece from sets.yml, indexed for the drop engine and the menus. */
@@ -64,8 +68,29 @@ public final class Catalog {
             log.warning("Skipping a piece in set '" + setId + "': needs an id, a tier and a valid icon (" + raw + ").");
             return null;
         }
+        Set<String> sources = new LinkedHashSet<>();
+        for (Object source : list(raw, "sources")) {
+            sources.add(source.toString().trim().toLowerCase(Locale.ROOT));
+        }
+        List<Set<Condition>> when = new ArrayList<>();
+        for (Object alternative : list(raw, "when")) {
+            Set<Condition> all = EnumSet.noneOf(Condition.class);
+            for (String part : alternative.toString().split("\\+")) {
+                Optional<Condition> condition = Condition.parse(part);
+                if (condition.isEmpty()) {
+                    log.warning("Skipping a piece in set '" + setId + "': unknown condition '" + part.trim() + "' (" + raw + ").");
+                    return null;
+                }
+                all.add(condition.get());
+            }
+            when.add(all);
+        }
         return new Piece(id, text(raw, "name", id), text(raw, "description", ""), category, setId, tier.get(),
-                Boolean.parseBoolean(text(raw, "soulbound", "false")), icon);
+                Boolean.parseBoolean(text(raw, "soulbound", "false")), icon, Set.copyOf(sources), List.copyOf(when));
+    }
+
+    private static List<?> list(Map<?, ?> raw, String key) {
+        return raw.get(key) instanceof List<?> values ? values : List.of();
     }
 
     private static String text(Map<?, ?> raw, String key, String fallback) {

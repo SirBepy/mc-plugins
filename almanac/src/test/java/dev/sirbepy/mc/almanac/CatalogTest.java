@@ -2,6 +2,7 @@ package dev.sirbepy.mc.almanac;
 
 import dev.sirbepy.mc.almanac.model.Catalog;
 import dev.sirbepy.mc.almanac.model.Category;
+import dev.sirbepy.mc.almanac.model.Condition;
 import dev.sirbepy.mc.almanac.model.Tier;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -34,8 +35,69 @@ class CatalogTest extends AlmanacTestBase {
     }
 
     @Test
-    void bountifulHarvestIsAllRare() {
-        assertTrue(set("bountiful_harvest").pieces().stream().allMatch(p -> p.tier() == Tier.RARE));
+    void bountifulHarvestIsEpicAndLegendary() {
+        assertEquals(3, set("bountiful_harvest").pieces().stream().filter(p -> p.tier() == Tier.EPIC).count());
+        assertEquals(3, set("bountiful_harvest").pieces().stream().filter(p -> p.tier() == Tier.LEGENDARY).count());
+    }
+
+    @Test
+    void everyEpicAndLegendaryPieceNeedsAThunderstormOrADuskRain() {
+        for (var piece : catalog.pieces()) {
+            if (piece.tier() != Tier.EPIC && piece.tier() != Tier.LEGENDARY) {
+                continue;
+            }
+            assertTrue(!piece.when().isEmpty() && piece.when().stream().allMatch(all ->
+                    all.contains(Condition.THUNDER) || all.containsAll(java.util.Set.of(Condition.DUSK, Condition.RAIN))), piece.id());
+        }
+    }
+
+    @Test
+    void everyCropAppearsAsASourceOfSomePiece() {
+        var crops = java.util.Set.of("wheat", "carrots", "potatoes", "beetroots", "nether_wart", "cocoa",
+                "sweet_berry_bush", "torchflower_crop", "pitcher_crop");
+        var covered = catalog.pieces().stream().filter(p -> p.category() == Category.FARMING)
+                .flatMap(p -> p.sources().stream()).collect(java.util.stream.Collectors.toSet());
+        assertTrue(covered.containsAll(crops), "uncovered: " + crops.stream().filter(c -> !covered.contains(c)).toList());
+    }
+
+    @Test
+    void everyTimeAndWeatherAppearsInEveryCategory() {
+        for (Category category : Category.values()) {
+            var seen = catalog.pieces().stream().filter(p -> p.category() == category)
+                    .flatMap(p -> p.when().stream()).flatMap(java.util.Set::stream).collect(java.util.stream.Collectors.toSet());
+            assertTrue(seen.containsAll(java.util.List.of(Condition.values())), category + " lacks " + java.util.Arrays.stream(Condition.values()).filter(c -> !seen.contains(c)).toList());
+        }
+    }
+
+    @Test
+    void noSingleSourceGivesAWholeSet() {
+        for (var set : catalog.sets()) {
+            var pieces = set.pieces();
+            if (pieces.size() < 2) {
+                continue;
+            }
+            for (String crop : pieces.stream().flatMap(p -> p.sources().stream()).collect(java.util.stream.Collectors.toSet())) {
+                assertTrue(pieces.stream().anyMatch(p -> !p.sources().isEmpty() && !p.sources().contains(crop)), set.id() + " from " + crop);
+            }
+        }
+    }
+
+    @Test
+    void aLockedPiecesHintNamesTheMomentButNeverTheSource() {
+        var piece = piece("ha_harvest_bell");
+        assertEquals("dusk and rain", piece.hint());
+        assertTrue(!piece.hint().contains("wheat"));
+        assertEquals("dawn, or night and rain", piece("mb_orchid_specimen").hint());
+    }
+
+    @Test
+    void anUnknownConditionSkipsThePiece() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("sets.s.category", "farming");
+        yaml.set("sets.s.pieces", List.of(
+                Map.of("id", "ok", "tier", "common", "icon", "WHEAT", "when", List.of("dusk+rain")),
+                Map.of("id", "bad", "tier", "common", "icon", "WHEAT", "when", List.of("dusk+snow"))));
+        assertEquals(1, Catalog.parse(yaml, Logger.getLogger("test")).pieces().size());
     }
 
     @Test

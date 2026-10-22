@@ -24,6 +24,8 @@ public final class AlmanacConfig {
     private final Map<Category, Map<Tier, Double>> baseChances = new EnumMap<>(Category.class);
     private final double maxFinalChance;
     private final double missingBias;
+    private final long dropLockMillis;
+    private final boolean ignoreRestrictions;
     private final long breedingCooldownMillis;
     private final double anglerWaitMultiplier;
     private final double greenThumbChance;
@@ -75,6 +77,8 @@ public final class AlmanacConfig {
         }
         maxFinalChance = number("drops.max-final-chance", 0, 1);
         missingBias = number("drops.missing-bias", 0, 1);
+        dropLockMillis = Math.round(number("drops.lock-minutes", 0, 1_440) * 60_000);
+        ignoreRestrictions = section.getBoolean("drops.ignore-restrictions", defaults.getBoolean("drops.ignore-restrictions", false));
         breedingCooldownMillis = Math.round(number("breeding.roll-cooldown-seconds", 0, DAY_SECONDS) * 1000);
         anglerWaitMultiplier = number("bonuses.anglers-instinct-wait-multiplier", 0.05, 2);
         greenThumbChance = number("bonuses.green-thumb-chance", 0, 1);
@@ -151,6 +155,16 @@ public final class AlmanacConfig {
 
     public double missingBias() {
         return missingBias;
+    }
+
+    /** After a drop of any kind, that player gets no further drop for this long. */
+    public long dropLockMillis() {
+        return dropLockMillis;
+    }
+
+    /** For test servers: every piece fits every event, whatever the crop, catch, time or weather. */
+    public boolean ignoreRestrictions() {
+        return ignoreRestrictions;
     }
 
     public long breedingCooldownMillis() {

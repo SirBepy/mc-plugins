@@ -62,9 +62,12 @@ class ShinyAndWoolTest extends AlmanacTestBase {
         return baby;
     }
 
-    /** The breeding listener rolls first (a miss: rare, uncommon, common), then the shiny roll gets {@code roll}. */
+    /**
+     * The breeding listener rolls first, then the shiny roll gets {@code roll}. A cow calf at world time 0 (dawn)
+     * has pieces only in the uncommon and common tiers, so a miss is two dice.
+     */
     private void shinyRoll(double roll) {
-        dice.queueDoubles(0.99, 0.99, 0.99, roll);
+        dice.queueDoubles(0.99, 0.99, roll);
     }
 
     // ---- chance ----
@@ -150,8 +153,8 @@ class ShinyAndWoolTest extends AlmanacTestBase {
 
     @Test
     void shinyNeverGrantsACollectiblePiece() {
-        // The breeding roll consumes the first doubles (rare, uncommon, common); the shiny roll is its own.
-        dice.queueDoubles(0.99, 0.99, 0.99, 0.01);
+        // The breeding roll consumes the first doubles (uncommon, common); the shiny roll is its own.
+        dice.queueDoubles(0.99, 0.99, 0.01);
         Cow baby = breed(false, false, alice);
         assertTrue(RewardItems.isShiny(baby));
         assertEquals(0, totalOwned(alice));
@@ -159,7 +162,7 @@ class ShinyAndWoolTest extends AlmanacTestBase {
 
     @Test
     void aCollectibleDropNeverMakesTheBabyShiny() {
-        dice.queueDoubles(0.99, 0.99, 0.01, 0.99);
+        dice.queueDoubles(0.99, 0.01, 0.99);
         Cow baby = breed(false, false, alice);
         assertEquals(1, totalOwned(alice));
         assertFalse(RewardItems.isShiny(baby));
