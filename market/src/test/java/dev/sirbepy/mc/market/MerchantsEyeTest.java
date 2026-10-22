@@ -59,6 +59,8 @@ class MerchantsEyeTest {
     private ServerMock server;
     private WorldMock world;
     private MerchantsEye eye;
+    private Market eyeMarket;
+    private MarketConfig eyeConfig;
     private final Map<UUID, Double> balances = new HashMap<>();
     private final List<Double> paid = new ArrayList<>();
     private final Map<UUID, Double> bonuses = new HashMap<>();
@@ -73,6 +75,8 @@ class MerchantsEyeTest {
         Market market = new Market(MarketLayout.from(YamlConfiguration.loadConfiguration(new StringReader(STALLS))),
                 new MobHeads(new YamlConfiguration()), () -> config, () -> "day-1", new Random(7),
                 new File(dir, "state.yml"), Logger.getLogger("merchants-eye-test"));
+        eyeMarket = market;
+        eyeConfig = config;
         eye = new MerchantsEye(market, () -> config, p -> balances.get(p.getUniqueId()), (p, amount) -> {
             paid.add(amount);
             balances.merge(p.getUniqueId(), amount, Double::sum);
@@ -119,6 +123,32 @@ class MerchantsEyeTest {
     void anotherStallIsNotAFishSale() {
         sell(player(0.10), 9, 10.0);
         assertTrue(paid.isEmpty());
+    }
+
+    @Test
+    void aDebtorsSaleThatOnlyPaidDownDebtStillEarnsTheBonus() {
+        Map<UUID, Double> debts = new HashMap<>();
+        var debtorEye = new MerchantsEye(eyeMarket, () -> eyeConfig,
+                MerchantsEye.netWorth(p -> balances.get(p.getUniqueId()), p -> debts.getOrDefault(p.getUniqueId(), 0.0)),
+                (p, amount) -> {
+                    paid.add(amount);
+                    // The debt-first deposit: the amount pays the debt before any of it reaches the balance.
+                    double owed = debts.getOrDefault(p.getUniqueId(), 0.0);
+                    double toDebt = Math.min(owed, amount);
+                    debts.put(p.getUniqueId(), owed - toDebt);
+                    balances.merge(p.getUniqueId(), amount - toDebt, Double::sum);
+                    return true;
+                }, id -> bonuses.getOrDefault(id, 0.0));
+        PlayerMock debtor = player(0.10);
+        debts.put(debtor.getUniqueId(), 100.0);
+        var event = new PlayerInteractEvent(debtor, Action.RIGHT_CLICK_BLOCK, ItemStack.empty(),
+                world.getBlockAt(5, 70, 0), BlockFace.NORTH, EquipmentSlot.HAND);
+        debtorEye.onInteractBefore(event);
+        debts.put(debtor.getUniqueId(), 92.0); // Essentials' 8 coins went to the debt
+        debtorEye.onInteractAfter(event);
+        assertEquals(List.of(0.8), paid);
+        assertEquals(91.2, debts.get(debtor.getUniqueId()), 1e-9, "the bonus pays the debt down too");
+        assertEquals(0.0, balances.get(debtor.getUniqueId()), "nothing skipped the debt");
     }
 
     @Test

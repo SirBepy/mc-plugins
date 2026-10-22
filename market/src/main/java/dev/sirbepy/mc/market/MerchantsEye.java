@@ -47,6 +47,22 @@ public final class MerchantsEye implements Listener {
         this.bonus = bonus;
     }
 
+    /**
+     * Balance minus debt, null when the balance is unknown. A debtor's sale pays the debt down and leaves the
+     * balance where it was, so only this figure moves by the full sale and the bonus can be measured against it.
+     * The top-up still goes through the normal deposit, so it pays the debt down first like any other coin.
+     */
+    static Function<Player, Double> netWorth(Function<Player, Double> balance, Function<Player, Double> debt) {
+        return player -> {
+            Double coins = balance.apply(player);
+            if (coins == null) {
+                return null;
+            }
+            Double owed = debt.apply(player);
+            return owed == null ? coins : coins - owed;
+        };
+    }
+
     @EventHandler(priority = EventPriority.LOW)
     public void onInteractBefore(PlayerInteractEvent event) {
         if (!isFishSlot(event) || bonus.applyAsDouble(event.getPlayer().getUniqueId()) <= 0) {
