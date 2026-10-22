@@ -4,8 +4,9 @@ import {
 
 // Guardian arenas, played by one bot: with the Sentinel's arena set, a seed used outside it is refused,
 // used inside it the Sentinel rises at the arena's center, the bot is switched to Adventure and can
-// neither walk nor be teleported out, and killing the Sentinel releases it back to Survival. Ashen
-// Embers are refused everywhere while the Tyrant has no arena.
+// neither walk, ride nor be teleported out, /backtoarena sets it back on safe ground (also when an op
+// sends it, and refused once the fight is over), and killing the Sentinel releases it back to Survival.
+// Ashen Embers are refused everywhere while the Tyrant has no arena.
 const PLATFORM_Y = 200;
 const { bx: BX, bz: BZ } = randomOrigin();
 // A fresh name each run: Guardian kills are permanent per player.
@@ -102,6 +103,53 @@ try {
     assert(inArena(bot.entity.position), `teleport was refused (at ${bot.entity.position})`);
   });
 
+  await step('a fighter cannot mount a vehicle that would carry it out', async () => {
+    await rcon.command(`minecraft:summon minecraft:horse ${BX + 2} ${PLATFORM_Y + 1} ${BZ + 2} {Tags:["arena_e2e"],NoAI:1b}`);
+    await teleport(rcon, bot, BX + 2, PLATFORM_Y + 1, BZ + 2);
+    await rcon.command(`minecraft:ride ${BOT} mount @e[tag=arena_e2e,limit=1]`);
+    await sleep(500);
+    const vehicle = await rcon.command(`minecraft:data get entity ${BOT} RootVehicle`);
+    assert(/Found no elements|No entity was found/i.test(vehicle), `bot is not riding (${vehicle})`);
+    await rcon.command('minecraft:kill @e[tag=arena_e2e]');
+  });
+
+  // The lock refuses every way out, so a stranded fighter cannot be staged by command; this proves the
+  // part a real glitch needs: a fighter beside the Sentinel is moved well clear of it and stays locked in.
+  const distanceToSentinel = () => {
+    const sentinel = Object.values(bot.entities).find((e) => e.name === 'ravager');
+    assert(sentinel, 'bot sees the Sentinel');
+    return bot.entity.position.distanceTo(sentinel.position);
+  };
+
+  await step('/backtoarena puts a fighter beside the Sentinel back on safe ground inside the arena', async () => {
+    await teleport(rcon, bot, BX + 0.5, PLATFORM_Y + 1, BZ + 1.5);
+    await sleep(500);
+    const before = bot.entity.position.clone();
+    bot.chat('/backtoarena');
+    await waitFor(() => bot.entity.position.distanceTo(before) > 2, 'bot was moved by /backtoarena', 5_000);
+    assert(inArena(bot.entity.position), `still inside the arena (at ${bot.entity.position})`);
+    assert(distanceToSentinel() > 2, `clear of the Sentinel (${distanceToSentinel()} away)`);
+    assert((await gameMode()) === '2', 'still locked in Adventure');
+  });
+
+  await step('/backtoarena cannot be spammed', async () => {
+    await teleport(rcon, bot, BX + 0.5, PLATFORM_Y + 1, BZ + 1.5);
+    const since = bot.lines.length;
+    bot.chat('/backtoarena');
+    await waitForLine(bot, /Wait \d+s before using this again/, 5_000, since);
+  });
+
+  await step('an op can send a fighter back by name', async () => {
+    await sleep(5_200);
+    await teleport(rcon, bot, BX + 0.5, PLATFORM_Y + 1, BZ + 1.5);
+    await sleep(500);
+    const before = bot.entity.position.clone();
+    const reply = await rcon.command(`backtoarena ${BOT}`);
+    assert(/Sent .* back to the arena/.test(reply), `op form answered (${reply})`);
+    await waitFor(() => bot.entity.position.distanceTo(before) > 2, 'bot was moved by the op form', 5_000);
+    assert(inArena(bot.entity.position), `still inside the arena (at ${bot.entity.position})`);
+  });
+
   await step('killing the Sentinel releases the bot back to Survival', async () => {
     const sentinel = Object.values(bot.entities).find((e) => e.name === 'ravager');
     assert(sentinel, 'bot sees the Sentinel');
@@ -109,6 +157,12 @@ try {
     await sleep(500);
     await rcon.command(`minecraft:kill @e[type=ravager,x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..10]`);
     await waitFor(async () => (await gameMode()) === '0', 'bot back in Survival (0)', 5_000);
+  });
+
+  await step('/backtoarena is refused once the fight is over', async () => {
+    const since = bot.lines.length;
+    bot.chat('/backtoarena');
+    await waitForLine(bot, /You are not in a Guardian fight\./, 5_000, since);
   });
 
   console.log(`\nGuardian arena e2e: ${results.length} passed`);
