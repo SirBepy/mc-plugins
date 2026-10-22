@@ -202,7 +202,11 @@ public final class GuardianRuntime implements Listener {
         }
         String tierName = boss.getPersistentDataContainer().get(tierKey, PersistentDataType.STRING);
         Tier tier = tierName == null ? Tier.NORMAL : Tier.valueOf(tierName);
-        resolver.resolve(boss, tier).ifPresent(resumed ->
-                resumed.started().accept(start(boss, tier, resumed.plan(), resumed.area())));
+        resolver.resolve(boss, tier).ifPresent(resumed -> {
+            // A chunk that unloaded under a live fight can hand back the old fight's entities beside the boss;
+            // the rebuilt fight spawns its own, so these would stand there as a second body.
+            FightEntities.sweep(plugin, boss.getWorld().getEntities(), owner -> !owner.equals(boss.getUniqueId()));
+            resumed.started().accept(start(boss, tier, resumed.plan(), resumed.area()));
+        });
     }
 }

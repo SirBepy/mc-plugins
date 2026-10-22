@@ -346,18 +346,19 @@ class GuardianRuntimeTest extends EngineTestBase {
     }
 
     @Test
-    void resumingBeforeTheStartupSweepKeepsTheDisplaysOfAGuardianAlreadyStanding() {
+    void whatAGuardianAlreadyStandingRebuildsOnEnableSurvivesTheStartupSweep() {
         LivingEntity boss = boss();
         stampAsGuardian(boss, "test_guardian", Tier.NORMAL);
-        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
-        // What a plugin reload leaves behind: the fight's own entity is still standing but its brain is gone.
-        ArmorStand display = new FightEntities(plugin, boss.getUniqueId(), world).spawn(at(15, 64, 18), ArmorStand.class,
-                stand -> stand.setMarker(true));
+        List<ArmorStand> rebuilt = new ArrayList<>();
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area(),
+                brain -> rebuilt.add(brain.context().entities().spawn(at(15, 64, 19), ArmorStand.class,
+                        stand -> stand.setMarker(true))))));
 
         runtime.resumeLoaded();
         runtime.sweepStrays();
 
-        assertTrue(display.isValid(), "the sweep must see the resumed boss as running");
+        assertEquals(1, rebuilt.size());
+        assertTrue(rebuilt.get(0).isValid(), "the sweep sees the resumed boss as running and leaves its body alone");
     }
 
     @Test
@@ -378,6 +379,24 @@ class GuardianRuntimeTest extends EngineTestBase {
         runtime.onEntitiesLoad(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.<Entity>of(boss)));
 
         assertTrue(effects.kept.contains(boss.getUniqueId()));
+    }
+
+    @Test
+    void aResumedFightClearsTheOldFightsEntitiesThatCameBackWithTheChunkBeforeRebuildingItsOwn() {
+        LivingEntity boss = boss();
+        stampAsGuardian(boss, "test_guardian", Tier.NORMAL);
+        ArmorStand leftover = new FightEntities(plugin, boss.getUniqueId(), world).spawn(at(15, 64, 18), ArmorStand.class,
+                stand -> stand.setMarker(true));
+        List<ArmorStand> rebuilt = new ArrayList<>();
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area(),
+                brain -> rebuilt.add(brain.context().entities().spawn(at(15, 64, 19), ArmorStand.class,
+                        stand -> stand.setMarker(true))))));
+
+        runtime.onEntitiesLoad(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.<Entity>of(boss, leftover)));
+
+        assertFalse(leftover.isValid(), "the old fight's entity is not left standing beside the new one");
+        assertEquals(1, rebuilt.size());
+        assertTrue(rebuilt.get(0).isValid(), "and the rebuilt fight's own entity stays");
     }
 
     @Test
