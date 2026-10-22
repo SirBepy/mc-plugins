@@ -165,6 +165,7 @@ class RewardTest extends AlmanacTestBase {
         assertEquals(alice.getUniqueId(), RewardItems.ownerOf(goose, RewardItems.GOLDEN_GOOSE));
         assertTrue(goose.isInvulnerable());
         assertEquals(Integer.MAX_VALUE, goose.getEggLayTime(), "no vanilla egg");
+        assertTrue(pinned.contains(goose), "the goose is kept from despawning");
     }
 
     @Test
@@ -221,7 +222,7 @@ class RewardTest extends AlmanacTestBase {
         geese.tick();
         var eggsLaid = world.getEntitiesByClass(Item.class).stream().filter(i -> RewardItems.isGoldenEgg(i.getItemStack())).toList();
         assertEquals(1, eggsLaid.size());
-        assertTrue(eggsLaid.get(0).isUnlimitedLifetime());
+        assertTrue(pinned.contains(eggsLaid.get(0)), "a laid egg is kept from despawning");
 
         geese.tick();
         assertEquals(1, world.getEntitiesByClass(Item.class).size(), "the next egg is two hours away");

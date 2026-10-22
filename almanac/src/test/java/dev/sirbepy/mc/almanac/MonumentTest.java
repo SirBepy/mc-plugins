@@ -32,7 +32,8 @@ class MonumentTest extends AlmanacTestBase {
     @BeforeEach
     void register() {
         plugin = MockBukkit.createMockPlugin();
-        server.getPluginManager().registerEvents(new MonumentListener(announcer), plugin);
+        // MockBukkit's BlockMock.isPassable is unimplemented; air above the grass is what passable means here.
+        server.getPluginManager().registerEvents(new MonumentListener(announcer, block -> block.getType().isAir()), plugin);
     }
 
     private Block ground() {

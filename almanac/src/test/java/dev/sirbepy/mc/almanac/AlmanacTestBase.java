@@ -69,6 +69,8 @@ public abstract class AlmanacTestBase {
     protected TradeManager trades;
     /** Player name to the IP the trade rules see; a name not listed has no known address. */
     protected final java.util.Map<String, String> addresses = new java.util.HashMap<>();
+    /** Every goose and egg the keeper asked to keep from despawning. */
+    protected final List<org.bukkit.entity.Entity> pinned = new ArrayList<>();
     /** Every aura puff the tick task asked for, as "player:aura". */
     protected final List<String> puffs = new ArrayList<>();
     /** Every title tag shown or hidden through the sink, as "name" or "-". */
@@ -87,7 +89,8 @@ public abstract class AlmanacTestBase {
         service = new AlmanacService(catalog, config, store);
         engine = new DropEngine(service, dice, () -> now);
         announcer = new Announcer(service);
-        geese = new GooseKeeper(service, () -> now);
+        // MockBukkit implements neither setRemoveWhenFarAway nor setUnlimitedLifetime, which skipped every goose test.
+        geese = new GooseKeeper(service, () -> now, pinned::add);
         claims = new RewardClaims(service, geese);
         eggs = new EggMarket(service, () -> now);
         titles = new TitleService(service);

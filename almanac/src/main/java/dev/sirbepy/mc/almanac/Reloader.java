@@ -43,7 +43,7 @@ public final class Reloader {
     /** Returns why the reload failed, or null when it worked. */
     public String reload() {
         try {
-            AlmanacConfig config = new AlmanacConfig(YamlFiles.load(new File(folder, "config.yml")));
+            AlmanacConfig config = new AlmanacConfig(YamlFiles.load(new File(folder, "config.yml")), log);
             Catalog catalog = readCatalog(folder, log);
             service.reload(catalog, config);
             // An open trade was built from the old catalog and rules.

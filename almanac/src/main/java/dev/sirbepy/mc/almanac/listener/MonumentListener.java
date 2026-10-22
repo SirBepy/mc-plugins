@@ -23,6 +23,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The Breeding Monument: an ItemDisplay for the look and an Interaction for the hitbox, both saved with
@@ -35,9 +36,16 @@ public final class MonumentListener implements Listener {
     private static final float HEIGHT = 1.5f;
 
     private final Announcer announcer;
+    // The one world query behind the "room above" guard, injectable because MockBukkit's blocks cannot answer it.
+    private final Predicate<Block> passable;
 
     public MonumentListener(Announcer announcer) {
+        this(announcer, Block::isPassable);
+    }
+
+    public MonumentListener(Announcer announcer, Predicate<Block> passable) {
         this.announcer = announcer;
+        this.passable = passable;
     }
 
     // Not ignoreCancelled: a right-click on a block can arrive pre-cancelled (see merfolk's KelpBedListener).
@@ -55,7 +63,7 @@ public final class MonumentListener implements Listener {
         Block against = event.getClickedBlock();
         Block target = against.getRelative(BlockFace.UP);
         if (event.getBlockFace() != BlockFace.UP || !against.getType().isSolid()
-                || !target.isPassable() || !target.getRelative(BlockFace.UP).isPassable()) {
+                || !passable.test(target) || !passable.test(target.getRelative(BlockFace.UP))) {
             announcer.send(player, "monument-no-room");
             return;
         }

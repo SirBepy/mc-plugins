@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
@@ -43,9 +44,26 @@ public final class GooseKeeper {
     private final LongSupplier clock;
     private final Set<Chicken> geese = new HashSet<>();
 
+    // Stops a goose or a laid egg from despawning; injectable because MockBukkit leaves both calls unimplemented.
+    private final Consumer<Entity> keepLoaded;
+
     public GooseKeeper(AlmanacService service, LongSupplier clock) {
+        this(service, clock, GooseKeeper::keepLoaded);
+    }
+
+    public GooseKeeper(AlmanacService service, LongSupplier clock, Consumer<Entity> keepLoaded) {
         this.service = service;
         this.clock = clock;
+        this.keepLoaded = keepLoaded;
+    }
+
+    private static void keepLoaded(Entity entity) {
+        if (entity instanceof Chicken goose) {
+            goose.setRemoveWhenFarAway(false);
+        } else if (entity instanceof Item egg) {
+            // The owner may be offline for days; a five-minute despawn would eat the eggs.
+            egg.setUnlimitedLifetime(true);
+        }
     }
 
     /** The claim step for a Keeper of the Flock: a first goose, a reclaim, or a report on the live one. */
@@ -94,7 +112,7 @@ public final class GooseKeeper {
             chicken.setCustomNameVisible(true);
             chicken.setInvulnerable(true);
             chicken.setPersistent(true);
-            chicken.setRemoveWhenFarAway(false);
+            keepLoaded.accept(chicken);
             chicken.setAdult();
             chicken.setBreed(false);
             // Vanilla's lay timer would drop plain eggs; this value outlasts the server.
@@ -138,8 +156,7 @@ public final class GooseKeeper {
                 continue;
             }
             Item egg = goose.getWorld().dropItemNaturally(at, RewardItems.goldenEgg(1));
-            // The owner may be offline for days; a five-minute despawn would eat the eggs.
-            egg.setUnlimitedLifetime(true);
+            keepLoaded.accept(egg);
             goose.getWorld().playSound(at, Sound.ENTITY_CHICKEN_EGG, 1f, 0.6f);
             goose.getPersistentDataContainer().set(RewardItems.NEXT_EGG, PersistentDataType.LONG,
                     now + service.config().gooseLayIntervalMillis());

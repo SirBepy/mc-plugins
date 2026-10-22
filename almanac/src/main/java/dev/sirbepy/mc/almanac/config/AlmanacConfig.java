@@ -11,12 +11,15 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.logging.Logger;
 
 /**
  * Every balance number. Reading falls back to the defaults shipped in the jar, so an older config.yml
  * on disk that predates a newly added key still gets a sane value instead of a silent zero.
  */
 public final class AlmanacConfig {
+
+    private static final double DAY_SECONDS = 86_400;
 
     private final Map<Category, Map<Tier, Double>> baseChances = new EnumMap<>(Category.class);
     private final double maxFinalChance;
@@ -46,40 +49,55 @@ public final class AlmanacConfig {
     private final long tradeIdleMillis;
     private final Messages messages;
 
+    private final ConfigurationSection section;
+    private final ConfigurationSection defaults;
+    private final Logger log;
+
     public AlmanacConfig(ConfigurationSection section) {
-        ConfigurationSection defaults = bundledDefaults();
+        this(section, Logger.getLogger("Almanac"));
+    }
+
+    /**
+     * Every number is range-checked: a value that is not a finite number falls back to the jar default, and one
+     * outside its range is clamped, each with a warning naming the key. A typo can therefore bend a rate but
+     * never poison it with NaN, a negative or a runaway value.
+     */
+    public AlmanacConfig(ConfigurationSection section, Logger log) {
+        this.section = section;
+        this.defaults = bundledDefaults();
+        this.log = log;
         for (Category category : Category.values()) {
             Map<Tier, Double> tiers = new EnumMap<>(Tier.class);
             for (Tier tier : Tier.values()) {
-                tiers.put(tier, number(section, defaults, "drops." + category.key() + "." + tier.key()));
+                tiers.put(tier, number("drops." + category.key() + "." + tier.key(), 0, 1));
             }
             baseChances.put(category, tiers);
         }
-        maxFinalChance = number(section, defaults, "drops.max-final-chance");
-        missingBias = number(section, defaults, "drops.missing-bias");
-        breedingCooldownMillis = Math.round(number(section, defaults, "breeding.roll-cooldown-seconds") * 1000);
-        anglerWaitMultiplier = number(section, defaults, "bonuses.anglers-instinct-wait-multiplier");
-        greenThumbChance = number(section, defaults, "bonuses.green-thumb-chance");
-        masterBotanistBonus = number(section, defaults, "bonuses.master-botanist-bonus");
-        harvestingArtsMultiplier = number(section, defaults, "bonuses.harvesting-arts-multiplier");
-        bountifulHarvestMultiplier = number(section, defaults, "bonuses.bountiful-harvest-multiplier");
-        merchantsEyeBonus = number(section, defaults, "bonuses.merchants-eye-coin-bonus");
-        keeperWoolBonus = number(section, defaults, "bonuses.keeper-wool-bonus");
-        shinyBase = number(section, defaults, "shiny.base");
-        shinyGentleHandBonus = number(section, defaults, "shiny.gentle-hand-bonus");
-        shinyCap = number(section, defaults, "shiny.cap");
-        shinyInheritance = number(section, defaults, "shiny.inheritance-multiplier");
-        sparkleIntervalTicks = Math.max(1, Math.round(number(section, defaults, "shiny.sparkle-interval-ticks")));
-        auraIntervalTicks = Math.max(1, Math.round(number(section, defaults, "aura.interval-ticks")));
-        gooseScale = number(section, defaults, "goose.scale");
-        gooseLayIntervalMillis = Math.round(number(section, defaults, "goose.lay-interval-minutes") * 60_000);
-        gooseReclaimMillis = Math.round(number(section, defaults, "goose.reclaim-days") * 86_400_000L);
-        eggPrice = number(section, defaults, "eggs.price");
-        eggDailyCap = (int) Math.round(number(section, defaults, "eggs.daily-cap"));
-        tradeCooldownMillis = Math.round(number(section, defaults, "trade.cooldown-hours") * 3_600_000L);
+        maxFinalChance = number("drops.max-final-chance", 0, 1);
+        missingBias = number("drops.missing-bias", 0, 1);
+        breedingCooldownMillis = Math.round(number("breeding.roll-cooldown-seconds", 0, DAY_SECONDS) * 1000);
+        anglerWaitMultiplier = number("bonuses.anglers-instinct-wait-multiplier", 0.05, 2);
+        greenThumbChance = number("bonuses.green-thumb-chance", 0, 1);
+        masterBotanistBonus = number("bonuses.master-botanist-bonus", 0, 1);
+        harvestingArtsMultiplier = number("bonuses.harvesting-arts-multiplier", 0, 10);
+        bountifulHarvestMultiplier = number("bonuses.bountiful-harvest-multiplier", 0, 10);
+        merchantsEyeBonus = number("bonuses.merchants-eye-coin-bonus", 0, 2);
+        keeperWoolBonus = number("bonuses.keeper-wool-bonus", 0, 10);
+        shinyBase = number("shiny.base", 0, 1);
+        shinyGentleHandBonus = number("shiny.gentle-hand-bonus", 0, 1);
+        shinyCap = number("shiny.cap", 0, 1);
+        shinyInheritance = number("shiny.inheritance-multiplier", 0, 10);
+        sparkleIntervalTicks = Math.round(number("shiny.sparkle-interval-ticks", 1, 1200));
+        auraIntervalTicks = Math.round(number("aura.interval-ticks", 1, 1200));
+        gooseScale = number("goose.scale", 0.1, 4);
+        gooseLayIntervalMillis = Math.round(number("goose.lay-interval-minutes", 0.01, 525_600) * 60_000);
+        gooseReclaimMillis = Math.round(number("goose.reclaim-days", 0, 365) * 86_400_000L);
+        eggPrice = number("eggs.price", 0, 1_000_000);
+        eggDailyCap = (int) Math.round(number("eggs.daily-cap", 0, 100_000));
+        tradeCooldownMillis = Math.round(number("trade.cooldown-hours", 0, 8_760) * 3_600_000L);
         tradeBlockSameIp = section.getBoolean("trade.block-same-ip", defaults.getBoolean("trade.block-same-ip", true));
-        tradeRequestMillis = Math.round(number(section, defaults, "trade.request-seconds") * 1000);
-        tradeIdleMillis = Math.round(number(section, defaults, "trade.idle-seconds") * 1000);
+        tradeRequestMillis = Math.round(number("trade.request-seconds", 1, 3_600) * 1000);
+        tradeIdleMillis = Math.round(number("trade.idle-seconds", 1, 3_600) * 1000);
         messages = new Messages(mergedMessages(section, defaults));
     }
 
@@ -100,8 +118,19 @@ public final class AlmanacConfig {
         return merged;
     }
 
-    private static double number(ConfigurationSection section, ConfigurationSection defaults, String path) {
-        return section.getDouble(path, defaults.getDouble(path));
+    private double number(String path, double min, double max) {
+        double fallback = Math.max(min, Math.min(max, defaults.getDouble(path)));
+        double raw = section.getDouble(path, defaults.getDouble(path));
+        if (Double.isNaN(raw) || Double.isInfinite(raw)) {
+            log.warning("Almanac config: " + path + " is not a finite number, using " + fallback);
+            return fallback;
+        }
+        if (raw < min || raw > max) {
+            double clamped = Math.max(min, Math.min(max, raw));
+            log.warning("Almanac config: " + path + " = " + raw + " is outside " + min + ".." + max + ", using " + clamped);
+            return clamped;
+        }
+        return raw;
     }
 
     private static ConfigurationSection bundledDefaults() {

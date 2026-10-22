@@ -14,6 +14,7 @@ import dev.sirbepy.mc.almanac.listener.AnimalListener;
 import dev.sirbepy.mc.almanac.listener.BreedingListener;
 import dev.sirbepy.mc.almanac.listener.FishingListener;
 import dev.sirbepy.mc.almanac.listener.HarvestListener;
+import dev.sirbepy.mc.almanac.listener.GoldenEggListener;
 import dev.sirbepy.mc.almanac.listener.JoinListener;
 import dev.sirbepy.mc.almanac.listener.MonumentListener;
 import dev.sirbepy.mc.almanac.listener.ShearListener;
@@ -50,7 +51,7 @@ public final class AlmanacPlugin extends JavaPlugin {
             saveResource("sets.yml", false);
         }
         AlmanacStore store = new AlmanacStore(new File(getDataFolder(), "players"), getLogger());
-        service = new AlmanacService(startupCatalog(), new AlmanacConfig(getConfig()), store);
+        service = new AlmanacService(startupCatalog(), new AlmanacConfig(getConfig(), getLogger()), store);
         Random random = new Random();
         DropEngine engine = new DropEngine(service, random, System::currentTimeMillis);
         Announcer announcer = new Announcer(service);
@@ -97,6 +98,7 @@ public final class AlmanacPlugin extends JavaPlugin {
         pm.registerEvents(new AnimalListener(geese, shinies), this);
         pm.registerEvents(new ShearListener(service), this);
         pm.registerEvents(new MonumentListener(announcer), this);
+        pm.registerEvents(new GoldenEggListener(), this);
         pm.registerEvents(new JoinListener(service, titles, auras, announcer), this);
         // Chunks loaded before this plugin enabled (the spawn area) never fire EntitiesLoadEvent for us.
         getServer().getWorlds().forEach(world -> {

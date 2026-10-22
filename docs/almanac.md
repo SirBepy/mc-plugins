@@ -218,8 +218,9 @@ Phase 2 (2026-10-22). No rate or bonus value changed.
   generated stalls.yml, which buys cod, salmon, pufferfish, tropical fish and ink sacs). Essentials pays the sign, so the
   Market reads the balance either side of the click and tops up `merchantBonus` of the difference (same trick as
   StarterBoost). It reads `AlmanacApi` through `AlmanacBonus` only when the Almanac is enabled (Almanac added to the
-  Market's softdepend). Limit: a player in debt has the sale paid to the debt first, the balance does not rise, so
-  they get no bonus. Merchant's Eye has no e2e (the e2e world has no spawn market); it is unit tested.
+  Market's softdepend). A player in debt has the sale paid to the debt first, so the balance does not rise; the follow-up
+  fix (below) measures balance minus debt instead. Merchant's Eye has no e2e (the e2e world has no spawn market); it is
+  unit tested.
 - **Shiny cap order:** the cap is applied last, so `min((base + Gentle Hand) * 1.10 if a parent is shiny, cap)`.
   A breed with no player breeder rolls the base chance. The shiny roll is independent of the 30 s collectible
   cooldown and of the drop engine's dice.
@@ -305,3 +306,23 @@ Phase 4 (2026-10-22). No rate, set or bonus value changed.
 - **Monument:** a hit on an already-removed hitbox is ignored, so a second hit in the same tick cannot hand the item out twice.
 - **Swept, no change needed:** farming and fishing rolls are one per vanilla event with no cooldown by design (breeding has
   its 30 s window); claims, egg sales and pet skins already pay or spend in the same step they record it.
+
+Follow-up (2026-10-22, after the final verify). No rate, set or bonus value changed.
+- **Golden Eggs cannot be used as a gold nugget.** `GoldenEggListener` clears the result of any workbench or 2x2 recipe
+  (`PrepareItemCraftEvent`), cancels a Crafter block (`CrafterCraftEvent`), a smelt (`BlockCookEvent`) and a smithing
+  result (`PrepareSmithingEvent`) whenever an ingredient carries the `almanac:golden_egg` tag. `/almanac sell eggs` is
+  unchanged. Anvil renames and dropping, trading in chests and so on are not recipes and stay allowed.
+- **Config numbers are range-checked** at startup and on reload (`AlmanacConfig`). A value that is not a finite number
+  uses the jar default; one outside its range is clamped; each logs a warning naming the key. Chances, caps, the shiny
+  numbers and `missing-bias` are 0..1; the two collectible multipliers and the wool bonus 0..10; `merchants-eye-coin-bonus`
+  0..2; the Angler wait multiplier 0.05..2; the goose scale 0.1..4; the lay interval is at least 0.01 minutes (the e2e suite
+  uses 0.03), trade request and idle seconds and the two tick intervals at least 1; prices, daily cap, cooldowns and the reclaim wait at least 0. A bad number never fails a
+  reload; an unreadable file still does, and reload stays all or nothing.
+- **Testability seams:** `MonumentListener` takes the "block is passable" test and `GooseKeeper` the "keep this entity from
+  despawning" action as constructor arguments (the plugin passes the real Bukkit calls), because MockBukkit implements
+  neither `BlockMock.isPassable`, `setRemoveWhenFarAway` nor `setUnlimitedLifetime`. The 13 tests that skipped now run: the
+  monument placement, no-room, protection, owner-only removal and double-hit guards and the goose duplicate removal.
+- **Merchant's Eye for debtors:** the Market now measures the sale as the change in balance minus debt
+  (`MerchantsEye.netWorth`), which moves by the whole sale whether Essentials' payout went to the balance or to the debt.
+  The top-up still goes through the normal Vault deposit, so the debt-first rule in `docs/dragonballs.md` applies to the
+  bonus too: a debtor's bonus pays their debt down, it never bypasses it.
