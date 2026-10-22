@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
 /**
  * The attack loop of one live boss. {@link GuardianRuntime} ticks it once per server tick: it moves
@@ -72,7 +73,7 @@ public final class BossBrain {
             return false;
         }
         ticks++;
-        ctx.animator().tick();
+        tickAnimator();
         ctx.tickTickers();
         advancePhase();
         if (ctx.fighters().isEmpty()) {
@@ -101,6 +102,26 @@ public final class BossBrain {
         }
         startNext();
         return true;
+    }
+
+    /**
+     * A body that throws while following the boss is dropped for good, not allowed to end the fight:
+     * the boss is still alive and hittable, so it carries on as its plain mob without a model.
+     */
+    private void tickAnimator() {
+        Animator animator = ctx.animator();
+        try {
+            animator.tick();
+        } catch (RuntimeException e) {
+            ctx.plugin().getLogger().log(Level.SEVERE, "The body of " + ctx.boss().getType() + " " + ctx.boss().getUniqueId()
+                    + " failed; the fight carries on without it", e);
+            ctx.animator(Animator.NONE);
+            try {
+                animator.release();
+            } catch (RuntimeException releaseFailure) {
+                ctx.plugin().getLogger().log(Level.SEVERE, "Could not release the failed body", releaseFailure);
+            }
+        }
     }
 
     /**

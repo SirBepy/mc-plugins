@@ -2,17 +2,21 @@ package dev.sirbepy.mc.minibosses.sentinel;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
+import dev.sirbepy.mc.minibosses.engine.Animator;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
+import dev.sirbepy.mc.minibosses.engine.FightArea;
 import dev.sirbepy.mc.minibosses.engine.FightEffects;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
+import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
 import dev.sirbepy.mc.minibosses.sentinel.attack.SentinelPlans;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -24,6 +28,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Ravager;
@@ -60,6 +65,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -69,6 +75,8 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -520,6 +528,142 @@ class SentinelRigTest {
         assertEquals(def.partsFor(Tier.HEROIC).size(), displays().size(), "the model is rebuilt");
         assertTrue(brain.context().area().contains(new Location(world, 5, 64, 5)), "the area is where it rose");
         assertFalse(brain.context().area().contains(new Location(world, 40, 64, 0)));
+    }
+
+    // --- failures ---
+
+    /** The shipped rig's shape with a hitbox that is not a living entity, so the stand-in cannot be built. */
+    private static final String UNBUILDABLE_RIG = """
+            {"id":"t","modelScale":2.0,"tiers":["normal","heroic","mythic"],
+             "hitbox":{"entity":"item","scaleAttribute":1.4},
+             "palettes":{"normal":[1,2,3],"heroic":[4,5,6],"mythic":[7,8,9]},
+             "parts":[{"name":"a","model":"claudesmp:x/a","parent":null,"pivot":[0,1,0],"scale":1.0,"tiers":["normal"]}],
+             "poses":{"idle":{}},
+             "anchors":{}}
+            """;
+
+    private BossBrain plainBrain(Ravager plain) {
+        return runtime.start(plain, Tier.NORMAL, SentinelPlans.forTier(Tier.NORMAL),
+                FightArea.around(plain.getLocation(), 15, 20));
+    }
+
+    private Ravager plainRavager() {
+        Ravager plain = (Ravager) world.spawnEntity(new Location(world, 0, 64, 0), EntityType.RAVAGER);
+        plain.customName(Component.text("Plain"));
+        plain.setCustomNameVisible(false);
+        return plain;
+    }
+
+    @Test
+    void aRigThatCannotBeBuiltLeavesAPlainVisibleNamedRavagerNotAnInvisibleOne() {
+        Ravager plain = plainRavager();
+        BossBrain brain = plainBrain(plain);
+
+        new RigBodies(plugin, LOG, Optional.of(RigDefinition.parse(UNBUILDABLE_RIG)), p -> false).attach(brain, c -> {
+        });
+
+        assertFalse(plain.hasPotionEffect(PotionEffectType.INVISIBILITY), "the base was hidden before the stand-in failed");
+        assertFalse(plain.isSilent());
+        assertTrue(plain.isCustomNameVisible());
+        assertSame(Animator.NONE, brain.context().animator());
+        assertTrue(displays().isEmpty(), "no part display is left floating at the boss");
+        assertEquals(1, world.getEntitiesByClass(Ravager.class).size(), "and no stand-in");
+        tickRuntime(5);
+        assertTrue(runtime.isRunning(plain.getUniqueId()), "the fight itself carries on");
+    }
+
+    @Test
+    void aGuardianWithoutARigStillClearsWhatASavedFightLeftBehind() {
+        Ravager plain = plainRavager();
+        boolean[] cleared = {false};
+
+        new RigBodies(plugin, LOG, Optional.empty(), p -> false).attach(plainBrain(plain), c -> cleared[0] = true);
+
+        assertTrue(cleared[0], "stale anchors and a held AI are cleared with or without a model");
+    }
+
+    @Test
+    void aBodyThatIsReleasedGivesTheBossBackAsAPlainVisibleMob() {
+        LivingEntity boss = spawn(Tier.HEROIC);
+        Ravager standIn = standIn();
+
+        body(boss).release();
+
+        assertFalse(boss.hasPotionEffect(PotionEffectType.INVISIBILITY));
+        assertFalse(boss.isSilent());
+        assertTrue(boss.isCustomNameVisible());
+        assertTrue(displays().isEmpty());
+        assertFalse(standIn.isValid());
+        PlayerMock late = server.addPlayer("Late");
+        fight.onJoin(new PlayerJoinEvent(late, Component.empty()));
+        assertTrue(runtime.isRunning(boss.getUniqueId()));
+    }
+
+    @Test
+    void aRigThatThrowsOnATickIsDroppedAndTheBossFightsOnAsAVisibleRavager() {
+        LivingEntity boss = spawn(Tier.NORMAL);
+        RigBody real = body(boss);
+        BossBrain brain = runtime.get(boss.getUniqueId()).orElseThrow();
+        brain.context().animator(new Animator() {
+            @Override
+            public void play(String pose, int ticks) {
+                real.play(pose, ticks);
+            }
+
+            @Override
+            public void tick() {
+                throw new IllegalStateException("a display was removed under the rig");
+            }
+
+            @Override
+            public void release() {
+                real.release();
+            }
+        });
+
+        tickRuntime(5);
+
+        assertTrue(runtime.isRunning(boss.getUniqueId()), "the failure must not end the fight");
+        assertFalse(brain.ended());
+        assertFalse(boss.hasPotionEffect(PotionEffectType.INVISIBILITY));
+        assertTrue(boss.isCustomNameVisible());
+        assertTrue(displays().isEmpty());
+        assertSame(Animator.NONE, brain.context().animator());
+    }
+
+    @Test
+    void aStandInThatIsLostComesBackWithinASecondAndStillTakesBedrockHits() {
+        LivingEntity boss = spawn(Tier.NORMAL);
+        Ravager lost = standIn();
+        lost.remove();
+
+        tickRuntime(20);
+
+        Ravager back = standIn();
+        assertTrue(back.isValid());
+        assertNotSame(lost, back);
+        assertEquals(1, world.getEntitiesByClass(Ravager.class).stream()
+                .filter(r -> r.getScoreboardTags().contains("minibosses.stand_in")).count());
+
+        // A player joining must not have dropped the body, or the hit below would find nobody to forward to.
+        fight.onJoin(new PlayerJoinEvent(server.addPlayer("Late"), Component.empty()));
+        double before = boss.getHealth();
+        EntityDamageByEntityEvent hit = new EntityDamageByEntityEvent(alice, back,
+                EntityDamageEvent.DamageCause.ENTITY_ATTACK,
+                DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), 7.0);
+        server.getPluginManager().callEvent(hit);
+        assertEquals(before - 7.0, boss.getHealth(), 1e-9, "the new stand-in forwards to the real boss");
+    }
+
+    @Test
+    void aStandInThatIsLostWhileNobodyJoinsStillGetsHiddenFromJavaPlayersWhenItComesBack() {
+        PlayerMock java = server.addPlayer("JavaJoe");
+        spawn(Tier.NORMAL);
+        standIn().remove();
+
+        tickRuntime(20);
+
+        assertFalse(java.canSee(standIn()));
     }
 
     // --- cleanup ---

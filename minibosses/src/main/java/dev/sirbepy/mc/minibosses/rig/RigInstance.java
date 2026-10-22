@@ -86,21 +86,27 @@ public final class RigInstance implements Animator {
         this.rng = ctx.rng();
         this.pose = IDLE;
         Location feet = feet();
-        Map<String, RigMath.Placement> placed = RigMath.place(def, tier, IDLE);
-        List<Color> tint = tint();
-        for (Part part : def.partsFor(tier)) {
-            RigMath.Placement placement = placed.get(part.name());
-            ItemStack item = item(part, tint);
-            ItemDisplay display = ctx.entities().spawn(feet, ItemDisplay.class, d -> {
-                d.setItemStack(item);
-                // Billboard stays at its FIXED default: the part's whole orientation is its transformation.
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                d.setBrightness(BRIGHTNESS);
-                d.setViewRange(VIEW_RANGE);
-                d.setTeleportDuration(FOLLOW_TICKS);
-                d.setTransformation(placement.toTransformation());
-            });
-            displays.put(part.name(), display);
+        try {
+            Map<String, RigMath.Placement> placed = RigMath.place(def, tier, IDLE);
+            List<Color> tint = tint();
+            for (Part part : def.partsFor(tier)) {
+                RigMath.Placement placement = placed.get(part.name());
+                ItemStack item = item(part, tint);
+                ItemDisplay display = ctx.entities().spawn(feet, ItemDisplay.class, d -> {
+                    d.setItemStack(item);
+                    // Billboard stays at its FIXED default: the part's whole orientation is its transformation.
+                    d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                    d.setBrightness(BRIGHTNESS);
+                    d.setViewRange(VIEW_RANGE);
+                    d.setTeleportDuration(FOLLOW_TICKS);
+                    d.setTransformation(placement.toTransformation());
+                });
+                displays.put(part.name(), display);
+            }
+        } catch (RuntimeException e) {
+            // The part displays already standing would float unattached at the boss's feet.
+            dispose();
+            throw e;
         }
         this.lastFeet = feet;
         this.lastBase = base.getLocation();

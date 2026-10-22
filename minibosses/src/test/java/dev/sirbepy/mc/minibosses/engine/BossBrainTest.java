@@ -527,4 +527,63 @@ class BossBrainTest extends EngineTestBase {
         assertEquals(1, made[0]);
         assertFalse(first == afterEnd);
     }
+
+    @Test
+    void aBodyThatThrowsWhileFollowingTheBossIsReleasedOnceAndTheFightCarriesOn() {
+        FightContext ctx = context(boss(), 1);
+        BossBrain brain = new BossBrain(ctx, plan(fake("slam", 10), fake("b", 10), fake("c", 10)));
+        int[] ticked = {0};
+        int[] released = {0};
+        ctx.animator(new Animator() {
+            @Override
+            public void play(String pose, int ticks) {
+            }
+
+            @Override
+            public void tick() {
+                ticked[0]++;
+                throw new IllegalStateException("the rig lost a display");
+            }
+
+            @Override
+            public void release() {
+                released[0]++;
+            }
+        });
+
+        assertTrue(brain.tick(), "the boss is alive, so the fight is not over");
+        run(brain, PhasePlan.DEFAULT_OPENING_GAP_TICKS + 2);
+
+        assertEquals(1, ticked[0], "a body that failed is not asked again");
+        assertEquals(1, released[0], "and it is told once to give the boss back");
+        assertTrue(ctx.animator() == Animator.NONE, "later poses go to the no-op animator");
+        assertEquals(List.of("slam"), log, "the attack loop still runs");
+        assertFalse(brain.ended());
+    }
+
+    @Test
+    void aBodyThatAlsoFailsToReleaseDoesNotStopTheFight() {
+        FightContext ctx = context(boss(), 1);
+        BossBrain brain = new BossBrain(ctx, plan(fake("slam", 10), fake("b", 10), fake("c", 10)));
+        ctx.animator(new Animator() {
+            @Override
+            public void play(String pose, int ticks) {
+            }
+
+            @Override
+            public void tick() {
+                throw new IllegalStateException("tick");
+            }
+
+            @Override
+            public void release() {
+                throw new IllegalStateException("release");
+            }
+        });
+
+        run(brain, PhasePlan.DEFAULT_OPENING_GAP_TICKS + 2);
+
+        assertEquals(List.of("slam"), log);
+        assertFalse(brain.ended());
+    }
 }

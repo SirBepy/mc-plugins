@@ -17,4 +17,12 @@ public interface Animator {
     /** Called once per server tick while the fight runs, for a rig that follows its boss and idles on its own. */
     default void tick() {
     }
+
+    /**
+     * Called once when the engine drops this animator because {@link #tick} threw: undo whatever the
+     * rig did to the boss (hiding it, resizing it) and remove its own entities, so the fight carries
+     * on with a plain visible mob instead of an invisible one.
+     */
+    default void release() {
+    }
 }

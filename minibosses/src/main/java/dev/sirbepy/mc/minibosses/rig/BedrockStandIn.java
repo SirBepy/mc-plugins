@@ -36,19 +36,29 @@ public final class BedrockStandIn {
     /** Re-hides the stand-in from Java players that logged in or were hidden from late, and shows it to Bedrock ones. */
     static final int REFRESH_TICKS = 20;
 
+    private final FightContext ctx;
     private final Plugin plugin;
     private final LivingEntity base;
     private final Predicate<UUID> isBedrock;
-    private final LivingEntity standIn;
+    private final double scale;
+    private final Class<? extends LivingEntity> standInType;
+    private LivingEntity standIn;
     private Location last;
     private long tick;
 
     BedrockStandIn(FightContext ctx, Predicate<UUID> isBedrock, double scale, String hitboxEntity) {
+        this.ctx = ctx;
         this.plugin = ctx.plugin();
         this.base = ctx.boss();
         this.isBedrock = isBedrock;
+        this.scale = scale;
+        this.standInType = standInClass(hitboxEntity);
+        spawnStandIn();
+    }
+
+    private void spawnStandIn() {
         this.last = base.getLocation();
-        this.standIn = ctx.entities().spawn(last, standInClass(hitboxEntity), r -> {
+        this.standIn = ctx.entities().spawn(last, standInType, r -> {
             r.addScoreboardTag(TAG);
             r.setAI(false);
             r.setSilent(true);
@@ -64,6 +74,7 @@ public final class BedrockStandIn {
         refreshVisibility();
     }
 
+    /** The stand-in standing now; a different object after a lost one was respawned. */
     public LivingEntity entity() {
         return standIn;
     }
@@ -90,6 +101,12 @@ public final class BedrockStandIn {
     void tick() {
         tick++;
         if (!standIn.isValid()) {
+            // Killed by a command, or removed by another plugin: Bedrock players would see no boss for the
+            // rest of the fight, so a new one stands in within a refresh.
+            if (tick % REFRESH_TICKS == 0 && base.isValid()) {
+                ctx.entities().despawn(standIn);
+                spawnStandIn();
+            }
             return;
         }
         Location now = base.getLocation();

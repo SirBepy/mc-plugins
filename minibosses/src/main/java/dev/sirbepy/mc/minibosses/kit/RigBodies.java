@@ -51,18 +51,18 @@ public final class RigBodies {
 
     /**
      * Dresses the fight in the model rig; a rig that fails to build leaves the plain base mob fighting.
-     * {@code prepare} runs first, only when there is a rig to dress the boss in, for whatever the
-     * Guardian must clear from a fight saved mid-attack.
+     * {@code prepare} runs first, with or without a rig, for whatever the Guardian must clear from a
+     * fight saved mid-attack: a boss that fights as its plain mob wakes up just as stale.
      */
     public void attach(BossBrain brain, Consumer<FightContext> prepare) {
-        if (rig.isEmpty()) {
-            return;
-        }
         FightContext ctx = brain.context();
         prepare.accept(ctx);
         // A boss saved mid-attack must not wake up with its AI still held off.
         if (ctx.boss() instanceof Mob mob) {
             ctx.effects().hold(mob, false);
+        }
+        if (rig.isEmpty()) {
+            return;
         }
         try {
             RigBody body = new RigBody(rig.get(), ctx, isBedrock);
@@ -127,7 +127,10 @@ public final class RigBodies {
 
     /** Keeps the stand-in hidden from a Java player who logs in mid-fight, and shown to a Bedrock one. */
     public void playerJoined(Player player) {
-        bodies.values().removeIf(body -> !body.standIn().entity().isValid());
+        // A body whose boss has left the world (chunk unload, removal) no longer needs its entry; its stand-in
+        // is not a reason to drop it, since the stand-in respawns itself.
+        bodies.values().removeIf(body -> body.released() || !body.boss().isValid());
+        flashes.keySet().retainAll(bodies.keySet());
         for (RigBody body : bodies.values()) {
             body.playerJoined(player);
         }

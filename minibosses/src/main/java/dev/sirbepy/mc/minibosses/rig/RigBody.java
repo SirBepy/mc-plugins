@@ -37,14 +37,26 @@ public final class RigBody implements Animator {
     private final RigInstance rig;
     private final BedrockStandIn standIn;
     private long tick;
+    private boolean released;
 
     public RigBody(RigDefinition def, FightContext ctx, Predicate<UUID> isBedrock) {
         this.ctx = ctx;
         this.base = ctx.boss();
         double scale = baseScale(def, ctx.tier());
         prepareBase(scale);
-        this.rig = new RigInstance(def, ctx);
-        this.standIn = new BedrockStandIn(ctx, isBedrock, scale, def.hitboxEntity());
+        RigInstance builtRig = null;
+        try {
+            builtRig = new RigInstance(def, ctx);
+            this.standIn = new BedrockStandIn(ctx, isBedrock, scale, def.hitboxEntity());
+        } catch (RuntimeException e) {
+            // A body that cannot be built leaves a plain visible mob, never an invisible one.
+            if (builtRig != null) {
+                builtRig.dispose();
+            }
+            restoreBase();
+            throw e;
+        }
+        this.rig = builtRig;
     }
 
     /** The generic.scale of the base mob (and the stand-in): the rig's hitbox scale grown with the tier's body. */
@@ -62,6 +74,31 @@ public final class RigBody implements Animator {
         if (size != null) {
             size.setBaseValue(scale);
         }
+    }
+
+    /** Undoes {@link #prepareBase}: the base mob is visible, audible, named and normally sized again. */
+    private void restoreBase() {
+        base.removePotionEffect(PotionEffectType.INVISIBILITY);
+        base.setSilent(false);
+        base.setCustomNameVisible(base.customName() != null);
+        AttributeInstance size = base.getAttribute(Attribute.SCALE);
+        if (size != null) {
+            size.setBaseValue(size.getDefaultValue());
+        }
+    }
+
+    /** The body failed while the fight runs: its displays and stand-in go and the boss shows as itself. */
+    @Override
+    public void release() {
+        released = true;
+        rig.dispose();
+        ctx.entities().despawn(standIn.entity());
+        restoreBase();
+    }
+
+    /** True once {@link #release} has run; the stand-in is gone and nothing should be shown or forwarded to it. */
+    public boolean released() {
+        return released;
     }
 
     public LivingEntity boss() {
@@ -96,6 +133,8 @@ public final class RigBody implements Animator {
 
     /** A player joined: Java players must not see the stand-in, Bedrock players must. */
     public void playerJoined(Player player) {
-        standIn.applyTo(player);
+        if (!released) {
+            standIn.applyTo(player);
+        }
     }
 }
