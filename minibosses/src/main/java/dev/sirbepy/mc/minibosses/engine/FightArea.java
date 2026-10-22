@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
 
+import java.util.OptionalDouble;
 import java.util.Random;
 
 /**
@@ -69,22 +70,36 @@ public record FightArea(World world, BoundingBox box) {
     /**
      * Height of the ground at {@code x, z}: the top of the highest solid block within a few blocks of
      * {@code refY}, or {@code refY} itself over a void or an unloaded chunk (asking an unloaded chunk
-     * for a block would load it on the main thread).
+     * for a block would load it on the main thread). A caller that must not put anything over a void
+     * asks {@link #hasGround} first.
      */
     public double surfaceY(double x, double z, double refY) {
+        return solidTop(x, z, refY).orElse(refY);
+    }
+
+    /**
+     * Whether a solid block stands within a few blocks of {@code refY} at {@code x, z}: false over a void
+     * (an arena on a platform with exposed edges) and over an unloaded chunk, where {@link #surfaceY}
+     * can only hand back the height it was given.
+     */
+    public boolean hasGround(double x, double z, double refY) {
+        return solidTop(x, z, refY).isPresent();
+    }
+
+    private OptionalDouble solidTop(double x, double z, double refY) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
         if (!world.isChunkLoaded(bx >> 4, bz >> 4)) {
-            return refY;
+            return OptionalDouble.empty();
         }
         int top = (int) Math.floor(refY) + SURFACE_UP;
         for (int y = top; y >= top - SURFACE_UP - SURFACE_DOWN; y--) {
             Block block = world.getBlockAt(bx, y, bz);
             if (block.getType().isSolid()) {
-                return y + 1;
+                return OptionalDouble.of(y + 1);
             }
         }
-        return refY;
+        return OptionalDouble.empty();
     }
 
     private static double clamp(double value, double min, double max) {

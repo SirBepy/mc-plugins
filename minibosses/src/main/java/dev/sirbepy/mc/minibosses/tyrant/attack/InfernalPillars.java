@@ -8,6 +8,7 @@ import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
 import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.GroundMark;
 import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
@@ -50,16 +51,6 @@ public final class InfernalPillars implements BossAttack {
     private static final double COLUMN_STEP = 0.5;
     private static final int STOMP_DUST_EVERY_TICKS = 4;
 
-    /** One circle on the ground; {@code landed} stops the embers over it once it has erupted. */
-    private static final class Mark {
-        private final Location spot;
-        private boolean landed;
-
-        private Mark(Location spot) {
-            this.spot = spot;
-        }
-    }
-
     @Override
     public String id() {
         return ID;
@@ -91,15 +82,15 @@ public final class InfernalPillars implements BossAttack {
         int warn = TyrantTuning.pillarWarnTicks(tier);
         Location feet = AttackKit.feet(ctx);
         feet.setYaw(yaw);
-        Location foot = TyrantKit.groundUnder(ctx,
-                TyrantKit.anchorOr(ctx, "stomp_hit", "stomp_foot", feet, RigMath.tierSize(tier), 0.0));
+        Location foot = AttackKit.groundUnder(ctx,
+                AttackKit.anchorOr(ctx, "stomp_hit", "stomp_foot", feet, RigMath.tierSize(tier), 0.0));
 
         ctx.animator().play("stomp_hit", TyrantTuning.STOMP_HIT_POSE_TICKS);
         ctx.effects().sound(foot, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.6f);
         ctx.effects().sound(foot, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.5f);
         crack(ctx, foot);
 
-        List<Mark> marks = new ArrayList<>();
+        List<GroundMark> marks = new ArrayList<>();
         List<StrikeSequence.Step> steps = new ArrayList<>();
         Set<UUID> hitByFirst = new HashSet<>();
         int budget = TyrantTuning.PILLAR_MAX_SPOTS;
@@ -132,15 +123,15 @@ public final class InfernalPillars implements BossAttack {
         return Runs.recover(Runs.withTick(strikes, age -> rise(ctx, marks, age)), TyrantTuning.PILLAR_RECOVERY_TICKS);
     }
 
-    private TelegraphedStrike pillar(FightContext ctx, List<Mark> marks, Location spot, int warn, Set<UUID> alreadyHit,
+    private TelegraphedStrike pillar(FightContext ctx, List<GroundMark> marks, Location spot, int warn, Set<UUID> alreadyHit,
             double base) {
-        Mark mark = new Mark(spot);
+        GroundMark mark = new GroundMark(spot);
         marks.add(mark);
         return TelegraphedStrike.start(ctx,
                 Telegraph.of(new Shape.Circle(spot, TyrantTuning.PILLAR_RADIUS), warn).withColor(FLAME_COLOR)
                         .withSounds(Sound.BLOCK_FIRE_AMBIENT, null),
                 hit -> {
-                    mark.landed = true;
+                    mark.land();
                     erupt(ctx, spot, hit, alreadyHit, base);
                 });
     }
@@ -152,14 +143,14 @@ public final class InfernalPillars implements BossAttack {
      * fighters scattered near fighters and kept apart from the others where there is room.
      */
     private List<Location> spots(FightContext ctx, int count) {
-        List<Player> fighters = TyrantKit.shuffledFighters(ctx);
+        List<Player> fighters = AttackKit.shuffledFighters(ctx);
         List<Location> spots = new ArrayList<>();
         if (fighters.isEmpty()) {
             return spots;
         }
         for (int i = 0; i < count; i++) {
             if (i < fighters.size()) {
-                spots.add(TyrantKit.groundUnder(ctx, fighters.get(i).getLocation()));
+                spots.add(AttackKit.groundUnder(ctx, fighters.get(i).getLocation()));
                 continue;
             }
             Player near = fighters.get(ctx.rng().nextInt(fighters.size()));
@@ -192,7 +183,7 @@ public final class InfernalPillars implements BossAttack {
             if (!ctx.area().contains(point)) {
                 break;
             }
-            line.add(TyrantKit.groundUnder(ctx, point));
+            line.add(AttackKit.groundUnder(ctx, point));
         }
         return line;
     }
@@ -201,20 +192,20 @@ public final class InfernalPillars implements BossAttack {
     private Location beside(FightContext ctx, Location spot, int index) {
         Vector out = spot.toVector().subtract(ctx.boss().getLocation().toVector()).setY(0);
         Vector sideways = new Vector(-out.getZ(), 0, out.getX());
-        return TyrantKit.along(ctx, spot, sideways, index % 2 == 0 ? TyrantTuning.WAVE_OFFSET : -TyrantTuning.WAVE_OFFSET);
+        return AttackKit.along(ctx, spot, sideways, index % 2 == 0 ? TyrantTuning.WAVE_OFFSET : -TyrantTuning.WAVE_OFFSET);
     }
 
     // --- drawing ---
 
     /** Embers rising from every circle that has not erupted yet. */
-    private void rise(FightContext ctx, List<Mark> marks, int age) {
+    private void rise(FightContext ctx, List<GroundMark> marks, int age) {
         if (age % RISE_EVERY_TICKS != 0) {
             return;
         }
         double lift = 0.2 + (age % 16) * 0.12;
-        for (Mark mark : marks) {
-            Location spot = mark.spot;
-            if (mark.landed || !ctx.area().contains(spot)) {
+        for (GroundMark mark : marks) {
+            Location spot = mark.spot();
+            if (mark.landed() || !ctx.area().contains(spot)) {
                 continue;
             }
             ctx.effects().particle(spot.getWorld(), Particle.FLAME, spot.getX(), spot.getY() + lift, spot.getZ(), 3,

@@ -36,12 +36,9 @@ import dev.sirbepy.mc.minibosses.sentinel.SentinelFight;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelLoot;
 import dev.sirbepy.mc.minibosses.sentinel.SummonCooldown;
 import dev.sirbepy.mc.minibosses.sovereign.HollowCrown;
-import dev.sirbepy.mc.minibosses.sovereign.RiftZonesAbility;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignDiscovery;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignFight;
 import dev.sirbepy.mc.minibosses.sovereign.SovereignLoot;
-import dev.sirbepy.mc.minibosses.sovereign.VoidPullAbility;
-import dev.sirbepy.mc.minibosses.sovereign.VoidStepAbility;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.AshenCore;
 import dev.sirbepy.mc.minibosses.tyrant.EmberWard;
@@ -107,9 +104,6 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         guardians = new GuardianRegistry(guardiansDir, getLogger());
         guardians.load();
         abilities = new GuardianAbilityRegistry();
-        abilities.register(new VoidStepAbility(this, new Random()));
-        abilities.register(new RiftZonesAbility(this, new Random()));
-        abilities.register(new VoidPullAbility(this));
         hallOfFame = new HallOfFame(getDataFolder(), getLogger());
         GuardianKills kills = new GuardianKills(getDataFolder(), getLogger());
         TierPicker picker = new TierPicker(guardians, kills);
@@ -143,15 +137,15 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
                 new dev.sirbepy.mc.minibosses.tyrant.SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         tyrantDiscovery = new TyrantDiscovery(this, tyrantFight, tyrantCooldown, new Random(), picker, gate);
 
-        // Void Sovereign: all 3 tiers now real (Phase B), wired into Hall of Fame/Guild the same
-        // way the Sentinel's and Tyrant's own follow-up dispatches did. Its own DragonFighters
-        // key/PDC tags are fully independent of endfight's End-dimension Ender Dragon fight/arena
-        // (see SovereignFight's own javadoc).
+        // Void Sovereign: rides the shared fight engine and a model rig like the other two, wired into
+        // Hall of Fame/Guild the same way. Its own DragonFighters key/PDC tags are fully independent of
+        // endfight's End-dimension Ender Dragon fight/arena (see SovereignFight's own javadoc).
         DragonFighters sovereignFighters = new DragonFighters(new NamespacedKey(this, "sovereign-fighters"),
                 System::currentTimeMillis);
         hollowCrown = new HollowCrown(this);
         SovereignLoot sovereignLoot = new SovereignLoot(hollowCrown);
-        sovereignFight = new SovereignFight(this, guardians, abilities, sovereignFighters, sovereignLoot, hallOfFame, getLogger());
+        sovereignFight = new SovereignFight(this, guardians, sovereignFighters, sovereignLoot, hallOfFame, getLogger(),
+                runtime, arenas, bedrock::isBedrock);
         dev.sirbepy.mc.minibosses.sovereign.SummonCooldown sovereignCooldown =
                 new dev.sirbepy.mc.minibosses.sovereign.SummonCooldown(SovereignDiscovery.COOLDOWN_MILLIS, System::currentTimeMillis);
         sovereignDiscovery = new SovereignDiscovery(this, sovereignFight, sovereignCooldown, new Random(), picker, gate);
@@ -190,8 +184,8 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
                 System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)),
                 new EmberWard(new EmberWardVisuals(this)))), this);
 
-        // Shared boss-fight engine: one task ticks every live Guardian's attack loop. The Sentinel and
-        // the Tyrant register their resume plans in their own constructors; the Sovereign has none yet.
+        // Shared boss-fight engine: one task ticks every live Guardian's attack loop. Each Guardian
+        // registers its resume plan in its own constructor.
         getServer().getPluginManager().registerEvents(runtime, this);
         getServer().getScheduler().runTaskTimer(this, runtime::tick, 1L, 1L);
         runtime.sweepStrays();

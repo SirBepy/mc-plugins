@@ -125,7 +125,7 @@ public final class FurnaceOverload implements BossAttack {
      * order), pulled to lie wholly inside the pulse and clear of the boss, and kept apart where there is room.
      */
     private List<Shape.Circle> coolingCircles(FightContext ctx, Location centre) {
-        List<Player> fighters = TyrantKit.shuffledFighters(ctx);
+        List<Player> fighters = AttackKit.shuffledFighters(ctx);
         List<Shape.Circle> placed = new ArrayList<>();
         int count = TyrantTuning.coolSpots(ctx.tier());
         for (int i = 0; i < count; i++) {
@@ -201,7 +201,7 @@ public final class FurnaceOverload implements BossAttack {
         if (age % GLOW_EVERY_TICKS != 0) {
             return;
         }
-        Location furnace = TyrantKit.anchorOr(ctx, "overload", "furnace", centre, 0.5, 2.5);
+        Location furnace = AttackKit.anchorOr(ctx, "overload", "furnace", centre, 0.5, 2.5);
         if (!ctx.area().contains(furnace)) {
             return;
         }

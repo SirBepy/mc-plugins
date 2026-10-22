@@ -177,6 +177,6 @@ public final class CinderCleave implements BossAttack {
 
     /** The greatsword's tip in {@code pose}, from the model's own anchor; null for a boss with no model. */
     private Location bladeTip(FightContext ctx, String pose, Location feet) {
-        return TyrantKit.anchor(ctx, pose, "blade_tip", feet);
+        return AttackKit.anchor(ctx, pose, "blade_tip", feet);
     }
 }

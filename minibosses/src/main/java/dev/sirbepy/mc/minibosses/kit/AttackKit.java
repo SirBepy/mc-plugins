@@ -2,6 +2,7 @@ package dev.sirbepy.mc.minibosses.kit;
 
 import dev.sirbepy.mc.minibosses.engine.FightContext;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
+import dev.sirbepy.mc.minibosses.rig.RigMath;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -10,7 +11,10 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 /** Aiming, rig anchors, ground lookups and knockback shared by every Guardian's attacks. */
@@ -69,6 +73,48 @@ public final class AttackKit {
 
     public static Location ground(FightContext ctx, double x, double z, double refY) {
         return new Location(ctx.area().world(), x, ctx.area().surfaceY(x, z, refY), z);
+    }
+
+    /** The ground under {@code at}. */
+    public static Location groundUnder(FightContext ctx, Location at) {
+        return ground(ctx, at.getX(), at.getZ(), at.getY());
+    }
+
+    /** {@code from} moved {@code distance} blocks along {@code direction} on the ground plane, kept inside the area and set on the ground. */
+    public static Location along(FightContext ctx, Location from, Vector direction, double distance) {
+        Vector flat = direction.clone().setY(0);
+        if (flat.lengthSquared() < 1.0e-9) {
+            flat = new Vector(1, 0, 0);
+        }
+        flat.normalize().multiply(distance);
+        Location moved = ctx.area().clamp(from.clone().add(flat));
+        return groundUnder(ctx, moved);
+    }
+
+    /** The fighters in a random order. */
+    public static List<Player> shuffledFighters(FightContext ctx) {
+        List<Player> fighters = new ArrayList<>(ctx.fighters());
+        Collections.shuffle(fighters, ctx.rng());
+        return fighters;
+    }
+
+    /**
+     * Where {@code anchor} sits in {@code pose} for a body standing at {@code feet}, from the model's
+     * own anchor; null for a boss with no model, so the caller picks its own fallback.
+     */
+    public static Location anchor(FightContext ctx, String pose, String anchor, Location feet) {
+        return body(ctx)
+                .map(b -> RigMath.anchor(b.rig().definition(), ctx.tier(), pose, anchor, feet))
+                .orElse(null);
+    }
+
+    /** {@link #anchor}, or {@code height} blocks above a point {@code reach} in front of the boss when it has no model. */
+    public static Location anchorOr(FightContext ctx, String pose, String anchor, Location feet, double reach, double height) {
+        Location found = anchor(ctx, pose, anchor, feet);
+        if (found != null) {
+            return found;
+        }
+        return inFront(feet, reach).add(0, height, 0);
     }
 
     /** The block under {@code at}, or stone where that chunk is not loaded or the spot is over air: what cracks. */

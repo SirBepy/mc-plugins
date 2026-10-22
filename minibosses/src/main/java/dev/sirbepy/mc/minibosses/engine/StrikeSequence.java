@@ -13,7 +13,10 @@ import java.util.function.Function;
  */
 public final class StrikeSequence implements RunningAttack {
 
-    /** Launches one strike {@code atTick} ticks after the sequence starts. */
+    /**
+     * Launches one strike {@code atTick} ticks after the sequence starts. {@code launch} may return null
+     * when, at that moment, there is nowhere safe to put the strike: the step is then skipped.
+     */
     public record Step(int atTick, Function<FightContext, TelegraphedStrike> launch) {
     }
 
@@ -51,7 +54,10 @@ public final class StrikeSequence implements RunningAttack {
             if (step.atTick() > age) {
                 return false;
             }
-            active.add(step.launch().apply(ctx));
+            TelegraphedStrike strike = step.launch().apply(ctx);
+            if (strike != null) {
+                active.add(strike);
+            }
             return true;
         });
     }

@@ -2,6 +2,7 @@ package dev.sirbepy.mc.minibosses.engine;
 
 import dev.sirbepy.mc.minibosses.arena.Arena;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -37,6 +38,20 @@ class FightAreaTest extends EngineTestBase {
                 assertTrue(area.contains(point), "point " + point + " near " + near + " left the area");
             }
         }
+    }
+
+    @Test
+    void hasGroundIsTrueOverASolidBlockAndFalseOverAVoidWhileSurfaceYStillAnswers() {
+        FightArea area = area();
+        world.loadChunk(0, 0); // ground is never read from a chunk that is not loaded
+        world.getBlockAt(10, 63, 10).setType(Material.END_STONE);
+
+        assertTrue(area.hasGround(10.5, 10.5, 64));
+        assertEquals(64.0, area.surfaceY(10.5, 10.5, 64));
+        assertFalse(area.hasGround(20.5, 20.5, 64), "nothing under it but the void");
+        assertEquals(64.0, area.surfaceY(20.5, 20.5, 64), "the height it was given, as before");
+        assertFalse(area.hasGround(10.5, 10.5, 80), "ground more than a few blocks below does not count");
+        assertFalse(area.hasGround(40.5, 10.5, 64), "an unloaded chunk is not asked, so it reads as no ground");
     }
 
     @Test

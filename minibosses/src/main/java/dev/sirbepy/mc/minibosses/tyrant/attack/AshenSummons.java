@@ -124,7 +124,7 @@ public final class AshenSummons implements BossAttack {
     /** Fire off the furnace while the arms are up. */
     private void flare(FightContext ctx) {
         Location feet = AttackKit.feet(ctx);
-        Location furnace = TyrantKit.anchorOr(ctx, "summon", "furnace", feet, 0.5, 2.5);
+        Location furnace = AttackKit.anchorOr(ctx, "summon", "furnace", feet, 0.5, 2.5);
         if (ctx.area().contains(furnace)) {
             ctx.effects().particle(furnace.getWorld(), Particle.FLAME, furnace.getX(), furnace.getY(), furnace.getZ(), 6, 0.4);
         }

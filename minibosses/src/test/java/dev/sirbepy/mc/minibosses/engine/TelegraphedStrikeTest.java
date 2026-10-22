@@ -201,6 +201,21 @@ class TelegraphedStrikeTest extends EngineTestBase {
     }
 
     @Test
+    void aStepThatDeclinesToLaunchIsSkippedAndTheSequenceStillFinishes() {
+        FightContext ctx = context(boss(), 1);
+        StrikeSequence sequence = new StrikeSequence(ctx, List.of(
+                new StrikeSequence.Step(0, c -> null),
+                new StrikeSequence.Step(2, c -> TelegraphedStrike.start(c,
+                        Telegraph.of(new Shape.Circle(at(15, 64, 20), 3), 4), landed::add))));
+        boolean done = false;
+        for (int tick = 1; tick <= 30 && !done; tick++) {
+            done = sequence.tick();
+        }
+        assertEquals(1, landed.size(), "the strike after the declined one still lands");
+        assertTrue(done);
+    }
+
+    @Test
     void cancellingAStrikeSequenceStopsStrikesStillWarning() {
         FightContext ctx = context(boss(), 1);
         StrikeSequence sequence = new StrikeSequence(ctx, List.of(new StrikeSequence.Step(0,

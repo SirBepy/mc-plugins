@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.minibosses.sovereign;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
+import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import net.kyori.adventure.text.Component;
@@ -33,10 +34,10 @@ import java.util.Random;
  * {@link TierPicker}; picking a tier spends it to summon the Sovereign at the center of its arena,
  * and not at all until one is set (the {@link SummonGate} decides). {@link
  * SovereignFight#isOurs} tells a wild Enderman's death apart from a real Sovereign fight ending
- * (both are the same entity type), so a kill credited to the fight itself never also rolls a
- * shard. {@link SummonCooldown} mirrors {@code tyrant.SummonCooldown}/{@code
- * sentinel.SummonCooldown}'s "refuse and keep tracking" shape so the Shard can't be chain-farmed
- * into repeat summons.
+ * (both are the same entity type), and a fight entity (the boss's Bedrock stand-in, also an Enderman)
+ * is never a wild one, so neither ever also rolls a shard. {@link SummonCooldown} mirrors
+ * {@code tyrant.SummonCooldown}/{@code sentinel.SummonCooldown}'s "refuse and keep tracking" shape so
+ * the Shard can't be chain-farmed into repeat summons.
  */
 public final class SovereignDiscovery implements Listener {
 
@@ -82,7 +83,8 @@ public final class SovereignDiscovery implements Listener {
 
     @EventHandler
     public void onEndermanKilled(EntityDeathEvent event) {
-        if (!(event.getEntity() instanceof Enderman enderman) || fight.isOurs(enderman)) {
+        // A fight entity is the boss's own Bedrock stand-in (also an Enderman), never a wild one.
+        if (!(event.getEntity() instanceof Enderman enderman) || fight.isOurs(enderman) || FightEntities.isTemp(enderman)) {
             return;
         }
         Player killer = event.getEntity().getKiller();

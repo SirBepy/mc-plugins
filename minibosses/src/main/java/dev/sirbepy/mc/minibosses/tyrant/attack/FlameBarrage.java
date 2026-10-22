@@ -8,6 +8,7 @@ import dev.sirbepy.mc.minibosses.engine.StrikeSequence;
 import dev.sirbepy.mc.minibosses.engine.Telegraph;
 import dev.sirbepy.mc.minibosses.engine.TelegraphedStrike;
 import dev.sirbepy.mc.minibosses.kit.AttackKit;
+import dev.sirbepy.mc.minibosses.kit.GroundMark;
 import dev.sirbepy.mc.minibosses.kit.Runs;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
@@ -57,16 +58,6 @@ public final class FlameBarrage implements BossAttack {
     private static final double STREAK_ARC = 2.0;
     private static final int PALM_EMBER_EVERY_TICKS = 3;
 
-    /** One circle on the ground; {@code landed} stops the embers over it once it has burst. */
-    private static final class Mark {
-        private final Location spot;
-        private boolean landed;
-
-        private Mark(Location spot) {
-            this.spot = spot;
-        }
-    }
-
     @Override
     public String id() {
         return ID;
@@ -98,7 +89,7 @@ public final class FlameBarrage implements BossAttack {
         ctx.animator().play("barrage_hit", TyrantTuning.BARRAGE_HIT_POSE_TICKS);
         ctx.effects().sound(palm, Sound.ENTITY_BLAZE_SHOOT, 2.0f, 0.5f);
 
-        List<Mark> marks = new ArrayList<>();
+        List<GroundMark> marks = new ArrayList<>();
         List<StrikeSequence.Step> steps = new ArrayList<>();
         int stagger = TyrantTuning.barrageStaggerTicks(tier);
 
@@ -125,15 +116,15 @@ public final class FlameBarrage implements BossAttack {
         return Runs.recover(Runs.withTick(strikes, age -> rise(ctx, marks, age)), TyrantTuning.BARRAGE_RECOVERY_TICKS);
     }
 
-    private TelegraphedStrike strike(FightContext ctx, List<Mark> marks, Location spot, Location palm,
+    private TelegraphedStrike strike(FightContext ctx, List<GroundMark> marks, Location spot, Location palm,
             Set<UUID> alreadyHit, double base) {
-        Mark mark = new Mark(spot);
+        GroundMark mark = new GroundMark(spot);
         marks.add(mark);
         return TelegraphedStrike.start(ctx,
                 Telegraph.of(new Shape.Circle(spot, TyrantTuning.BARRAGE_RADIUS), TyrantTuning.barrageWarnTicks(ctx.tier()))
                         .withColor(SPOT_COLOR).withSounds(Sound.ITEM_FIRECHARGE_USE, null),
                 hit -> {
-                    mark.landed = true;
+                    mark.land();
                     burst(ctx, palm, spot, hit, alreadyHit, base);
                 });
     }
@@ -142,7 +133,7 @@ public final class FlameBarrage implements BossAttack {
     private Location palm(FightContext ctx, float yaw, String pose) {
         Location feet = AttackKit.feet(ctx);
         feet.setYaw(yaw);
-        return TyrantKit.anchorOr(ctx, pose, "palm", feet, 1.5 * RigMath.tierSize(ctx.tier()), 2.0);
+        return AttackKit.anchorOr(ctx, pose, "palm", feet, 1.5 * RigMath.tierSize(ctx.tier()), 2.0);
     }
 
     // --- choosing the circles ---
@@ -161,7 +152,7 @@ public final class FlameBarrage implements BossAttack {
      * everyone stood {@code elapsed} ticks ago, which is how their pace is read.
      */
     private List<Location> aimed(FightContext ctx, int count, Map<UUID, Location> before, int elapsed) {
-        List<Player> fighters = TyrantKit.shuffledFighters(ctx);
+        List<Player> fighters = AttackKit.shuffledFighters(ctx);
         List<Location> spots = new ArrayList<>();
         if (fighters.isEmpty()) {
             return spots;
@@ -180,18 +171,18 @@ public final class FlameBarrage implements BossAttack {
     private Location led(FightContext ctx, Player player, Location was, int elapsed, int lead) {
         Location now = player.getLocation();
         if (lead <= 0 || was == null || elapsed <= 0) {
-            return TyrantKit.groundUnder(ctx, now);
+            return AttackKit.groundUnder(ctx, now);
         }
         Vector pace = now.toVector().subtract(was.toVector()).setY(0).multiply((double) lead / elapsed);
         if (pace.length() > TyrantTuning.BARRAGE_LEAD_MAX) {
             pace.normalize().multiply(TyrantTuning.BARRAGE_LEAD_MAX);
         }
-        return TyrantKit.along(ctx, now, pace.lengthSquared() < 1.0e-9 ? new Vector(1, 0, 0) : pace, pace.length());
+        return AttackKit.along(ctx, now, pace.lengthSquared() < 1.0e-9 ? new Vector(1, 0, 0) : pace, pace.length());
     }
 
     /** The Mythic volley: a few circles where fighters are likely to run to, the rest led onto them as in the first. */
     private List<Location> secondVolley(FightContext ctx, List<Location> first, Map<UUID, Location> atMark, int count) {
-        List<Player> fighters = TyrantKit.shuffledFighters(ctx);
+        List<Player> fighters = AttackKit.shuffledFighters(ctx);
         List<Location> spots = new ArrayList<>();
         if (fighters.isEmpty()) {
             // Every step of the volley was built to launch a circle, so the list must be as long as the count.
@@ -225,7 +216,7 @@ public final class FlameBarrage implements BossAttack {
             double angle = ctx.rng().nextDouble() * Math.PI * 2;
             away = new Vector(Math.cos(angle), 0, Math.sin(angle));
         }
-        return TyrantKit.along(ctx, at, away, TyrantTuning.BARRAGE_ESCAPE_DISTANCE);
+        return AttackKit.along(ctx, at, away, TyrantTuning.BARRAGE_ESCAPE_DISTANCE);
     }
 
     private static <T> Supplier<T> once(Supplier<T> make) {
@@ -243,15 +234,15 @@ public final class FlameBarrage implements BossAttack {
     // --- drawing ---
 
     /** Embers and orange specks over every circle that has not burst yet. */
-    private void rise(FightContext ctx, List<Mark> marks, int age) {
+    private void rise(FightContext ctx, List<GroundMark> marks, int age) {
         if (age % RISE_EVERY_TICKS != 0) {
             return;
         }
         // The specks scatter with their own random source so drawing never shifts the fight's attack picks.
         ThreadLocalRandom scatter = ThreadLocalRandom.current();
-        for (Mark mark : marks) {
-            Location spot = mark.spot;
-            if (mark.landed || !ctx.area().contains(spot)) {
+        for (GroundMark mark : marks) {
+            Location spot = mark.spot();
+            if (mark.landed() || !ctx.area().contains(spot)) {
                 continue;
             }
             ctx.effects().particle(spot.getWorld(), Particle.SMALL_FLAME, spot.getX(), spot.getY() + 0.3, spot.getZ(), 2,
