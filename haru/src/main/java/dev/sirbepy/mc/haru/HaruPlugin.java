@@ -11,6 +11,7 @@ import dev.sirbepy.mc.haru.item.BoundListener;
 import dev.sirbepy.mc.haru.item.HaruItemListener;
 import dev.sirbepy.mc.haru.npc.HaruInteractListener;
 import dev.sirbepy.mc.haru.npc.HaruProtectionListener;
+import dev.sirbepy.mc.core.npc.NpcProtectionListener;
 import dev.sirbepy.mc.haru.quest.QuestListener;
 import dev.sirbepy.mc.haru.time.ServerClock;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -45,6 +46,7 @@ public final class HaruPlugin extends JavaPlugin {
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new MenuListener(), this);
+        pm.registerEvents(new NpcProtectionListener(ctx.npc()::isHaru), this);
         pm.registerEvents(new HaruProtectionListener(ctx.npc()), this);
         pm.registerEvents(ctx.npc().viewers(), this);
         pm.registerEvents(new HaruInteractListener(ctx, menus, bound), this);

@@ -42,6 +42,7 @@ class ChroniclerGuardListenerTest {
         world = server.addSimpleWorld("world");
         alice = server.addPlayer("Alice");
         ChroniclerNpc npc = new ChroniclerNpc(plugin, dir.toFile(), Logger.getLogger("guard-test"), id -> false);
+        server.getPluginManager().registerEvents(new dev.sirbepy.mc.core.npc.NpcProtectionListener(npc::isChronicler), plugin);
         server.getPluginManager().registerEvents(new ChroniclerGuardListener(npc), plugin);
         body = world.spawn(new Location(world, 0, 64, 0), Villager.class);
         body.getPersistentDataContainer().set(new NamespacedKey(plugin, "chronicler"), PersistentDataType.STRING, "body");

@@ -81,6 +81,24 @@ class ChronicleListenerTest {
     }
 
     @Test
+    void linesAfterARejoinReachTheNewConnection() {
+        listener.talk(alice);
+        server.getScheduler().performTicks(1);
+        alice.disconnect();
+        // A rejoin builds a new Player object under the same UUID; the old handle stays offline.
+        PlayerMock rejoined = new PlayerMock(server, "Alice", alice.getUniqueId());
+        server.addPlayer(rejoined);
+
+        server.getScheduler().performTicks(ChronicleListener.LINE_GAP_TICKS * 2);
+
+        var lines = new java.util.ArrayList<String>();
+        for (var m = rejoined.nextComponentMessage(); m != null; m = rejoined.nextComponentMessage()) {
+            lines.add(PlainTextComponentSerializer.plainText().serialize(m));
+        }
+        assertTrue(lines.contains("Scribe: prologue 2"), "the second line reaches the player's new handle, got " + lines);
+    }
+
+    @Test
     void aGuardianKillHandsEachStartedFighterOneFragment() {
         chronicle.talk(alice.getUniqueId());
         GuardianDefeatedEvent event = new GuardianDefeatedEvent(SentinelFight.GUARDIAN_ID, Tier.NORMAL.name(),

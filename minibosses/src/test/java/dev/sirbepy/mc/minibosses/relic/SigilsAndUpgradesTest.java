@@ -311,7 +311,7 @@ class SigilsAndUpgradesTest {
 
     @Test
     void aSigilInACraftingGridYieldsNoResult() {
-        server.getPluginManager().registerEvents(new SigilGuardListener(sigils), plugin);
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils::isSigil), plugin);
         CraftingInventory grid = (CraftingInventory) server.createInventory(null, InventoryType.WORKBENCH);
         grid.setMatrix(new ItemStack[]{heroic(), new ItemStack(Material.PAPER), new ItemStack(Material.PAPER),
                 null, null, null, null, null, null});
@@ -325,7 +325,7 @@ class SigilsAndUpgradesTest {
 
     @Test
     void plainPaperStillCraftsNormally() {
-        server.getPluginManager().registerEvents(new SigilGuardListener(sigils), plugin);
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils::isSigil), plugin);
         CraftingInventory grid = (CraftingInventory) server.createInventory(null, InventoryType.WORKBENCH);
         grid.setMatrix(new ItemStack[]{new ItemStack(Material.PAPER), new ItemStack(Material.PAPER),
                 null, null, null, null, null, null, null});
@@ -338,7 +338,7 @@ class SigilsAndUpgradesTest {
 
     @Test
     void aCrafterHoldingASigilCraftsNothingButPlainPaperStillDoes() {
-        server.getPluginManager().registerEvents(new SigilGuardListener(sigils), plugin);
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils::isSigil), plugin);
         World world = server.addSimpleWorld("crafters");
         Block withSigil = world.getBlockAt(0, 64, 0);
         withSigil.setType(Material.CRAFTER);
@@ -368,7 +368,7 @@ class SigilsAndUpgradesTest {
                     }
                     throw new UnsupportedOperationException(method.getName());
                 });
-        server.getPluginManager().registerEvents(new SigilGuardListener(sigils, player -> input), plugin);
+        server.getPluginManager().registerEvents(new SigilGuardListener(sigils::isSigil, player -> input), plugin);
         Merchant merchant = (Merchant) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Merchant.class},
                 (proxy, method, args) -> null);
         MerchantRecipe trade = new MerchantRecipe(new ItemStack(Material.EMERALD), 16);
@@ -383,6 +383,72 @@ class SigilsAndUpgradesTest {
 
         assertTrue(blocked.isCancelled(), "a sigil must not be sold as paper");
         assertFalse(allowed.isCancelled(), "the guard only blocks sigils");
+    }
+
+    // --- Guard: Chronicle fragments are protected paper too ---
+
+    private ItemStack fragment() {
+        ItemStack item = new ItemStack(Material.PAPER);
+        item.editMeta(meta -> meta.getPersistentDataContainer()
+                .set(new NamespacedKey(plugin, "chronicle_fragment"), PersistentDataType.STRING, "sentinel"));
+        return item;
+    }
+
+    private SigilGuardListener paperGuard() {
+        return new SigilGuardListener(item -> sigils.isSigil(item)
+                || dev.sirbepy.mc.minibosses.chronicle.ChronicleListener.isFragment(plugin, item));
+    }
+
+    @Test
+    void aFragmentInACraftingGridYieldsNoResult() {
+        server.getPluginManager().registerEvents(paperGuard(), plugin);
+        CraftingInventory grid = (CraftingInventory) server.createInventory(null, InventoryType.WORKBENCH);
+        grid.setMatrix(new ItemStack[]{fragment(), new ItemStack(Material.PAPER), new ItemStack(Material.PAPER),
+                null, null, null, null, null, null});
+        grid.setResult(new ItemStack(Material.BOOK));
+
+        server.getPluginManager().callEvent(new PrepareItemCraftEvent(grid, alice.openInventory(grid), false));
+
+        assertNull(grid.getResult(), "a fragment must not craft anything");
+    }
+
+    @Test
+    void aCrafterHoldingAFragmentCraftsNothing() {
+        server.getPluginManager().registerEvents(paperGuard(), plugin);
+        World world = server.addSimpleWorld("fragment-crafters");
+        Block block = world.getBlockAt(0, 64, 0);
+        block.setType(Material.CRAFTER);
+        ((Crafter) block.getState()).getInventory().setItem(0, fragment());
+        CraftingRecipe recipe = (CraftingRecipe) server.getRecipesFor(new ItemStack(Material.BOOK)).getFirst();
+
+        CrafterCraftEvent blocked = new CrafterCraftEvent(block, recipe, new ItemStack(Material.BOOK));
+        server.getPluginManager().callEvent(blocked);
+
+        assertTrue(blocked.isCancelled(), "a fragment in a Crafter must not be consumed");
+    }
+
+    @Test
+    void aVillagerTradeWithAFragmentInItsInputIsRefused() {
+        ItemStack[] slots = new ItemStack[2];
+        MerchantInventory input = (MerchantInventory) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{MerchantInventory.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("getItem")) {
+                        return slots[(int) args[0]];
+                    }
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        server.getPluginManager().registerEvents(new SigilGuardListener(item -> sigils.isSigil(item)
+                || dev.sirbepy.mc.minibosses.chronicle.ChronicleListener.isFragment(plugin, item), player -> input), plugin);
+        Merchant merchant = (Merchant) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Merchant.class},
+                (proxy, method, args) -> null);
+        MerchantRecipe trade = new MerchantRecipe(new ItemStack(Material.EMERALD), 16);
+        trade.addIngredient(new ItemStack(Material.PAPER, 24));
+
+        slots[0] = fragment();
+        PlayerPurchaseEvent blocked = new PlayerPurchaseEvent(alice, merchant, trade, true, true);
+        server.getPluginManager().callEvent(blocked);
+
+        assertTrue(blocked.isCancelled(), "a fragment must not be sold as paper");
     }
 
     private ItemStack tyrantHeroic() {

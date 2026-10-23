@@ -115,7 +115,7 @@ class HaruNpcTest extends HaruTestBase {
     void damageNeverLands() {
         EntityDamageEvent event = new EntityDamageEvent(haru, EntityDamageEvent.DamageCause.LIGHTNING,
                 org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.LIGHTNING_BOLT).build(), 5);
-        new HaruProtectionListener(ctx.npc()).onDamage(event);
+        new dev.sirbepy.mc.core.npc.NpcProtectionListener(ctx.npc()::isHaru).onDamage(event);
         assertTrue(event.isCancelled());
     }
 

@@ -101,7 +101,7 @@ class StaffTest extends GuildTestBase {
         Villager bram = npcs.villager(Staff.CLERK);
         EntityDamageEvent event = new EntityDamageEvent(bram, EntityDamageEvent.DamageCause.ENTITY_ATTACK,
                 org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.PLAYER_ATTACK).build(), 5);
-        listener.onDamage(event);
+        new dev.sirbepy.mc.core.npc.NpcProtectionListener(e -> npcs.staffOf(e) != null).onDamage(event);
         assertTrue(event.isCancelled());
     }
 

@@ -12,6 +12,7 @@ import dev.sirbepy.mc.guild.gui.GuildChannel;
 import dev.sirbepy.mc.guild.gui.GuildMenus;
 import dev.sirbepy.mc.guild.hall.HallGuard;
 import dev.sirbepy.mc.guild.staff.Dialogue;
+import dev.sirbepy.mc.core.npc.NpcProtectionListener;
 import dev.sirbepy.mc.guild.staff.StaffListener;
 import dev.sirbepy.mc.guild.staff.StaffNpcs;
 import dev.sirbepy.mc.guild.listener.BossCredit;
@@ -64,6 +65,7 @@ public final class GuildPlugin extends JavaPlugin {
         pm.registerEvents(new HallGuard(store), this);
         pm.registerEvents(dragons, this);
         getServer().getWorlds().forEach(dragons::checkEarlierKill);
+        pm.registerEvents(new NpcProtectionListener(entity -> staff.staffOf(entity) != null), this);
         pm.registerEvents(new StaffListener(staff, guild, menus, new Dialogue(guild, new Random())), this);
         pm.registerEvents(staff.viewers(), this);
         pm.registerEvents(new TitleListener(guild), this);

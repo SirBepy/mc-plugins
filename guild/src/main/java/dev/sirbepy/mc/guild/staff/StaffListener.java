@@ -12,22 +12,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityCombustEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityTransformEvent;
-import org.bukkit.event.entity.PlayerLeashEntityEvent;
-import org.bukkit.event.entity.VillagerAcquireTradeEvent;
-import org.bukkit.event.entity.VillagerCareerChangeEvent;
-import org.bukkit.event.entity.VillagerReplenishTradeEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /**
- * Nothing hurts, burns, converts, leashes or re-skills the staff, and right-clicking one (either body)
- * never opens a villager trade: they speak, then open the Guild screen that fits their job. Sneak-click
+ * Right-clicking a staff member (either body) never opens a villager trade: they speak, then open the Guild screen that fits their job. Sneak-click
  * just talks. Talking to any of them puts the player at the hall's desk, where work is taken and turned in.
+ * The cancels that protect the bodies are core's {@code NpcProtectionListener}.
  */
 public final class StaffListener implements Listener {
 
@@ -89,55 +82,6 @@ public final class StaffListener implements Listener {
     private static boolean activeTrial(Member member) {
         ActiveContract trial = member.trial();
         return trial != null && !trial.claimed();
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onDamage(EntityDamageEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onCombust(EntityCombustEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onTransform(EntityTransformEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onLeash(PlayerLeashEntityEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onCareerChange(VillagerCareerChangeEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onAcquireTrade(VillagerAcquireTradeEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onReplenish(VillagerReplenishTradeEvent event) {
-        if (npcs.staffOf(event.getEntity()) != null) {
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler

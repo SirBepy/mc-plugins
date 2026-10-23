@@ -52,7 +52,17 @@ public final class ChronicleListener implements Listener {
         this.plugin = plugin;
         this.chronicle = chronicle;
         this.npc = npc;
-        this.fragmentKey = new NamespacedKey(plugin, "chronicle_fragment");
+        this.fragmentKey = fragmentKey(plugin);
+    }
+
+    private static NamespacedKey fragmentKey(Plugin plugin) {
+        return new NamespacedKey(plugin, "chronicle_fragment");
+    }
+
+    /** True for a Chronicle fragment; static so the paper guard can ask before any Chronicle exists. */
+    public static boolean isFragment(Plugin plugin, ItemStack item) {
+        return item != null && item.hasItemMeta()
+                && item.getItemMeta().getPersistentDataContainer().has(fragmentKey(plugin), PersistentDataType.STRING);
     }
 
     /** The click itself is cancelled by {@link ChroniclerGuardListener}; this only starts the talk. */
@@ -198,9 +208,11 @@ public final class ChronicleListener implements Listener {
         speaking.add(player.getUniqueId());
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
+            // A rejoin makes a new Player object; the old handle no longer reaches the connection.
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (player.isOnline()) {
-                    player.sendMessage(echo
+                Player current = Bukkit.getPlayer(player.getUniqueId());
+                if (current != null) {
+                    current.sendMessage(echo
                             ? Component.text(line, NamedTextColor.DARK_AQUA).decoration(TextDecoration.ITALIC, true)
                             : Component.text(npc.name() + ": ", npc.color()).append(Component.text(line, NamedTextColor.WHITE)));
                 }

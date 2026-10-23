@@ -15,6 +15,7 @@ import dev.sirbepy.mc.minibosses.chronicle.ChronicleCommand;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleListener;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleProgress;
 import dev.sirbepy.mc.minibosses.chronicle.ChronicleText;
+import dev.sirbepy.mc.core.npc.NpcProtectionListener;
 import dev.sirbepy.mc.minibosses.chronicle.ChroniclerGuardListener;
 import dev.sirbepy.mc.minibosses.chronicle.ChroniclerNpc;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
@@ -181,7 +182,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
                 new RelicUpgrades(relics, relicRanks, sigils));
         relicUpgrades.registerRecipe();
         getServer().getPluginManager().registerEvents(relicUpgrades, this);
-        getServer().getPluginManager().registerEvents(new SigilGuardListener(sigils), this);
+        getServer().getPluginManager().registerEvents(new SigilGuardListener(item -> sigils.isSigil(item) || ChronicleListener.isFragment(this, item)), this);
         getServer().getPluginManager().registerEvents(new RelicActiveListener(relics, relicRanks,
                 System::currentTimeMillis, List.of(new NaturePulse(new NaturePulseVisuals(this)),
                 new EmberWard(new EmberWardVisuals(this)), new VoidStep(new VoidStepVisuals(), arenas))), this);
@@ -213,6 +214,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
     private void enableChronicles(GuardianKills kills) {
         ChroniclerNpc chronicler = new ChroniclerNpc(this, getDataFolder(), getLogger(), bedrock::isBedrock);
         // Registered even without the key: `/chronicle admin place` still spawns her bodies.
+        getServer().getPluginManager().registerEvents(new NpcProtectionListener(chronicler::isChronicler), this);
         getServer().getPluginManager().registerEvents(new ChroniclerGuardListener(chronicler), this);
         Chronicle chronicle = null;
         ChronicleListener listener = null;
