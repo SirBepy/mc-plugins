@@ -11,6 +11,8 @@ import org.bukkit.boss.BossBar;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,12 +63,22 @@ public final class BossBars {
     }
 
     private static void showToNearby(Live live) {
-        Location at = live.boss().getLocation();
-        for (Player nearby : at.getWorld().getPlayers()) {
-            if (nearby.getLocation().distanceSquared(at) <= VIEW_RADIUS * VIEW_RADIUS && !live.bar().getPlayers().contains(nearby)) {
+        for (Player nearby : playersNear(live.boss().getLocation())) {
+            if (!live.bar().getPlayers().contains(nearby)) {
                 live.bar().addPlayer(nearby);
             }
         }
+    }
+
+    /** Every player in {@code at}'s world within {@link #VIEW_RADIUS} of it: the players counted as in a fight there. */
+    public static List<Player> playersNear(Location at) {
+        List<Player> near = new ArrayList<>();
+        for (Player player : at.getWorld().getPlayers()) {
+            if (player.getLocation().distanceSquared(at) <= VIEW_RADIUS * VIEW_RADIUS) {
+                near.add(player);
+            }
+        }
+        return near;
     }
 
     /** Draws {@code health} against the boss's maximum; the damage and regain events fire before the health changes, so callers pass what it will have. */

@@ -49,8 +49,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -130,13 +128,7 @@ public final class SentinelFight implements Listener {
 
         // Fighter count is read once, here, at summon time: whoever is close enough to see the boss
         // bar is close enough to be "in the fight", the radius BossBars shows the bar in.
-        List<Player> nearbyPlayers = new ArrayList<>();
-        for (Player nearby : location.getWorld().getPlayers()) {
-            if (nearby.getLocation().distanceSquared(location) <= BossBars.VIEW_RADIUS * BossBars.VIEW_RADIUS) {
-                nearbyPlayers.add(nearby);
-            }
-        }
-        int fighterCount = Math.max(nearbyPlayers.size(), 1);
+        int fighterCount = Math.max(BossBars.playersNear(location).size(), 1);
         double health = SentinelScaling.scaledHealth(row.health(), fighterCount);
         double damage = SentinelScaling.scaledDamage(row.damage(), fighterCount);
 
