@@ -106,7 +106,7 @@ public final class PrestigeMenus {
                     List.of("Give one of your pets a new coat.", "You can do this only once.", "!Click to choose"), LORE, HIGHLIGHT),
                     (shown, click) -> player.openInventory(kinds(player).getInventory()));
         }
-        menu.set(BACK_SLOT, back("Back to the Almanac"), (shown, click) -> main.get().open(player));
+        menu.set(BACK_SLOT, back("Back to the Almanac"), (shown, click) -> main.get().openChest(player));
         menu.frame(Material.BLACK_STAINED_GLASS_PANE);
         return menu;
     }

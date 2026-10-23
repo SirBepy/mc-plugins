@@ -26,6 +26,9 @@ GUI. Players can trade duplicates, one trade session per player pair per 24 h.
 - Brigadier commands via LifecycleEvents.COMMANDS (not plugin.yml). `/almanac` (open menu),
   `/almanac reload`, `/almanac trade <player>`, `/almanac claim` (pending rewards), `/almanac sell eggs`,
   plus admin `/almanac admin give <player> <pieceId>` and `/almanac admin reset <player>` (op only).
+  A player whose client registers the `almanac:ui` plugin channel (the treemod) gets `/almanac` as a custom
+  screen instead of the chest menu (payload: `gui/AlmanacSnapshot`; locked pieces carry only name, tier and hint,
+  never a source or biome). Trading, rewards, titles and auras stay on the chest path.
 - Data: `plugins/Almanac/players/<uuid>.yml`, `plugins/Almanac/trades.yml`, written through core
   `YamlFiles` with write-to-temp then atomic move. Config: `config.yml` (rates, caps, messages in
   MiniMessage), `sets.yml` (sets and pieces). Config is the only place balance numbers live.

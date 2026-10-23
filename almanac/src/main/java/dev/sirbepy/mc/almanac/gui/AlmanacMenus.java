@@ -38,6 +38,7 @@ public final class AlmanacMenus {
 
     private final AlmanacService service;
     private PrestigeMenus prestige;
+    private AlmanacChannel channel;
 
     /** Set after construction: the prestige menus link back here, so neither can be built first. */
     public void prestige(PrestigeMenus prestige) {
@@ -48,7 +49,23 @@ public final class AlmanacMenus {
         this.service = service;
     }
 
+    /** Set once by the plugin after the channel registers; null means every player gets the chest. */
+    public void channel(AlmanacChannel channel) {
+        this.channel = channel;
+    }
+
+    /** The mod screen for a player whose client has it, the chest menu otherwise. Only {@code /almanac}
+     * itself branches: trading, prestige and the sub-menus stay chest-only. */
     public void open(Player player) {
+        if (channel != null && channel.supports(player)) {
+            channel.send(player);
+            return;
+        }
+        openChest(player);
+    }
+
+    /** Back buttons inside the chest-only menus return here, never to the mod screen. */
+    public void openChest(Player player) {
         show(player, main(player));
     }
 

@@ -5,6 +5,7 @@ import dev.sirbepy.mc.almanac.command.AlmanacCommand;
 import dev.sirbepy.mc.almanac.config.AlmanacConfig;
 import dev.sirbepy.mc.almanac.data.AlmanacStore;
 import dev.sirbepy.mc.almanac.drop.DropEngine;
+import dev.sirbepy.mc.almanac.gui.AlmanacChannel;
 import dev.sirbepy.mc.almanac.gui.AlmanacMenus;
 import dev.sirbepy.mc.almanac.gui.PrestigeMenus;
 import dev.sirbepy.mc.almanac.listener.PetSkinListener;
@@ -91,6 +92,7 @@ public final class AlmanacPlugin extends JavaPlugin {
         PetSkins petSkins = new PetSkins(service);
         PrestigeMenus prestige = new PrestigeMenus(titles, auras, petSkins, announcer, () -> menus);
         menus.prestige(prestige);
+        menus.channel(AlmanacChannel.register(this, service));
         pm.registerEvents(new PetSkinListener(petSkins, announcer), this);
         pm.registerEvents(new TradeListener(trades), this);
         getServer().getScheduler().runTaskTimer(this, trades::tick, 20L, 20L);
