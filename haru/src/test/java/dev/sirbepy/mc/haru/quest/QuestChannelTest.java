@@ -115,4 +115,17 @@ class QuestChannelTest extends HaruTestBase {
         assertTrue(toggled.isEmpty());
         assertTrue(sent.isEmpty());
     }
+
+    @Test
+    void aBoardOverTheOutgoingLimitIsSkipped() {
+        channel = new QuestChannel(p -> true,
+                (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()),
+                10);
+        OwnerState state = state();
+        setBoard(state, "q_zombies", "q_creepers", "q_diamond_ore");
+
+        channel.send(owner, state);
+
+        assertTrue(sent.isEmpty(), "the HUD has no fallback, so nothing goes out");
+    }
 }

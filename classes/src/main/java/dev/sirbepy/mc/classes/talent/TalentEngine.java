@@ -14,6 +14,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.messaging.Messenger;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -169,7 +170,13 @@ public final class TalentEngine implements Listener {
 
     /** Replaces the tree mod channel with one whose player check and sender are fakes (tests). */
     TreeChannel fakeTreeChannel(Predicate<Player> supports, BiConsumer<Player, byte[]> sender) {
-        TreeChannel channel = new TreeChannel(classes, talents, kits, slots, combos, resources, treeMenu, supports, sender);
+        return fakeTreeChannel(supports, sender, Messenger.MAX_MESSAGE_SIZE);
+    }
+
+    /** {@link #fakeTreeChannel(Predicate, BiConsumer)} with {@code maxBytes} in place of Paper's outgoing limit. */
+    TreeChannel fakeTreeChannel(Predicate<Player> supports, BiConsumer<Player, byte[]> sender, int maxBytes) {
+        TreeChannel channel = new TreeChannel(classes, talents, kits, slots, combos, resources, treeMenu, supports, sender,
+                maxBytes);
         treeMenu.setChannel(channel);
         bar.setDrawnByMod(channel::supportsHud);
         return channel;

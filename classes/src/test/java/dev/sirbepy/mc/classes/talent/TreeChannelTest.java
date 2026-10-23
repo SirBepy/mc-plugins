@@ -381,4 +381,15 @@ class TreeChannelTest {
         assertEquals(0, engine.talents().spent(p.getUniqueId(), RpgClass.WARRIOR));
         assertTrue(sent.isEmpty());
     }
+
+    @Test
+    void aTreeOverTheOutgoingLimitIsNotSentAndReportsFalse() {
+        channel = engine.fakeTreeChannel(p -> modded.contains(p.getUniqueId()),
+                (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()),
+                10);
+        PlayerMock p = warrior(5, true);
+
+        assertFalse(channel.send(p, RpgClass.WARRIOR, true), "the opening caller falls back to the chest menu");
+        assertTrue(sent.isEmpty());
+    }
 }

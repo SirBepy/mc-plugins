@@ -252,4 +252,15 @@ class GuildChannelTest extends GuildTestBase {
         request(alice, "{\"op\":\"hello\",\"v\":1}");
         assertTrue(sent.isEmpty(), "hello never answers with a snapshot");
     }
+
+    @Test
+    void aScreenOverTheOutgoingLimitIsNotSentAndReportsFalse() {
+        GuildChannel tiny = new GuildChannel(guild, menus, p -> true,
+                (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()),
+                10);
+        join(alice);
+
+        assertFalse(tiny.send(alice, GuildMenus.Screen.MAIN), "the caller opens the chest menu instead");
+        assertTrue(sent.isEmpty());
+    }
 }

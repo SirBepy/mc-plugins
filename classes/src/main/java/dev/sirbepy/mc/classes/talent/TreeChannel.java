@@ -11,6 +11,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 import java.nio.charset.StandardCharsets;
@@ -54,6 +55,7 @@ public final class TreeChannel implements PluginMessageListener {
     private final TreeSnapshots snapshots;
     private final Predicate<Player> supports;
     private final BiConsumer<Player, byte[]> sender;
+    private final int maxBytes;
     /** The "hello" version each connected client advertised; absent means an old mod that never sends one. */
     private final Map<UUID, Integer> clientVersions = new ConcurrentHashMap<>();
     /** The last HUD snapshot sent to each player, so the 5-tick update only sends changes. */
@@ -72,6 +74,13 @@ public final class TreeChannel implements PluginMessageListener {
     /** {@code supports} and {@code sender} are the player's channel list and sendPluginMessage; tests pass fakes. */
     TreeChannel(Classes classes, Talents talents, Map<RpgClass, ClassKit> kits, AbilitySlots slots, ComboListener combos,
                 Resources resources, TreeMenu menu, Predicate<Player> supports, BiConsumer<Player, byte[]> sender) {
+        this(classes, talents, kits, slots, combos, resources, menu, supports, sender, Messenger.MAX_MESSAGE_SIZE);
+    }
+
+    /** {@code maxBytes} stands in for Paper's outgoing limit so a test can overflow it. */
+    TreeChannel(Classes classes, Talents talents, Map<RpgClass, ClassKit> kits, AbilitySlots slots, ComboListener combos,
+                Resources resources, TreeMenu menu, Predicate<Player> supports, BiConsumer<Player, byte[]> sender,
+                int maxBytes) {
         this.classes = classes;
         this.talents = talents;
         this.slots = slots;
@@ -79,6 +88,7 @@ public final class TreeChannel implements PluginMessageListener {
         this.snapshots = new TreeSnapshots(classes, talents, kits, slots, combos, resources, menu);
         this.supports = supports;
         this.sender = sender;
+        this.maxBytes = maxBytes;
     }
 
     /** The real channel: registers both directions with the server's messenger. */
@@ -141,10 +151,7 @@ public final class TreeChannel implements PluginMessageListener {
 
     /** Sends {@code json} unless it is over Paper's limit; false means it was not sent (and is logged). */
     private boolean deliver(Player player, String json) {
-        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        if (!PluginMessages.fits(LOG, CHANNEL, bytes)) return false;
-        sender.accept(player, bytes);
-        return true;
+        return PluginMessages.send(LOG, CHANNEL, json, maxBytes, bytes -> sender.accept(player, bytes));
     }
 
     /** Drops a leaving player's handshake and HUD cache, so a reconnect starts fresh. */

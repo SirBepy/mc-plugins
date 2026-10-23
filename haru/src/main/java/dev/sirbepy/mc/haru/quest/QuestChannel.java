@@ -10,6 +10,7 @@ import dev.sirbepy.mc.haru.data.ActiveQuest;
 import dev.sirbepy.mc.haru.data.OwnerState;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
 import java.nio.charset.StandardCharsets;
@@ -43,13 +44,20 @@ public final class QuestChannel implements PluginMessageListener {
     private final Map<UUID, Integer> clientVersions = new ConcurrentHashMap<>();
     private final Predicate<Player> supports;
     private final BiConsumer<Player, byte[]> sender;
+    private final int maxBytes;
     /** Wired by {@code QuestHud}: flips the toggle and re-sends every view (HUD, sidebar). */
     private Consumer<Player> toggleAction = p -> {
     };
 
     QuestChannel(Predicate<Player> supports, BiConsumer<Player, byte[]> sender) {
+        this(supports, sender, Messenger.MAX_MESSAGE_SIZE);
+    }
+
+    /** {@code maxBytes} stands in for Paper's outgoing limit so a test can overflow it. */
+    QuestChannel(Predicate<Player> supports, BiConsumer<Player, byte[]> sender, int maxBytes) {
         this.supports = supports;
         this.sender = sender;
+        this.maxBytes = maxBytes;
     }
 
     /** The real channel: registers both directions with the server's messenger. */
@@ -73,9 +81,7 @@ public final class QuestChannel implements PluginMessageListener {
     /** Sends {@code state}'s current board and brief toggle to the mod. A payload over Paper's limit is
      * logged and skipped: the HUD has no chest menu to fall back to. */
     public void send(Player player, OwnerState state) {
-        byte[] bytes = snapshot(state).toString().getBytes(StandardCharsets.UTF_8);
-        if (!PluginMessages.fits(LOG, CHANNEL, bytes)) return;
-        sender.accept(player, bytes);
+        PluginMessages.send(LOG, CHANNEL, snapshot(state).toString(), maxBytes, bytes -> sender.accept(player, bytes));
     }
 
     JsonObject snapshot(OwnerState state) {

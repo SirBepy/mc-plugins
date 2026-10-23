@@ -51,6 +51,18 @@ class PluginMessagesTest {
     }
 
     @Test
+    void sendHandsOverTheUtf8BytesOnlyWhenTheyFit() {
+        List<byte[]> sent = new ArrayList<>();
+
+        assertTrue(PluginMessages.send(log, "x:ui", "{\"a\":\"é\"}", 10, sent::add));
+        assertFalse(PluginMessages.send(log, "x:ui", "{\"a\":\"éé\"}", 10, sent::add), "12 UTF-8 bytes for 10 characters");
+
+        assertEquals(1, sent.size());
+        assertEquals("{\"a\":\"é\"}", new String(sent.get(0), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(1, warnings.size());
+    }
+
+    @Test
     void anExplicitLimitIsInclusive() {
         assertTrue(PluginMessages.fits(log, "x:ui", new byte[10], 10));
         assertFalse(PluginMessages.fits(log, "x:ui", new byte[11], 10));

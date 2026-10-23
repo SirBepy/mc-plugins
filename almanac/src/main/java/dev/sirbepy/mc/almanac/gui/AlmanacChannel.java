@@ -6,7 +6,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.messaging.Messenger;
 
-import java.nio.charset.StandardCharsets;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
@@ -57,9 +56,6 @@ public final class AlmanacChannel {
     /** Whether the snapshot went out; false means it was too large and the caller must open the chest menu. */
     public boolean send(Player player) {
         String json = AlmanacSnapshot.build(service.catalog(), service.collection(player.getUniqueId())).toString();
-        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        if (!PluginMessages.fits(LOG, CHANNEL, bytes, maxBytes)) return false;
-        sender.accept(player, bytes);
-        return true;
+        return PluginMessages.send(LOG, CHANNEL, json, maxBytes, bytes -> sender.accept(player, bytes));
     }
 }

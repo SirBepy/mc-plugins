@@ -2,6 +2,8 @@ package dev.sirbepy.mc.core.gui;
 
 import org.bukkit.plugin.messaging.Messenger;
 
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 /**
@@ -26,5 +28,17 @@ public final class PluginMessages {
         log.warning("Not sending " + channel + ": payload is " + payload.length
                 + " bytes, over the " + limit + " byte plugin-message limit");
         return false;
+    }
+
+    /**
+     * Hands {@code json} as UTF-8 to {@code sender} if it fits {@code limit}. False means nothing was sent
+     * (and the warning is logged), so the caller falls back. Channels take {@code limit} as a constructor
+     * argument defaulting to {@link Messenger#MAX_MESSAGE_SIZE}, which lets a test overflow it cheaply.
+     */
+    public static boolean send(Logger log, String channel, String json, int limit, Consumer<byte[]> sender) {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (!fits(log, channel, bytes, limit)) return false;
+        sender.accept(bytes);
+        return true;
     }
 }
