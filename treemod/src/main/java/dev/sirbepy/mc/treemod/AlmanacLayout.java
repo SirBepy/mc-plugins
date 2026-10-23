@@ -18,6 +18,8 @@ final class AlmanacLayout {
     static final int BONUS_H = 14;
     static final int PIECE_H = 24, PIECE_GAP = 2;
     static final int BOTTOM_PAD = 8;
+    /** Two hint lines: the chest menu's Titles and Auras button and trading have no button here, so the commands are named. */
+    static final int FOOTER_LINE_H = 10, FOOTER_H = 2 * FOOTER_LINE_H + 4;
 
     static final int LEGENDARY = 0xFFFF5555, EPIC = 0xFFFFAA00, RARE = 0xFFFF55FF, UNCOMMON = 0xFF55FFFF,
             COMMON = 0xFFFFFFFF;
@@ -36,7 +38,12 @@ final class AlmanacLayout {
         }
         int setsHeight = sets * (SET_H + SET_GAP);
         int piecesHeight = BONUS_H + pieces * (PIECE_H + PIECE_GAP);
-        return BODY_TOP + Math.max(setsHeight, piecesHeight) + BOTTOM_PAD;
+        return BODY_TOP + Math.max(setsHeight, piecesHeight) + FOOTER_H + BOTTOM_PAD;
+    }
+
+    /** Top of the footer hint block: it ends {@link #BOTTOM_PAD} above the panel's bottom edge. */
+    static int footerY(int panelHeight) {
+        return panelHeight - BOTTOM_PAD - FOOTER_H + 4;
     }
 
     static int tabWidth(int tabCount) {

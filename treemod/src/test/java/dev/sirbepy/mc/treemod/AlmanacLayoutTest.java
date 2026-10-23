@@ -30,9 +30,9 @@ class AlmanacLayoutTest {
     @Test
     void heightFollowsTheLongerColumn() {
         // 6 sets (28 each) beat 3 pieces (14 + 3 * 26)
-        assertEquals(AlmanacLayout.BODY_TOP + 6 * 28 + AlmanacLayout.BOTTOM_PAD, AlmanacLayout.height(data(6, 3)));
+        assertEquals(AlmanacLayout.BODY_TOP + 6 * 28 + AlmanacLayout.FOOTER_H + AlmanacLayout.BOTTOM_PAD, AlmanacLayout.height(data(6, 3)));
         // 2 sets lose to 8 pieces
-        assertEquals(AlmanacLayout.BODY_TOP + 14 + 8 * 26 + AlmanacLayout.BOTTOM_PAD, AlmanacLayout.height(data(2, 8)));
+        assertEquals(AlmanacLayout.BODY_TOP + 14 + 8 * 26 + AlmanacLayout.FOOTER_H + AlmanacLayout.BOTTOM_PAD, AlmanacLayout.height(data(2, 8)));
     }
 
     @Test
@@ -44,8 +44,23 @@ class AlmanacLayoutTest {
     }
 
     @Test
+    void theFooterHintSitsInsideThePanelBelowTheLastRow() {
+        AlmanacData tall = data(6, 3);
+        AlmanacData deep = data(2, 8);
+        int lastSetBottom = AlmanacLayout.BODY_TOP + 6 * (AlmanacLayout.SET_H + AlmanacLayout.SET_GAP) - AlmanacLayout.SET_GAP;
+        int lastPieceBottom = AlmanacLayout.pieceY(7) + AlmanacLayout.PIECE_H;
+        assertTrue(AlmanacLayout.footerY(AlmanacLayout.height(tall)) >= lastSetBottom);
+        assertTrue(AlmanacLayout.footerY(AlmanacLayout.height(deep)) >= lastPieceBottom);
+        for (AlmanacData data : List.of(tall, deep, new AlmanacData(List.of()))) {
+            int height = AlmanacLayout.height(data);
+            int footerBottom = AlmanacLayout.footerY(height) + 2 * AlmanacLayout.FOOTER_LINE_H;
+            assertTrue(footerBottom <= height - AlmanacLayout.BOTTOM_PAD / 2, "both hint lines end inside the panel");
+        }
+    }
+
+    @Test
     void emptyDataStillHasAPanel() {
-        assertEquals(AlmanacLayout.BODY_TOP + AlmanacLayout.BONUS_H + AlmanacLayout.BOTTOM_PAD,
+        assertEquals(AlmanacLayout.BODY_TOP + AlmanacLayout.BONUS_H + AlmanacLayout.FOOTER_H + AlmanacLayout.BOTTOM_PAD,
                 AlmanacLayout.height(new AlmanacData(List.of())));
     }
 

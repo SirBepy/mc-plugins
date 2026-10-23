@@ -22,6 +22,10 @@ import java.util.Map;
  */
 public final class AlmanacScreen extends ScaledRowScreen {
 
+    private static final List<String> FOOTER = List.of(
+            "Titles and auras: /almanac prestige",
+            "Trade spares: /almanac trade <player>");
+
     private final AlmanacData data;
     private final Map<String, ItemStack> items = new HashMap<>();
     private int category, set;
@@ -136,6 +140,10 @@ public final class AlmanacScreen extends ScaledRowScreen {
             for (int i = 0; i < current.pieces().size(); i++) {
                 drawPiece(g, current.pieces().get(i), i, i == hoveredPiece);
             }
+        }
+        int footerY = AlmanacLayout.footerY(panelHeight);
+        for (int i = 0; i < FOOTER.size(); i++) {
+            g.text(font, FOOTER.get(i), AlmanacLayout.SET_X, footerY + i * AlmanacLayout.FOOTER_LINE_H, TreeScreen.TEXT_DIM, false);
         }
         g.pose().popMatrix();
 
