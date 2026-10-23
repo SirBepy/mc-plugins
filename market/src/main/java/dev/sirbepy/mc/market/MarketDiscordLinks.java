@@ -39,7 +39,7 @@ public final class MarketDiscordLinks {
         return links.get(playerId);
     }
 
-    /** Discord snowflakes are 64-bit ids; in practice always 17-19 decimal digits. */
+    /** Discord snowflakes are 64-bit ids: 17-20 decimal digits (a 64-bit id has at most 20; current ids are 17-19). */
     public static boolean isValidSnowflake(String discordId) {
         return SNOWFLAKE_ID.matcher(discordId).matches();
     }

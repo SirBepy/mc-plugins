@@ -152,6 +152,11 @@ final class PriceList {
         return ItemNames.sentence(spelledOut);
     }
 
+    /** The vanilla id for a stalls.yml id, e.g. {@code phantom_membrane} for {@code membrane}; other ids pass through. */
+    static String vanillaId(String item) {
+        return VANILLA_IDS_BY_SIGN_ID.getOrDefault(item, item);
+    }
+
     /** The stalls.yml id for a vanilla item id, e.g. {@code membrane} for {@code phantom_membrane}. */
     static String signItem(String item) {
         return SIGN_IDS.getOrDefault(item, item);

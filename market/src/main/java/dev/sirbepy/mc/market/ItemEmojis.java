@@ -7,12 +7,12 @@ final class ItemEmojis {
 
     static final String FALLBACK = "💰";
 
-    // Keyed by vanilla id; the Farmer's 'torchseeds' sign alias is listed too since both spellings reach us.
+    // Keyed by vanilla id only; of() maps a short sign id (PriceList.SIGN_IDS) back to its vanilla id first.
     private static final Map<String, String> BY_ITEM = Map.ofEntries(
             Map.entry("wheat", "🌾"), Map.entry("carrot", "🥕"), Map.entry("potato", "🥔"),
             Map.entry("beetroot", "🫜"), Map.entry("pumpkin", "🎃"), Map.entry("sugar_cane", "🎋"),
             Map.entry("melon_slice", "🍉"), Map.entry("cactus", "🌵"), Map.entry("bamboo", "🎍"),
-            Map.entry("torchflower_seeds", "🌸"), Map.entry("torchseeds", "🌸"), Map.entry("pitcher_pod", "🪴"),
+            Map.entry("torchflower_seeds", "🌸"), Map.entry("pitcher_pod", "🪴"),
             Map.entry("crimson_stem", "🍄"), Map.entry("warped_stem", "🍄"),
             Map.entry("cod", "🐟"), Map.entry("salmon", "🍣"), Map.entry("pufferfish", "🐡"),
             Map.entry("tropical_fish", "🐠"), Map.entry("ink_sac", "🦑"),
@@ -22,15 +22,16 @@ final class ItemEmojis {
             Map.entry("rotten_flesh", "🧟"), Map.entry("bone", "🦴"), Map.entry("string", "🕸️"),
             Map.entry("feather", "🪶"), Map.entry("leather", "🐄"), Map.entry("rabbit_hide", "🐰"),
             Map.entry("gunpowder", "💥"), Map.entry("spider_eye", "🕷️"), Map.entry("slime_ball", "🟢"),
-            Map.entry("blaze_rod", "🔥"), Map.entry("phantom_membrane", "🦇"), Map.entry("membrane", "🦇"),
+            Map.entry("blaze_rod", "🔥"), Map.entry("phantom_membrane", "🦇"),
             Map.entry("ghast_tear", "😢"), Map.entry("ender_pearl", "🔮"), Map.entry("breeze_rod", "🌪️"),
-            Map.entry("wither_skeleton_skull", "☠️"), Map.entry("withersskull", "☠️"),
+            Map.entry("wither_skeleton_skull", "☠️"),
             Map.entry("dragon_head", "🐉"));
 
     private ItemEmojis() {
     }
 
-    static String of(String item) {
+    static String of(String signOrVanillaId) {
+        String item = PriceList.vanillaId(signOrVanillaId);
         String exact = BY_ITEM.get(item);
         if (exact != null) {
             return exact;

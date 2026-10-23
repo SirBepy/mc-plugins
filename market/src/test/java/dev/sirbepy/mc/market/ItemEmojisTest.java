@@ -20,6 +20,14 @@ class ItemEmojisTest {
     }
 
     @Test
+    void aShortSignIdGetsItsVanillaItemsEmoji() {
+        assertEquals(ItemEmojis.of("torchflower_seeds"), ItemEmojis.of("torchseeds"));
+        assertEquals(ItemEmojis.of("wither_skeleton_skull"), ItemEmojis.of("withersskull"));
+        assertEquals(ItemEmojis.of("phantom_membrane"), ItemEmojis.of("membrane"));
+        assertNotEquals(ItemEmojis.FALLBACK, ItemEmojis.of("membrane"));
+    }
+
+    @Test
     void unknownItemsGetTheMoneyBag() {
         assertEquals(ItemEmojis.FALLBACK, ItemEmojis.of("something_new"));
     }
