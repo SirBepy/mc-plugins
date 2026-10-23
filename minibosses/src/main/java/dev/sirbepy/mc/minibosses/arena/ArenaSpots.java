@@ -1,14 +1,13 @@
 package dev.sirbepy.mc.minibosses.arena;
 
 import dev.sirbepy.mc.minibosses.engine.FightArea;
+import dev.sirbepy.mc.minibosses.kit.HazardBlocks;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
 
 import java.util.Optional;
-import java.util.Set;
 
 /** Finds somewhere safe to stand inside an arena, for putting a stranded fighter back. */
 final class ArenaSpots {
@@ -21,11 +20,6 @@ final class ArenaSpots {
     /** The ground beside a spot may differ this much in height before the spot counts as an edge. */
     private static final double MAX_STEP = 1.0;
     private static final double PLAYER_HEIGHT = 1.8;
-
-    private static final Set<Material> HARMFUL_GROUND = Set.of(Material.MAGMA_BLOCK, Material.CACTUS,
-            Material.CAMPFIRE, Material.SOUL_CAMPFIRE);
-    private static final Set<Material> HARMFUL_AIR = Set.of(Material.LAVA, Material.FIRE, Material.SOUL_FIRE,
-            Material.CACTUS, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE);
 
     private ArenaSpots() {
     }
@@ -88,8 +82,8 @@ final class ArenaSpots {
         Block feet = world.getBlockAt(bx, by, bz);
         Block head = world.getBlockAt(bx, by + 1, bz);
         Block ground = world.getBlockAt(bx, by - 1, bz);
-        if (feet.getType().isSolid() || head.getType().isSolid() || HARMFUL_AIR.contains(feet.getType())
-                || HARMFUL_AIR.contains(head.getType()) || HARMFUL_GROUND.contains(ground.getType())) {
+        if (feet.getType().isSolid() || head.getType().isSolid() || HazardBlocks.UNSAFE.contains(feet.getType())
+                || HazardBlocks.UNSAFE.contains(head.getType()) || HazardBlocks.UNSAFE.contains(ground.getType())) {
             return null;
         }
         Location spot = new Location(world, x, y, z);

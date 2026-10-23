@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.arena;
 
+import dev.sirbepy.mc.minibosses.kit.HazardBlocks;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.GameMode;
@@ -151,6 +152,42 @@ class BackToArenaTest {
         Location now = alice.getLocation();
         assertTrue(now.getX() >= 17, "a spot beside the void would be an edge, at " + now);
         assertEquals(Material.STONE, world.getBlockAt(now.getBlockX(), FLOOR_Y, now.getBlockZ()).getType());
+    }
+
+    /** Everything nearer the Guardian than the far east strip is {@code hazard}; the strip is the only safe ground. */
+    private void assertAvoids(Material hazard) {
+        for (int x = 0; x <= 23; x++) {
+            for (int z = 0; z <= 29; z++) {
+                world.getBlockAt(x, FLOOR_Y + 1, z).setType(hazard);
+            }
+        }
+        startFight();
+
+        run(alice);
+
+        Location now = alice.getLocation();
+        assertTrue(now.getX() >= 24, "a spot in the clear strip, not " + now);
+        assertFalse(HazardBlocks.UNSAFE.contains(world.getBlockAt(now.getBlockX(), now.getBlockY(), now.getBlockZ()).getType()));
+    }
+
+    @Test
+    void itNeverPutsAFighterInWater() {
+        assertAvoids(Material.WATER);
+    }
+
+    @Test
+    void itNeverPutsAFighterInACobweb() {
+        assertAvoids(Material.COBWEB);
+    }
+
+    @Test
+    void itNeverPutsAFighterInPowderSnow() {
+        assertAvoids(Material.POWDER_SNOW);
+    }
+
+    @Test
+    void itNeverPutsAFighterInABubbleColumn() {
+        assertAvoids(Material.BUBBLE_COLUMN);
     }
 
     @Test

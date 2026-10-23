@@ -2,6 +2,7 @@ package dev.sirbepy.mc.minibosses.sovereign;
 
 import dev.sirbepy.mc.minibosses.arena.Arena;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
+import dev.sirbepy.mc.minibosses.kit.HazardBlocks;
 import dev.sirbepy.mc.minibosses.relic.RelicActive;
 import dev.sirbepy.mc.minibosses.relic.RelicRanks;
 import net.kyori.adventure.text.Component;
@@ -15,9 +16,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The Hollow Crown's active: the wearer steps through the void, a short blink straight ahead along the
@@ -52,11 +51,6 @@ public final class VoidStep implements RelicActive {
     private static final double PATH_STEP = 0.5;
     /** A step shorter than this is not worth a cooldown. */
     private static final double MIN_DISTANCE = 1.5;
-
-    /** What the body must not stand in, on or be carried through. */
-    private static final Set<Material> HAZARDS = EnumSet.of(Material.FIRE, Material.SOUL_FIRE, Material.LAVA, Material.WATER,
-            Material.BUBBLE_COLUMN, Material.COBWEB, Material.POWDER_SNOW, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE,
-            Material.CACTUS, Material.MAGMA_BLOCK, Material.CAMPFIRE, Material.SOUL_CAMPFIRE);
 
     private final Visuals visuals;
     private final ArenaRegistry arenas;
@@ -154,7 +148,7 @@ public final class VoidStep implements RelicActive {
             }
             Material floor = world.getBlockAt(x, y - 1, z).getType();
             if (floor.isSolid()) {
-                return HAZARDS.contains(floor) ? Optional.empty() : Optional.of(new Location(world, x + 0.5, y, z + 0.5));
+                return HazardBlocks.UNSAFE.contains(floor) ? Optional.empty() : Optional.of(new Location(world, x + 0.5, y, z + 0.5));
             }
         }
         return Optional.empty();
@@ -162,7 +156,7 @@ public final class VoidStep implements RelicActive {
 
     private static boolean clear(Block block) {
         Material type = block.getType();
-        return !type.isSolid() && !HAZARDS.contains(type);
+        return !type.isSolid() && !HazardBlocks.UNSAFE.contains(type);
     }
 
     private static int index(int rank) {
