@@ -15,13 +15,24 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerFishEvent;
 
+import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Fishing: a catch rolls a piece, and Angler's Instinct shortens the bite timer at the cast. */
 public final class FishingListener implements Listener {
 
+    /** The catches that name themselves; anything else pulled out of the water is {@link #JUNK}. */
+    static final Set<Material> FISH = EnumSet.of(Material.COD, Material.SALMON, Material.TROPICAL_FISH, Material.PUFFERFISH);
+
+    static final String JUNK = "junk";
+
     /** The fishing source keys sets.yml may name: what {@link #catchKey} returns, lowercased. */
-    public static final Set<String> CATCH_KEYS = Set.of("cod", "salmon", "tropical_fish", "pufferfish", "junk");
+    public static final Set<String> CATCH_KEYS = Stream.concat(
+            FISH.stream().map(fish -> fish.name().toLowerCase(Locale.ROOT)), Stream.of(JUNK))
+            .collect(Collectors.toUnmodifiableSet());
 
     private final AlmanacService service;
     private final DropEngine engine;
@@ -61,14 +72,12 @@ public final class FishingListener implements Listener {
         engine.roll(player.getUniqueId(), Category.FISHING, context).ifPresent(grant -> announcer.announce(player, grant));
     }
 
-    /** The four fish name themselves; anything else pulled out of the water (treasure, junk) is "junk". */
     private static String catchKey(Entity caught) {
-        if (caught instanceof Item item) {
-            Material type = item.getItemStack().getType();
-            if (type == Material.COD || type == Material.SALMON || type == Material.TROPICAL_FISH || type == Material.PUFFERFISH) {
-                return type.name();
-            }
-        }
-        return "junk";
+        return caught instanceof Item item ? catchKey(item.getItemStack().getType()) : JUNK;
+    }
+
+    /** The four fish name themselves; anything else pulled out of the water (treasure, junk) is {@link #JUNK}. */
+    static String catchKey(Material type) {
+        return FISH.contains(type) ? type.name() : JUNK;
     }
 }
