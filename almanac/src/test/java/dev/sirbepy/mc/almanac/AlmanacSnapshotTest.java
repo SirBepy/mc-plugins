@@ -158,6 +158,20 @@ class AlmanacSnapshotTest extends AlmanacTestBase {
         assertEquals(InventoryType.CHEST, alice.getOpenInventory().getTopInventory().getType());
     }
 
+    @Test
+    void aSnapshotOverThePluginMessageLimitOpensTheChestInstead() {
+        Set<UUID> modded = new HashSet<>(Set.of(alice.getUniqueId()));
+        List<JsonObject> sent = new ArrayList<>();
+        menus.channel(new AlmanacChannel(service, p -> modded.contains(p.getUniqueId()),
+                (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()),
+                16));
+
+        menus.open(alice);
+
+        assertTrue(sent.isEmpty(), "nothing over the limit is sent");
+        assertEquals(InventoryType.CHEST, alice.getOpenInventory().getTopInventory().getType());
+    }
+
     private AlmanacChannel channel(Set<UUID> modded, List<JsonObject> sent) {
         return new AlmanacChannel(service,p -> modded.contains(p.getUniqueId()),
                 (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()));

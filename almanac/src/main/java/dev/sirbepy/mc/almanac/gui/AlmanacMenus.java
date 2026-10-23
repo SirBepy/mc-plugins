@@ -57,10 +57,7 @@ public final class AlmanacMenus {
     /** The mod screen for a player whose client has it, the chest menu otherwise. Only {@code /almanac}
      * itself branches: trading, prestige and the sub-menus stay chest-only. */
     public void open(Player player) {
-        if (channel != null && channel.supports(player)) {
-            channel.send(player);
-            return;
-        }
+        if (channel != null && channel.supports(player) && channel.send(player)) return;
         openChest(player);
     }
 

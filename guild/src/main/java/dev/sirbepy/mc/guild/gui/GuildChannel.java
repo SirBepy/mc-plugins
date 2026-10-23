@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.sirbepy.mc.core.gui.JsonSnapshot;
+import dev.sirbepy.mc.core.gui.PluginMessages;
 import dev.sirbepy.mc.guild.Chat;
 import dev.sirbepy.mc.guild.Guild;
 import dev.sirbepy.mc.guild.data.ActiveContract;
@@ -23,6 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 
 /**
  * The {@code guild:ui} plugin channel to the Claude SMP tree mod (treemod/). A player whose client
@@ -45,6 +47,8 @@ import java.util.function.Predicate;
  * than shared, the same tolerance {@code TreeChannel} takes for its own "respec" feedback.
  */
 public final class GuildChannel implements PluginMessageListener {
+
+    private static final Logger LOG = Logger.getLogger("guild.ui");
 
     public static final String CHANNEL = "guild:ui";
 
@@ -81,13 +85,17 @@ public final class GuildChannel implements PluginMessageListener {
         return supports.test(player);
     }
 
-    /** Sends {@code screen} fresh, for {@link GuildMenus#open} and {@link GuildMenus#openHallOfFame}. */
-    public void send(Player player, GuildMenus.Screen screen) {
-        send(player, screen, 0);
+    /** Sends {@code screen} fresh, for {@link GuildMenus#open} and {@link GuildMenus#openHallOfFame}.
+     * False means the snapshot was too large to send and the caller must open the chest menu. */
+    public boolean send(Player player, GuildMenus.Screen screen) {
+        return send(player, screen, 0);
     }
 
-    private void send(Player player, GuildMenus.Screen screen, int page) {
-        sender.accept(player, snapshots.snapshot(player, screen, page).toString().getBytes(StandardCharsets.UTF_8));
+    private boolean send(Player player, GuildMenus.Screen screen, int page) {
+        byte[] bytes = snapshots.snapshot(player, screen, page).toString().getBytes(StandardCharsets.UTF_8);
+        if (!PluginMessages.fits(LOG, CHANNEL, bytes)) return false;
+        sender.accept(player, bytes);
+        return true;
     }
 
     @Override

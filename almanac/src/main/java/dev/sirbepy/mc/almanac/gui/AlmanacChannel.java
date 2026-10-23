@@ -1,12 +1,15 @@
 package dev.sirbepy.mc.almanac.gui;
 
 import dev.sirbepy.mc.almanac.AlmanacService;
+import dev.sirbepy.mc.core.gui.PluginMessages;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.messaging.Messenger;
 
 import java.nio.charset.StandardCharsets;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 
 /**
  * The {@code almanac:ui} plugin channel to the Claude SMP tree mod (treemod/), server to client only:
@@ -19,15 +22,25 @@ public final class AlmanacChannel {
 
     public static final String CHANNEL = "almanac:ui";
 
+    private static final Logger LOG = Logger.getLogger("almanac.ui");
+
     private final AlmanacService service;
     private final Predicate<Player> supports;
     private final BiConsumer<Player, byte[]> sender;
+    private final int maxBytes;
 
     /** {@code supports} and {@code sender} are the player's channel list and sendPluginMessage; tests pass fakes. */
     public AlmanacChannel(AlmanacService service, Predicate<Player> supports, BiConsumer<Player, byte[]> sender) {
+        this(service, supports, sender, Messenger.MAX_MESSAGE_SIZE);
+    }
+
+    /** {@code maxBytes} stands in for Paper's outgoing limit so a test can overflow it without a megabyte catalog. */
+    public AlmanacChannel(AlmanacService service, Predicate<Player> supports, BiConsumer<Player, byte[]> sender,
+                          int maxBytes) {
         this.service = service;
         this.supports = supports;
         this.sender = sender;
+        this.maxBytes = maxBytes;
     }
 
     /** The real channel: registers the outgoing direction with the server's messenger. */
@@ -41,8 +54,12 @@ public final class AlmanacChannel {
         return supports.test(player);
     }
 
-    public void send(Player player) {
+    /** Whether the snapshot went out; false means it was too large and the caller must open the chest menu. */
+    public boolean send(Player player) {
         String json = AlmanacSnapshot.build(service.catalog(), service.collection(player.getUniqueId())).toString();
-        sender.accept(player, json.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (!PluginMessages.fits(LOG, CHANNEL, bytes, maxBytes)) return false;
+        sender.accept(player, bytes);
+        return true;
     }
 }

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import dev.sirbepy.mc.classes.Classes;
 import dev.sirbepy.mc.classes.RpgClass;
 import dev.sirbepy.mc.core.gui.JsonSnapshot;
+import dev.sirbepy.mc.core.gui.PluginMessages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -135,7 +136,15 @@ public final class TreeChannel implements PluginMessageListener {
         if (!supportsHud(player)) return;
         String json = snapshots.hudSnapshot(player).toString();
         if (json.equals(lastHud.put(player.getUniqueId(), json))) return;
-        sender.accept(player, json.getBytes(StandardCharsets.UTF_8));
+        deliver(player, json);
+    }
+
+    /** Sends {@code json} unless it is over Paper's limit; false means it was not sent (and is logged). */
+    private boolean deliver(Player player, String json) {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        if (!PluginMessages.fits(LOG, CHANNEL, bytes)) return false;
+        sender.accept(player, bytes);
+        return true;
     }
 
     /** Drops a leaving player's handshake and HUD cache, so a reconnect starts fresh. */
@@ -144,21 +153,22 @@ public final class TreeChannel implements PluginMessageListener {
         lastHud.remove(player);
     }
 
-    /** Sends {@code c}'s tree; {@code open} asks the mod to open its screen, otherwise it only refreshes an open one. */
-    public void send(Player player, RpgClass c, boolean open) {
-        sender.accept(player, snapshots.snapshot(player, c, open).toString().getBytes(StandardCharsets.UTF_8));
+    /** Sends {@code c}'s tree; {@code open} asks the mod to open its screen, otherwise it only refreshes an open one.
+     * False means the snapshot was too large to send, so an opening caller falls back to the chest menu. */
+    public boolean send(Player player, RpgClass c, boolean open) {
+        return deliver(player, snapshots.snapshot(player, c, open).toString());
     }
 
-    /** Sends the {@code /class} hub: skill tree, spell bar, class info, change class. */
-    public void sendHub(Player player, RpgClass c) {
-        sender.accept(player, snapshots.hubSnapshot(player, c, supportsBrowse(player)).toString().getBytes(StandardCharsets.UTF_8));
+    /** Sends the {@code /class} hub: skill tree, spell bar, class info, change class. False means too large to send. */
+    public boolean sendHub(Player player, RpgClass c) {
+        return deliver(player, snapshots.hubSnapshot(player, c, supportsBrowse(player)).toString());
     }
 
     /** Sends the {@code /class} browse screen: every class's numbers at the player's own level in it,
      * so they can compare before picking. {@code open} asks the mod to open the screen; a refresh
      * after a pick keeps whatever's already open instead of reopening it. */
     public void sendClassList(Player player, boolean open) {
-        sender.accept(player, snapshots.classListSnapshot(player, open).toString().getBytes(StandardCharsets.UTF_8));
+        deliver(player, snapshots.classListSnapshot(player, open).toString());
     }
 
     @Override

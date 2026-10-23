@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.sirbepy.mc.core.gui.JsonSnapshot;
+import dev.sirbepy.mc.core.gui.PluginMessages;
 import dev.sirbepy.mc.haru.data.ActiveQuest;
 import dev.sirbepy.mc.haru.data.OwnerState;
 import org.bukkit.entity.Player;
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 
 /**
  * The {@code haru:quest} plugin channel to the Claude SMP tree mod (treemod/). A player whose client
@@ -31,6 +33,8 @@ import java.util.function.Predicate;
  * version) and {@code toggle} (the same flip the chest menu's button and a future keybind both ask for).
  */
 public final class QuestChannel implements PluginMessageListener {
+
+    private static final Logger LOG = Logger.getLogger("haru.quest");
 
     public static final String CHANNEL = "haru:quest";
     /** The snapshot's shape; bump this, not the field set, if it ever needs to change incompatibly. */
@@ -66,9 +70,12 @@ public final class QuestChannel implements PluginMessageListener {
         this.toggleAction = toggleAction;
     }
 
-    /** Sends {@code state}'s current board and brief toggle to the mod. */
+    /** Sends {@code state}'s current board and brief toggle to the mod. A payload over Paper's limit is
+     * logged and skipped: the HUD has no chest menu to fall back to. */
     public void send(Player player, OwnerState state) {
-        sender.accept(player, snapshot(state).toString().getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = snapshot(state).toString().getBytes(StandardCharsets.UTF_8);
+        if (!PluginMessages.fits(LOG, CHANNEL, bytes)) return;
+        sender.accept(player, bytes);
     }
 
     JsonObject snapshot(OwnerState state) {

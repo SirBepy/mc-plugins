@@ -73,10 +73,7 @@ public final class ClassHubMenu {
             return;
         }
         TreeChannel channel = engine.treeMenu().channel();
-        if (channel != null && channel.supportsHub(player)) {
-            channel.sendHub(player, active);
-            return;
-        }
+        if (channel != null && channel.supportsHub(player) && channel.sendHub(player, active)) return;
         player.openInventory(buildChest(player, active).getInventory());
     }
 

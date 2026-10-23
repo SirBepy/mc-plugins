@@ -95,10 +95,7 @@ public final class TreeMenu {
     }
 
     public void open(Player player, RpgClass c) {
-        if (channel != null && channel.supports(player)) {
-            channel.send(player, c, true);
-            return;
-        }
+        if (channel != null && channel.supports(player) && channel.send(player, c, true)) return;
         player.openInventory(build(player, c, 0, false).getInventory());
     }
 

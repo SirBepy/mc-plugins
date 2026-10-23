@@ -86,9 +86,7 @@ public final class GuildMenus {
     }
 
     private boolean toChannel(Player player, Screen screen) {
-        if (channel == null || !channel.supports(player)) return false;
-        channel.send(player, screen);
-        return true;
+        return channel != null && channel.supports(player) && channel.send(player, screen);
     }
 
     Menu build(Player player, Screen screen, int page) {
