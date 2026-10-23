@@ -1,7 +1,6 @@
 package dev.sirbepy.mc.minibosses.sentinel;
 
 import dev.sirbepy.mc.core.dragon.DragonFighters;
-import dev.sirbepy.mc.core.gui.Menu;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.kit.RecordingEffects;
@@ -9,15 +8,14 @@ import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.progress.GuardianKills;
 import dev.sirbepy.mc.minibosses.progress.KillRecorder;
 import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
+import dev.sirbepy.mc.minibosses.summon.SummonItemSupport;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
-import dev.sirbepy.mc.minibosses.arena.Arena;
 import dev.sirbepy.mc.minibosses.arena.ArenaFights;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -27,14 +25,10 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.junit.jupiter.api.AfterEach;
@@ -324,30 +318,39 @@ class SentinelFightTest {
 
     // --- Discovery hook: rare drop + cooldown-gated summon ---
 
+    private SummonItemSupport seedSupport(SentinelDiscovery discovery, SummonCooldown cooldown) {
+        return new SummonItemSupport(alice, world, arenas, SentinelFight.GUARDIAN_ID, false, cooldown,
+                discovery::createSeed, discovery::onSeedUsed, () -> guardians().size(),
+                new SummonItemSupport.Hints("The seed will not take root here.", "The seed stays dormant.",
+                        "The Sentinel is still resting."));
+    }
+
+    private SummonItemSupport seedSupport() {
+        SummonCooldown cooldown = new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get);
+        return seedSupport(new SentinelDiscovery(plugin, fight, cooldown, new Random(0), picker, gate), cooldown);
+    }
+
     @Test
     void discoveryCooldownBlocksARepeatSummonWithinTheWindow() {
         SummonCooldown cooldown = new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get);
-        SentinelDiscovery discovery = new SentinelDiscovery(plugin, fight, cooldown, new Random(0), picker, gate);
+        SummonItemSupport summon = seedSupport(
+                new SentinelDiscovery(plugin, fight, cooldown, new Random(0), picker, gate), cooldown);
 
-        ItemStack seed = discovery.createSeed();
-        alice.getInventory().setItemInMainHand(seed);
-        alice.teleport(new Location(world, 5, 64, 5));
-
-        discovery.summon(alice, Tier.NORMAL);
-        long afterFirst = guardians().size();
-        assertEquals(1, afterFirst, "the first summon within cooldown must spawn a Sentinel");
+        summon.holdNewItem();
+        summon.summonThroughPicker(Tier.NORMAL);
+        assertEquals(1, guardians().size(), "the first summon within cooldown must spawn a Sentinel");
+        assertEquals(0, SummonItemSupport.heldAmount(alice), "and spends the seed");
 
         // Give Alice a second seed and try again immediately: must be refused by the cooldown.
-        ItemStack secondSeed = discovery.createSeed();
-        alice.getInventory().setItemInMainHand(secondSeed);
-        discovery.summon(alice, Tier.NORMAL);
+        summon.holdNewItem();
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(1, guardians().size(),
                 "a repeat summon inside the cooldown window must not spawn a second Sentinel");
-        assertEquals(1, secondSeed.getAmount(), "a refused summon must not consume the seed");
+        assertEquals(1, SummonItemSupport.heldAmount(alice), "a refused summon must not consume the seed");
 
         // Advance past the cooldown window: the third attempt must succeed again.
         clock.addAndGet(SentinelDiscovery.COOLDOWN_MILLIS + 1);
-        discovery.summon(alice, Tier.NORMAL);
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(2, guardians().size(),
                 "once the cooldown has elapsed, the summon must work again");
     }
@@ -376,29 +379,35 @@ class SentinelFightTest {
 
     @Test
     void rightClickingASeedOpensTheTierPickerWithoutSpendingIt() {
-        SentinelDiscovery discovery = new SentinelDiscovery(plugin, fight,
-                new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get), new Random(0), picker, gate);
-        ItemStack seed = discovery.createSeed();
-        alice.getInventory().setItemInMainHand(seed);
+        seedSupport().rightClickOpensThePickerWithoutSpendingTheItem();
+    }
 
-        discovery.onSeedUsed(interactWith(seed));
+    @Test
+    void rightClickingASeedBeforeAnArenaIsSetStillOpensThePickerBecauseItRisesAtTheFeet() {
+        seedSupport().rightClickBeforeAnArenaIsSet();
+    }
 
-        assertTrue(alice.getOpenInventory().getTopInventory().getHolder() instanceof Menu,
-                "right-clicking the seed must open the tier picker");
-        assertEquals(0, guardians().size());
-        assertEquals(1, seed.getAmount(), "opening the picker must not spend the seed");
+    @Test
+    void rightClickingASeedOutsideItsArenaOpensNothingAndGivesTheWrongPlaceHint() {
+        seedSupport().rightClickOutsideTheArenaGivesTheWrongPlaceHint();
+    }
+
+    @Test
+    void rightClickingASeedOnCooldownOpensNothingAndSaysHowLongIsLeft() {
+        seedSupport().rightClickOnCooldownSaysHowLongIsLeft();
+    }
+
+    @Test
+    void onlyAMainHandRightClickOnTheRealItemOpensThePicker() {
+        seedSupport().onlyAMainHandRightClickOnTheRealItemOpensThePicker();
     }
 
     @Test
     void pickingNormalInThePickerSummonsANormalSentinel() {
-        SentinelDiscovery discovery = new SentinelDiscovery(plugin, fight,
-                new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get), new Random(0), picker, gate);
-        alice.getInventory().setItemInMainHand(discovery.createSeed());
-        alice.teleport(new Location(world, 0, 64, 0));
+        SummonItemSupport summon = seedSupport();
+        summon.holdNewItem();
 
-        Menu menu = picker.build(alice, SentinelFight.GUARDIAN_ID, NamedTextColor.DARK_GREEN,
-                tier -> discovery.summon(alice, tier));
-        assertTrue(menu.click(11, ClickType.LEFT));
+        summon.summonThroughPicker(Tier.NORMAL);
 
         var spawned = guardians();
         assertEquals(1, spawned.size());
@@ -407,22 +416,18 @@ class SentinelFightTest {
 
     @Test
     void heroicStaysLockedUntilTheirFirstNormalKill() {
-        SentinelDiscovery discovery = new SentinelDiscovery(plugin, fight,
-                new SummonCooldown(SentinelDiscovery.COOLDOWN_MILLIS, clock::get), new Random(0), picker, gate);
-        ItemStack seed = discovery.createSeed();
-        alice.getInventory().setItemInMainHand(seed);
-        alice.teleport(new Location(world, 0, 64, 0));
+        SummonItemSupport summon = seedSupport();
+        summon.holdNewItem();
 
-        assertFalse(discovery.summon(alice, Tier.HEROIC), "Heroic must be locked before any Normal kill");
-        assertFalse(picker.build(alice, SentinelFight.GUARDIAN_ID, NamedTextColor.DARK_GREEN, tier -> { })
-                .click(13, ClickType.LEFT), "the locked Heroic icon must have no action");
-        assertEquals(1, seed.getAmount());
+        summon.summonThroughPicker(Tier.HEROIC);
+        assertEquals(0, guardians().size(), "Heroic must be locked before any Normal kill");
+        assertEquals(1, SummonItemSupport.heldAmount(alice));
 
         kills.record(SentinelFight.GUARDIAN_ID, Tier.NORMAL, java.util.Set.of(alice.getUniqueId()));
 
         assertFalse(picker.unlocked(alice.getUniqueId(), SentinelFight.GUARDIAN_ID, Tier.MYTHIC),
                 "Mythic needs a Heroic kill, not just a Normal one");
-        assertTrue(discovery.summon(alice, Tier.HEROIC));
+        summon.summonThroughPicker(Tier.HEROIC);
         assertEquals(260.0, guardians().iterator().next().getHealth());
     }
 
@@ -441,7 +446,4 @@ class SentinelFightTest {
                 .count(alice.getUniqueId(), SentinelFight.GUARDIAN_ID, Tier.NORMAL), "kills must survive a reload");
     }
 
-    private PlayerInteractEvent interactWith(ItemStack item) {
-        return new PlayerInteractEvent(alice, Action.RIGHT_CLICK_AIR, item, null, null, EquipmentSlot.HAND);
-    }
 }

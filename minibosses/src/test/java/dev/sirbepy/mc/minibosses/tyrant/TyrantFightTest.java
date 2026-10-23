@@ -19,6 +19,7 @@ import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.relic.RelicRanks;
 import dev.sirbepy.mc.minibosses.relic.Sigils;
 import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
+import dev.sirbepy.mc.minibosses.summon.SummonItemSupport;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
 import dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans;
 import org.bukkit.Location;
@@ -38,9 +39,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.block.Action;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -516,31 +514,29 @@ class TyrantFightTest {
     void discoveryCooldownBlocksARepeatSummonWithinTheWindow() {
         SummonCooldown cooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get);
         TyrantDiscovery discovery = new TyrantDiscovery(plugin, fight, cooldown, new Random(0), picker, gate);
-
-        ItemStack ember = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(ember);
-        alice.teleport(new Location(world, 5, 64, 5));
+        SummonItemSupport summon = emberSupport(discovery, cooldown);
         // Nether and End Guardians only rise in their arena.
         arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
 
-        discovery.summon(alice, Tier.NORMAL);
+        summon.holdNewItem();
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(1, tyrants().size(), "the first summon within cooldown must spawn a Tyrant");
+        assertEquals(0, SummonItemSupport.heldAmount(alice), "and spends the ember");
 
         // Give Alice a second ember and try again immediately: must be refused by the cooldown.
-        ItemStack secondEmber = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(secondEmber);
-        discovery.summon(alice, Tier.NORMAL);
+        summon.holdNewItem();
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(1, tyrants().size(), "a repeat summon inside the cooldown window must not spawn a second Tyrant");
-        assertEquals(1, secondEmber.getAmount(), "a refused summon must not consume the ember");
+        assertEquals(1, SummonItemSupport.heldAmount(alice), "a refused summon must not consume the ember");
 
         // Past the cooldown, the arena still refuses while its first Tyrant lives; once it is gone the
         // fight ends on the next tick and a new summon works again.
         clock.addAndGet(TyrantDiscovery.COOLDOWN_MILLIS + 1);
-        discovery.summon(alice, Tier.NORMAL);
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(1, tyrants().size(), "a busy arena refuses a second Tyrant");
         tyrants().forEach(org.bukkit.entity.Entity::remove);
         arenaFights.tick();
-        discovery.summon(alice, Tier.NORMAL);
+        summon.summonThroughPicker(Tier.NORMAL);
         assertEquals(1, tyrants().size(),
                 "once the cooldown has elapsed and the arena is free, the summon must work again");
     }
@@ -588,108 +584,40 @@ class TyrantFightTest {
 
     // --- Summon item: right-click opens the tier picker, behind the cooldown and the arena rules ---
 
-    private PlayerInteractEvent tyrantClick(Action action, EquipmentSlot hand, ItemStack item) {
-        return new PlayerInteractEvent(alice, action, item, world.getBlockAt(0, 63, 0), org.bukkit.block.BlockFace.UP, hand);
+    private SummonItemSupport emberSupport(TyrantDiscovery discovery, SummonCooldown cooldown) {
+        return new SummonItemSupport(alice, world, arenas, TyrantFight.GUARDIAN_ID, true, cooldown,
+                discovery::createEmber, discovery::onEmberUsed, () -> tyrants().size(),
+                new SummonItemSupport.Hints("The ember gutters out.", "The ember stays cold.",
+                        "The Tyrant still smolders, resting."));
     }
 
-    private boolean tierPickerOpen() {
-        var top = alice.getOpenInventory().getTopInventory();
-        return top != null && top.getHolder() instanceof dev.sirbepy.mc.core.gui.Menu;
-    }
-
-    /** Everything still queued for Alice as one plain string; drains the queue. */
-    private String drainedMessages() {
-        StringBuilder all = new StringBuilder();
-        net.kyori.adventure.text.Component line;
-        while ((line = alice.nextComponentMessage()) != null) {
-            all.append(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line)).append('\n');
-        }
-        return all.toString();
-    }
-
-    private TyrantDiscovery tyrantDiscovery() {
-        return new TyrantDiscovery(plugin, fight, new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get),
-                new Random(0), picker, gate);
+    private SummonItemSupport emberSupport() {
+        SummonCooldown cooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get);
+        return emberSupport(new TyrantDiscovery(plugin, fight, cooldown, new Random(0), picker, gate), cooldown);
     }
 
     @Test
     void rightClickingEmberInItsArenaOpensTheTierPickerWithoutSpendingIt() {
-        TyrantDiscovery discovery = tyrantDiscovery();
-        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
-        ItemStack item = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(item);
-        alice.teleport(new Location(world, 5, 64, 5));
-        PlayerInteractEvent click = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item);
-
-        discovery.onEmberUsed(click);
-
-        assertTrue(click.isCancelled(), "the click must not also place or use the item");
-        assertTrue(tierPickerOpen(), "right-clicking the item must open the tier picker");
-        assertEquals(1, item.getAmount(), "opening the picker must not spend the item");
-        assertTrue(tyrants().isEmpty());
+        emberSupport().rightClickOpensThePickerWithoutSpendingTheItem();
     }
 
     @Test
     void rightClickingEmberBeforeItsArenaIsSetOpensNothingAndSaysItsGroundIsNotReady() {
-        TyrantDiscovery discovery = tyrantDiscovery();
-        ItemStack item = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(item);
-
-        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
-
-        assertFalse(tierPickerOpen(), "a Nether or End Guardian cannot rise before its arena exists");
-        assertTrue(drainedMessages().contains("The ember stays cold."));
-        assertEquals(1, item.getAmount());
+        emberSupport().rightClickBeforeAnArenaIsSet();
     }
 
     @Test
     void rightClickingEmberOutsideItsArenaOpensNothingAndGivesTheWrongPlaceHint() {
-        TyrantDiscovery discovery = tyrantDiscovery();
-        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, 100, 60, 100, 120, 80, 120));
-        ItemStack item = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(item);
-        alice.teleport(new Location(world, 0, 64, 0));
-
-        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
-
-        assertFalse(tierPickerOpen());
-        assertTrue(drainedMessages().contains("The ember gutters out."));
+        emberSupport().rightClickOutsideTheArenaGivesTheWrongPlaceHint();
     }
 
     @Test
     void rightClickingEmberOnCooldownOpensNothingAndSaysHowLongIsLeft() {
-        SummonCooldown cooldown = new SummonCooldown(TyrantDiscovery.COOLDOWN_MILLIS, clock::get);
-        TyrantDiscovery discovery = new TyrantDiscovery(plugin, fight, cooldown, new Random(0), picker, gate);
-        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
-        cooldown.tryConsume(alice.getUniqueId());
-        alice.teleport(new Location(world, 5, 64, 5));
-        ItemStack item = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(item);
-
-        discovery.onEmberUsed(tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, item));
-
-        assertFalse(tierPickerOpen());
-        assertTrue(drainedMessages().contains("The Tyrant still smolders, resting. Try again in about"));
+        emberSupport().rightClickOnCooldownSaysHowLongIsLeft();
     }
 
     @Test
     void onlyAMainHandRightClickOnTheRealItemOpensThePicker() {
-        TyrantDiscovery discovery = tyrantDiscovery();
-        arenas.set(Arena.ofCorners(TyrantFight.GUARDIAN_ID, world, -10, 60, -10, 20, 80, 20));
-        ItemStack item = discovery.createEmber();
-        alice.getInventory().setItemInMainHand(item);
-        alice.teleport(new Location(world, 5, 64, 5));
-
-        PlayerInteractEvent offHand = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.OFF_HAND, item);
-        discovery.onEmberUsed(offHand);
-        PlayerInteractEvent leftClick = tyrantClick(Action.LEFT_CLICK_BLOCK, EquipmentSlot.HAND, item);
-        discovery.onEmberUsed(leftClick);
-        ItemStack lookalike = new ItemStack(item.getType());
-        PlayerInteractEvent notTheItem = tyrantClick(Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND, lookalike);
-        discovery.onEmberUsed(notTheItem);
-
-        assertFalse(tierPickerOpen());
-        assertFalse(offHand.isCancelled() || leftClick.isCancelled() || notTheItem.isCancelled(),
-                "only the real item's main-hand right-click is taken over");
+        emberSupport().onlyAMainHandRightClickOnTheRealItemOpensThePicker();
     }
 }

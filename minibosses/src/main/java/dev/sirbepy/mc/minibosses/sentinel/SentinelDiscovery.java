@@ -1,7 +1,6 @@
 package dev.sirbepy.mc.minibosses.sentinel;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
-import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.summon.GuardianSummoner;
 import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
@@ -10,7 +9,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -54,7 +52,8 @@ public final class SentinelDiscovery implements Listener {
                         "The seed will not take root here. Its ground lies elsewhere.",
                         "The seed stays dormant. Its ground has not been prepared yet.",
                         "The Sentinel is still resting.",
-                        "The ground trembles - the Overgrown Sentinel rises!"));
+                        "The ground trembles - the Overgrown Sentinel rises!"),
+                plugin.getLogger());
     }
 
     public ItemStack createSeed() {
@@ -98,10 +97,5 @@ public final class SentinelDiscovery implements Listener {
         }
         event.setCancelled(true);
         summoner.open(event.getPlayer());
-    }
-
-    /** Spends the item in the main hand and summons at {@code tier}; see {@link GuardianSummoner#summon}. */
-    public boolean summon(Player player, Tier tier) {
-        return summoner.summon(player, tier);
     }
 }

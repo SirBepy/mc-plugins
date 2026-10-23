@@ -2,7 +2,6 @@ package dev.sirbepy.mc.minibosses.tyrant;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
-import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.summon.GuardianSummoner;
 import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
@@ -62,7 +61,8 @@ public final class TyrantDiscovery implements Listener {
                         "The ember gutters out. This is not his ground.",
                         "The ember stays cold. His ground has not been prepared yet.",
                         "The Tyrant still smolders, resting.",
-                        "The ashes rise - the Ashen Tyrant awakens!"));
+                        "The ashes rise - the Ashen Tyrant awakens!"),
+                plugin.getLogger());
     }
 
     public ItemStack createEmber() {
@@ -111,10 +111,5 @@ public final class TyrantDiscovery implements Listener {
         }
         event.setCancelled(true);
         summoner.open(event.getPlayer());
-    }
-
-    /** Spends the item in the main hand and summons at {@code tier}; see {@link GuardianSummoner#summon}. */
-    public boolean summon(Player player, Tier tier) {
-        return summoner.summon(player, tier);
     }
 }

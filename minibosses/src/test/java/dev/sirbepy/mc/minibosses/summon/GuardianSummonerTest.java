@@ -33,6 +33,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The summon flow all three Discovery listeners share, driven through a stand-in item and spawner so
  * it is pinned once rather than per Guardian: the order of checks, that nothing is spent unless a
- * boss actually rose, and the refusal messages.
+ * boss actually rose, and the refusal messages. The spend is read from the player's inventory, never
+ * from a stack held by the test, because MockBukkit's {@code getItemInMainHand()} is a copy.
  */
 class GuardianSummonerTest {
 
@@ -58,6 +62,7 @@ class GuardianSummonerTest {
     private final AtomicLong clock = new AtomicLong(0);
     private final List<Tier> spawnedTiers = new ArrayList<>();
     private boolean spawnWorks = true;
+    private final List<LogRecord> warnings = new ArrayList<>();
 
     @BeforeEach
     void setUp(@TempDir Path tempDir) throws IOException {
@@ -71,6 +76,22 @@ class GuardianSummonerTest {
             Files.copy(in, guardiansDir.resolve("overgrown_sentinel.yml"));
         }
         Logger log = Logger.getLogger("summoner-test");
+        log.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    warnings.add(record);
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
         GuardianRegistry guardians = new GuardianRegistry(guardiansDir.toFile(), log);
         guardians.load();
         TierPicker picker = new TierPicker(guardians, new GuardianKills(tempDir.toFile(), log));
@@ -79,7 +100,7 @@ class GuardianSummonerTest {
         cooldown = new SummonCooldown(WINDOW, clock::get);
         summoner = new GuardianSummoner(ID, NamedTextColor.GREEN, item -> item != null && item.getType() == Material.OAK_SAPLING,
                 picker, gate, cooldown, this::spawn, new GuardianSummoner.Messages(
-                        "wrong place", "not ready", "Resting.", "It rises!"));
+                        "wrong place", "not ready", "Resting.", "It rises!"), log);
         alice.teleport(new Location(world, 5, 64, 5));
     }
 
@@ -96,10 +117,16 @@ class GuardianSummonerTest {
         return Optional.of((LivingEntity) world.spawnEntity(at, EntityType.RAVAGER));
     }
 
-    private ItemStack hold() {
-        ItemStack item = new ItemStack(Material.OAK_SAPLING);
-        alice.getInventory().setItemInMainHand(item);
-        return item;
+    private void hold(int amount) {
+        alice.getInventory().setItemInMainHand(new ItemStack(Material.OAK_SAPLING, amount));
+    }
+
+    private void hold() {
+        hold(1);
+    }
+
+    private int held() {
+        return SummonItemSupport.heldAmount(alice);
     }
 
     /** True if any message still queued for Alice contains {@code fragment}; drains the queue. */
@@ -125,31 +152,42 @@ class GuardianSummonerTest {
 
     @Test
     void aSummonStartsTheCooldownAndAnnouncesTheRise() {
-        hold();
+        hold(3);
 
         assertTrue(summoner.summon(alice, Tier.NORMAL));
 
         assertEquals(List.of(Tier.NORMAL), spawnedTiers);
+        assertEquals(2, held(), "one item is spent from the stack the player really holds");
         assertTrue(cooldown.remainingMillis(alice.getUniqueId()) > 0, "and the cooldown has started");
         assertTrue(saidSomething("It rises!"));
     }
 
     @Test
+    void theLastItemOfAStackIsSpentAndTheHandIsLeftEmpty() {
+        hold(1);
+
+        assertTrue(summoner.summon(alice, Tier.NORMAL));
+
+        assertEquals(0, held());
+    }
+
+    @Test
     void aFailedSpawnKeepsTheItemAndTheCooldownAndTellsThePlayer() {
-        ItemStack item = hold();
+        hold();
         spawnWorks = false;
 
         assertFalse(summoner.summon(alice, Tier.NORMAL));
 
-        // MockBukkit hands out a copy of the held stack, so the spend itself is not observable here;
-        // the cooldown is consumed in the same block as the subtract, so it pins the order.
-        assertEquals(1, item.getAmount(), "a Guardian that never rose must not cost the item");
+        assertEquals(1, held(), "a Guardian that never rose must not cost the item");
         assertEquals(0, cooldown.remainingMillis(alice.getUniqueId()), "nor start the 30 minute cooldown");
         assertTrue(saidSomething("Nothing answers"), "the player is told it failed");
         assertFalse(saidSomething("It rises!"));
+        assertEquals(1, warnings.size(), "an admin gets a trace of the failure");
+        assertTrue(warnings.get(0).getMessage().contains(ID), "naming the Guardian that did not load");
 
         spawnWorks = true;
         assertTrue(summoner.summon(alice, Tier.NORMAL), "the very same item still works once the Guardian loads");
+        assertEquals(0, held());
     }
 
     @Test
@@ -164,12 +202,12 @@ class GuardianSummonerTest {
 
     @Test
     void aLockedTierIsRefusedEvenIfTheClickIsForged() {
-        ItemStack item = hold();
+        hold();
 
         assertFalse(summoner.summon(alice, Tier.MYTHIC));
 
         assertTrue(spawnedTiers.isEmpty());
-        assertEquals(1, item.getAmount());
+        assertEquals(1, held());
     }
 
     @Test
@@ -177,11 +215,11 @@ class GuardianSummonerTest {
         hold();
         assertTrue(summoner.summon(alice, Tier.NORMAL));
         saidSomething("It rises!");
-        ItemStack second = hold();
+        hold();
 
         assertFalse(summoner.summon(alice, Tier.NORMAL));
 
-        assertEquals(1, second.getAmount());
+        assertEquals(1, held());
         assertEquals(1, spawnedTiers.size());
         assertTrue(saidSomething("Resting. Try again in about"));
 
@@ -192,22 +230,22 @@ class GuardianSummonerTest {
     @Test
     void outsideItsArenaTheSummonIsRefusedWithTheGuardiansOwnHint() {
         arenas.set(Arena.ofCorners(ID, world, 100, 64, 100, 120, 80, 120));
-        ItemStack item = hold();
+        hold();
 
         assertFalse(summoner.summon(alice, Tier.NORMAL));
 
-        assertEquals(1, item.getAmount());
+        assertEquals(1, held());
         assertTrue(saidSomething("wrong place"));
     }
 
     @Test
     void openingThePickerSpendsNothingAndPicksSummonThroughTheSameChecks() {
-        ItemStack item = hold();
+        hold();
 
         summoner.open(alice);
 
         assertTrue(menuOpen());
-        assertEquals(1, item.getAmount(), "opening the picker is free");
+        assertEquals(1, held(), "opening the picker is free");
         assertTrue(spawnedTiers.isEmpty());
     }
 

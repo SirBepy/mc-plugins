@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import dev.sirbepy.mc.minibosses.engine.GuardianSpawner;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -28,20 +29,14 @@ import java.util.Optional;
  */
 public final class GuardianTestCommand {
 
-    /** Spawns one Guardian; each Guardian's own fight class provides it. */
-    @FunctionalInterface
-    public interface Spawner {
-        Optional<LivingEntity> spawn(Location at, Tier tier);
-    }
-
     private final NamespacedKey testKey;
     private final ArenaRegistry arenas;
     private final ArenaFights fights;
     private final SummonGate gate;
-    private final Map<String, Spawner> spawners;
+    private final Map<String, GuardianSpawner> spawners;
 
     public GuardianTestCommand(Plugin plugin, ArenaRegistry arenas, ArenaFights fights, SummonGate gate,
-            Map<String, Spawner> spawners) {
+            Map<String, GuardianSpawner> spawners) {
         this.testKey = TestFight.key(plugin);
         this.arenas = arenas;
         this.fights = fights;
@@ -69,7 +64,7 @@ public final class GuardianTestCommand {
 
     /** Starts the rehearsal, or tells {@code sender} why not; true if a Guardian rose. */
     public boolean summon(CommandSender sender, String guardianId, Tier tier) {
-        Spawner spawner = spawners.get(guardianId);
+        GuardianSpawner spawner = spawners.get(guardianId);
         if (spawner == null) {
             return refuse(sender, "No testable Guardian called " + guardianId + ". Try " + String.join(", ",
                     spawners.keySet().stream().sorted().toList()) + ".");

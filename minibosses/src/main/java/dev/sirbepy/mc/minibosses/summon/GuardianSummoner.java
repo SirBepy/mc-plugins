@@ -1,7 +1,7 @@
 package dev.sirbepy.mc.minibosses.summon;
 
-import dev.sirbepy.mc.minibosses.arena.GuardianTestCommand;
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
+import dev.sirbepy.mc.minibosses.engine.GuardianSpawner;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Optional;
+import java.util.logging.Logger;
 import java.util.function.Predicate;
 
 /**
@@ -30,11 +31,12 @@ public final class GuardianSummoner {
     private final TierPicker picker;
     private final SummonGate gate;
     private final SummonCooldown cooldown;
-    private final GuardianTestCommand.Spawner spawner;
+    private final GuardianSpawner spawner;
     private final Messages messages;
+    private final Logger log;
 
     public GuardianSummoner(String guardianId, NamedTextColor color, Predicate<ItemStack> isItem, TierPicker picker,
-            SummonGate gate, SummonCooldown cooldown, GuardianTestCommand.Spawner spawner, Messages messages) {
+            SummonGate gate, SummonCooldown cooldown, GuardianSpawner spawner, Messages messages, Logger log) {
         this.guardianId = guardianId;
         this.color = color;
         this.isItem = isItem;
@@ -43,6 +45,7 @@ public final class GuardianSummoner {
         this.cooldown = cooldown;
         this.spawner = spawner;
         this.messages = messages;
+        this.log = log;
     }
 
     /** Opens the tier picker unless the summon would be refused anyway; the item is not spent here. */
@@ -70,6 +73,8 @@ public final class GuardianSummoner {
         }
         Optional<LivingEntity> boss = spawner.spawn(at.get(), tier);
         if (boss.isEmpty()) {
+            log.warning("Guardian " + guardianId + " could not be spawned for " + player.getName()
+                    + "; the summon item was kept. Check that its definition loaded.");
             player.sendMessage(Component.text("Nothing answers. Your item is kept; tell an admin if this repeats.",
                     NamedTextColor.GRAY));
             return false;

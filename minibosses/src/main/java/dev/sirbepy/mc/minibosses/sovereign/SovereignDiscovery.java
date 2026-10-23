@@ -2,7 +2,6 @@ package dev.sirbepy.mc.minibosses.sovereign;
 
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.engine.FightEntities;
-import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.summon.GuardianSummoner;
 import dev.sirbepy.mc.minibosses.summon.SummonCooldown;
 import dev.sirbepy.mc.minibosses.summon.TierPicker;
@@ -61,7 +60,8 @@ public final class SovereignDiscovery implements Listener {
                         "The shard goes dull. The void will not open here.",
                         "The shard stays dull. Its ground has not been prepared yet.",
                         "The void is not yet still.",
-                        "The void folds inward - the Void Sovereign emerges!"));
+                        "The void folds inward - the Void Sovereign emerges!"),
+                plugin.getLogger());
     }
 
     public ItemStack createShard() {
@@ -110,10 +110,5 @@ public final class SovereignDiscovery implements Listener {
         }
         event.setCancelled(true);
         summoner.open(event.getPlayer());
-    }
-
-    /** Spends the item in the main hand and summons at {@code tier}; see {@link GuardianSummoner#summon}. */
-    public boolean summon(Player player, Tier tier) {
-        return summoner.summon(player, tier);
     }
 }
