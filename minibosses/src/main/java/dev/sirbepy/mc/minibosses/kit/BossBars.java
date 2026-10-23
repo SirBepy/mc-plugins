@@ -2,6 +2,7 @@ package dev.sirbepy.mc.minibosses.kit;
 
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.boss.BarColor;
@@ -28,7 +29,10 @@ public final class BossBars {
 
     private final String name;
     private final BarColor color;
-    private final Map<UUID, BossBar> bars = new ConcurrentHashMap<>();
+    private record Live(LivingEntity boss, BossBar bar) {
+    }
+
+    private final Map<UUID, Live> bars = new ConcurrentHashMap<>();
 
     public BossBars(String name, BarColor color) {
         this.name = name;
@@ -41,20 +45,35 @@ public final class BossBars {
             BossBar bar = Bukkit.createBossBar(name + " (" + tier.displayName() + ")", color, BarStyle.SOLID);
             bar.setProgress(1.0);
             show(bar, boss, boss.getHealth());
-            for (Player nearby : boss.getWorld().getPlayers()) {
-                if (nearby.getLocation().distanceSquared(boss.getLocation()) <= VIEW_RADIUS * VIEW_RADIUS) {
-                    bar.addPlayer(nearby);
-                }
-            }
-            return bar;
+            Live live = new Live(boss, bar);
+            showToNearby(live);
+            return live;
         });
+    }
+
+    /**
+     * Adds every player now within {@link #VIEW_RADIUS} of a boss, in its world, to that boss's bar. It
+     * never removes anyone, so a fighter who steps back keeps the bar. This is what shows a resumed
+     * boss's bar (built on enable, with nobody online) to the players who arrive later.
+     */
+    public void showToNearby() {
+        bars.values().forEach(BossBars::showToNearby);
+    }
+
+    private static void showToNearby(Live live) {
+        Location at = live.boss().getLocation();
+        for (Player nearby : at.getWorld().getPlayers()) {
+            if (nearby.getLocation().distanceSquared(at) <= VIEW_RADIUS * VIEW_RADIUS && !live.bar().getPlayers().contains(nearby)) {
+                live.bar().addPlayer(nearby);
+            }
+        }
     }
 
     /** Draws {@code health} against the boss's maximum; the damage and regain events fire before the health changes, so callers pass what it will have. */
     public void update(LivingEntity boss, double health) {
-        BossBar bar = bars.get(boss.getUniqueId());
-        if (bar != null) {
-            show(bar, boss, health);
+        Live live = bars.get(boss.getUniqueId());
+        if (live != null) {
+            show(live.bar(), boss, health);
         }
     }
 
@@ -67,14 +86,14 @@ public final class BossBars {
 
     /** Takes the bar off every player and forgets it; a boss with no bar is a no-op. */
     public void drop(UUID boss) {
-        BossBar bar = bars.remove(boss);
-        if (bar != null) {
-            bar.removeAll();
+        Live live = bars.remove(boss);
+        if (live != null) {
+            live.bar().removeAll();
         }
     }
 
     /** The bar of a live fight - exposed for tests, which check who it is showing to. */
     public Optional<BossBar> get(UUID boss) {
-        return Optional.ofNullable(bars.get(boss));
+        return Optional.ofNullable(bars.get(boss)).map(Live::bar);
     }
 }

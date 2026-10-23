@@ -114,6 +114,7 @@ public final class SentinelFight implements Listener {
         this.centerKey = EngineKeys.spawnCenter(plugin);
         runtime.register(GUARDIAN_ID, this::resume);
         runtime.onFightEnded(bossBars::drop);
+        runtime.onSecond(bossBars::showToNearby);
     }
 
     /** Spawns a fresh Overgrown Sentinel at {@code location} fought at {@code tier}; empty (and
@@ -324,6 +325,7 @@ public final class SentinelFight implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         bodies.playerJoined(event.getPlayer());
+        bossBars.showToNearby();
     }
 
     /** The boss bar of a live fight - exposed for tests, which check who it is showing to. */

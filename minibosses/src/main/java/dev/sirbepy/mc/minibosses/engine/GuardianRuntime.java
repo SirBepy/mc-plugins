@@ -57,6 +57,8 @@ public final class GuardianRuntime implements Listener {
         Optional<Resumed> resolve(LivingEntity boss, Tier tier);
     }
 
+    private static final int TICKS_PER_SECOND = 20;
+
     private final Plugin plugin;
     private final Supplier<Random> rngFactory;
     private final FightEffects effects;
@@ -66,6 +68,8 @@ public final class GuardianRuntime implements Listener {
     private final Map<UUID, BossBrain> brains = new LinkedHashMap<>();
     private final Map<String, Resolver> resolvers = new HashMap<>();
     private final List<Consumer<UUID>> fightEndListeners = new ArrayList<>();
+    private final List<Runnable> secondListeners = new ArrayList<>();
+    private int ticksSinceSecond;
 
     @SuppressWarnings("deprecation") // the client-reported flag is all there is; it only gates the jump dodge
     public GuardianRuntime(Plugin plugin) {
@@ -95,6 +99,11 @@ public final class GuardianRuntime implements Listener {
      */
     public void onFightEnded(Consumer<UUID> listener) {
         fightEndListeners.add(listener);
+    }
+
+    /** Runs {@code listener} about once a second, off the fight tick, for work too wide to do every tick. */
+    public void onSecond(Runnable listener) {
+        secondListeners.add(listener);
     }
 
     private void fightEnded(UUID boss) {
@@ -149,6 +158,16 @@ public final class GuardianRuntime implements Listener {
                 // One broken attack must not stall every other fight, and must not repeat every tick.
                 plugin.getLogger().log(Level.SEVERE, "Guardian fight " + entry.getKey() + " failed; ending it", e);
                 end(entry.getKey(), "error");
+            }
+        }
+        if (++ticksSinceSecond >= TICKS_PER_SECOND) {
+            ticksSinceSecond = 0;
+            for (Runnable listener : secondListeners) {
+                try {
+                    listener.run();
+                } catch (RuntimeException e) {
+                    plugin.getLogger().log(Level.WARNING, "A once-a-second Guardian task failed", e);
+                }
             }
         }
     }

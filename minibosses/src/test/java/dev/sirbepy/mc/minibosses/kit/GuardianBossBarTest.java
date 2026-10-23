@@ -182,6 +182,62 @@ class GuardianBossBarTest {
 
     @ParameterizedTest
     @EnumSource(Kind.class)
+    void aPlayerWhoComesNearAResumedBossLaterSeesItsBarWithinASecondAndAFarOrOtherWorldOneDoesNot(Kind kind) throws ReflectiveOperationException {
+        // Players are placed before the boss exists: a join beside a live bar would add them on the join event.
+        alice.teleport(new Location(world, 500, 64, 0));
+        PlayerMock near = server.addPlayer("Near");
+        near.teleport(new Location(world, 500, 64, 10));
+        PlayerMock otherWorld = server.addPlayer("OtherWorld");
+        otherWorld.teleport(new Location(server.addSimpleWorld("elsewhere"), 10, 64, 0));
+        LivingEntity boss = spawn(kind, Tier.NORMAL);
+        unload(boss);
+        // A restart resumes the boss with nobody around it.
+        reload(boss);
+        BossBar bar = bar(kind, boss.getUniqueId()).orElseThrow();
+        assertTrue(bar.getPlayers().isEmpty(), "sanity: nobody was near when the bar was built");
+
+        near.teleport(new Location(world, 10, 64, 0));
+        for (int tick = 0; tick < 20; tick++) {
+            runtime.tick();
+        }
+
+        assertEquals(Set.of(near), Set.copyOf(bar.getPlayers()), "only the player within range of the boss, in its world");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void aPlayerWhoLogsInBesideALiveBossGetsItsBarAtOnce(Kind kind) throws ReflectiveOperationException {
+        LivingEntity boss = spawn(kind, Tier.NORMAL);
+        BossBar bar = bar(kind, boss.getUniqueId()).orElseThrow();
+
+        PlayerMock late = server.addPlayer("Late");
+
+        assertTrue(bar.getPlayers().contains(late));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void aPlayerWhoStepsAwayKeepsTheBarAndAnEndedFightGetsNoneBack(Kind kind) throws ReflectiveOperationException {
+        LivingEntity boss = spawn(kind, Tier.NORMAL);
+        BossBar bar = bar(kind, boss.getUniqueId()).orElseThrow();
+        alice.teleport(new Location(world, 500, 64, 0));
+        for (int tick = 0; tick < 20; tick++) {
+            runtime.tick();
+        }
+        assertTrue(bar.getPlayers().contains(alice), "a fighter who steps back keeps the bar");
+
+        unload(boss);
+        alice.teleport(new Location(world, 0, 64, 0));
+        for (int tick = 0; tick < 20; tick++) {
+            runtime.tick();
+        }
+
+        assertTrue(bar.getPlayers().isEmpty(), "a fight that ended is not shown again");
+        assertTrue(bar(kind, boss.getUniqueId()).isEmpty());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
     void aBossThatLeavesTheWorldAliveLeavesNoBarHoldingItsPlayers(Kind kind) throws ReflectiveOperationException {
         LivingEntity boss = spawn(kind, Tier.NORMAL);
         BossBar bar = bar(kind, boss.getUniqueId()).orElseThrow();
