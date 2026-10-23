@@ -32,6 +32,11 @@ public final class EngineKeys {
         return new NamespacedKey(plugin, "boss_phase");
     }
 
+    /** On a Guardian boss: where it rose, as {@code x,y,z} (STRING). */
+    public static NamespacedKey spawnCenter(Plugin plugin) {
+        return new NamespacedKey(plugin, "spawn_center");
+    }
+
     /** On a temporary fight entity: the UUID of the boss that owns it (STRING). */
     public static NamespacedKey owner(Plugin plugin) {
         return new NamespacedKey(plugin, "fight_owner");

@@ -136,6 +136,11 @@ public final class RigBodies {
         }
     }
 
+    /** How many live bodies are tracked; tests read it to see a released one was pruned. */
+    public int bodyCount() {
+        return bodies.size();
+    }
+
     /** The player behind a blow: the attacker themselves, or the shooter of an arrow they loosed. */
     public static Player playerBehind(Entity damager) {
         if (damager instanceof Player player) {

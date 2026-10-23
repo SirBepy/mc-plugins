@@ -111,7 +111,6 @@ class SentinelFightTest {
         guardians = new GuardianRegistry(guardiansDir.toFile(), Logger.getLogger("minibosses-test"));
         guardians.load();
 
-
         heartOfTheWild = new HeartOfTheWild(plugin);
         SentinelLoot loot = new SentinelLoot(heartOfTheWild,
                 new dev.sirbepy.mc.minibosses.relic.RelicRanks(plugin), new dev.sirbepy.mc.minibosses.relic.Sigils(plugin));

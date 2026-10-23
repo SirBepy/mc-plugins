@@ -14,8 +14,11 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import org.mockbukkit.mockbukkit.MockBukkit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -343,6 +346,45 @@ class GuardianRuntimeTest extends EngineTestBase {
         runtime.resumeLoaded();
 
         assertTrue(runtime.isRunning(boss.getUniqueId()), "no EntitiesLoadEvent ever fires for a chunk loaded before enable");
+    }
+
+    @Test
+    void oneGuardianThatCannotBeResumedOnEnableDoesNotStopTheNextOne() {
+        LivingEntity unreadable = boss();
+        stampAsGuardian(unreadable, "test_guardian", Tier.NORMAL);
+        unreadable.getPersistentDataContainer().set(EngineKeys.guardianTier(plugin), PersistentDataType.STRING, "NOT_A_TIER");
+        LivingEntity healthy = boss();
+        stampAsGuardian(healthy, "test_guardian", Tier.NORMAL);
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
+
+        runtime.resumeLoaded();
+
+        assertFalse(runtime.isRunning(unreadable.getUniqueId()));
+        assertTrue(runtime.isRunning(healthy.getUniqueId()), "the sweep over the loaded Guardians went on past the bad one");
+    }
+
+    @Test
+    void theGuardianKeyBuiltFromThePluginEqualsTheOneBuiltWithoutIt() {
+        // The static key hardcodes the plugin.yml name, so it is compared against a plugin of that name.
+        Plugin named = MockBukkit.createMockPlugin("Minibosses");
+
+        assertEquals(EngineKeys.guardian(named), EngineKeys.guardian());
+    }
+
+    @Test
+    void sweepOwnedByRemovesOnlyThatBossesTaggedEntities() {
+        LivingEntity mine = boss();
+        LivingEntity other = boss();
+        ArmorStand ownedByMine = new FightEntities(plugin, mine.getUniqueId(), world).spawn(at(15, 64, 18), ArmorStand.class,
+                stand -> stand.setMarker(true));
+        ArmorStand ownedByOther = new FightEntities(plugin, other.getUniqueId(), world).spawn(at(15, 64, 19), ArmorStand.class,
+                stand -> stand.setMarker(true));
+
+        int removed = FightEntities.sweepOwnedBy(plugin, world.getEntities(), mine.getUniqueId());
+
+        assertEquals(1, removed);
+        assertFalse(ownedByMine.isValid());
+        assertTrue(ownedByOther.isValid());
     }
 
     @Test

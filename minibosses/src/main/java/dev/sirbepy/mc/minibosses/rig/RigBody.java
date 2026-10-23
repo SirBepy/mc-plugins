@@ -76,7 +76,7 @@ public final class RigBody implements Animator {
         }
     }
 
-    /** Undoes {@link #prepareBase}: the base mob is visible, audible, named and normally sized again. */
+    /** Puts the base mob back to its defaults: visible, audible, named if it has a name, and its default scale. */
     private void restoreBase() {
         base.removePotionEffect(PotionEffectType.INVISIBILITY);
         base.setSilent(false);
@@ -91,9 +91,13 @@ public final class RigBody implements Animator {
     @Override
     public void release() {
         released = true;
-        rig.dispose();
-        ctx.entities().despawn(standIn.entity());
-        restoreBase();
+        try {
+            rig.dispose();
+            ctx.entities().despawn(standIn.entity());
+        } finally {
+            // A despawn that throws must still hand the boss back visible, or the fight goes on with an invisible one.
+            restoreBase();
+        }
     }
 
     /** True once {@link #release} has run; the stand-in is gone and nothing should be shown or forwarded to it. */

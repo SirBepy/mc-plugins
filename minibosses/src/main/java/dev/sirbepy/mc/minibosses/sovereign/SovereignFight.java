@@ -149,7 +149,7 @@ public final class SovereignFight implements Listener {
         this.guardianKey = EngineKeys.guardian(plugin);
         this.tierKey = EngineKeys.guardianTier(plugin);
         this.testFightKey = TestFight.key(plugin);
-        this.centerKey = new NamespacedKey(plugin, "spawn_center");
+        this.centerKey = EngineKeys.spawnCenter(plugin);
         runtime.register(GUARDIAN_ID, this::resume);
     }
 

@@ -140,7 +140,12 @@ public final class GuardianRuntime implements Listener {
     public void resumeLoaded() {
         for (World world : Bukkit.getWorlds()) {
             for (Entity entity : new ArrayList<>(world.getEntities())) {
-                resume(entity);
+                try {
+                    resume(entity);
+                } catch (RuntimeException e) {
+                    // Runs inside onEnable: one unreadable Guardian must not stop the sweep, the relic task and the rest.
+                    plugin.getLogger().log(Level.WARNING, "Could not resume Guardian " + entity.getUniqueId() + "; skipping it", e);
+                }
             }
         }
     }
@@ -205,7 +210,7 @@ public final class GuardianRuntime implements Listener {
         resolver.resolve(boss, tier).ifPresent(resumed -> {
             // A chunk that unloaded under a live fight can hand back the old fight's entities beside the boss;
             // the rebuilt fight spawns its own, so these would stand there as a second body.
-            FightEntities.sweep(plugin, boss.getWorld().getEntities(), owner -> !owner.equals(boss.getUniqueId()));
+            FightEntities.sweepOwnedBy(plugin, boss.getWorld().getEntities(), boss.getUniqueId());
             resumed.started().accept(start(boss, tier, resumed.plan(), resumed.area()));
         });
     }

@@ -99,7 +99,7 @@ public final class FightEntities {
             entity.remove();
         }
         entities.clear();
-        sweepOwned(world.getEntities(), owner::equals, plugin);
+        sweepOwnedBy(plugin, world.getEntities(), owner);
     }
 
     public static boolean isTemp(Entity entity) {
@@ -112,6 +112,11 @@ public final class FightEntities {
      */
     public static int sweep(Plugin plugin, Collection<? extends Entity> candidates, Predicate<UUID> running) {
         return sweepOwned(candidates, owner -> owner == null || !running.test(owner), plugin);
+    }
+
+    /** Removes every tagged entity in {@code candidates} that {@code boss} owns. Returns how many went. */
+    public static int sweepOwnedBy(Plugin plugin, Collection<? extends Entity> candidates, UUID boss) {
+        return sweepOwned(candidates, boss::equals, plugin);
     }
 
     /** {@link #sweep} over every loaded world: the startup, shutdown and crash-recovery pass. */

@@ -12,6 +12,7 @@ import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.Tier;
+import dev.sirbepy.mc.minibosses.rig.BedrockStandIn;
 import dev.sirbepy.mc.minibosses.rig.RigBody;
 import dev.sirbepy.mc.minibosses.rig.RigDefinition;
 import dev.sirbepy.mc.minibosses.rig.RigMath;
@@ -57,6 +58,7 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,6 +79,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -597,6 +600,58 @@ class SentinelRigTest {
         PlayerMock late = server.addPlayer("Late");
         fight.onJoin(new PlayerJoinEvent(late, Component.empty()));
         assertTrue(runtime.isRunning(boss.getUniqueId()));
+    }
+
+    /** A real rig dressed on a plain Ravager through its own {@link RigBodies}, so the test can read the map it keeps. */
+    private RigBody attachedBody(RigBodies bodies) {
+        BossBrain brain = plainBrain(plainRavager());
+        bodies.attach(brain, c -> {
+        });
+        return (RigBody) brain.context().animator();
+    }
+
+    @Test
+    void aReleasedBodyIsPrunedFromTheJoinRefreshAndNeverTouchesItsRemovedStandIn() {
+        RigBodies bodies = new RigBodies(plugin, LOG, Optional.of(def), p -> false);
+        RigBody released = attachedBody(bodies);
+        RigBody live = attachedBody(bodies);
+        Ravager gone = released.standIn().entity() instanceof Ravager r ? r : null;
+        PlayerMock late = server.addPlayer("Late");
+        assertEquals(2, bodies.bodyCount());
+        released.release();
+
+        bodies.playerJoined(late);
+
+        assertEquals(1, bodies.bodyCount(), "the released body is dropped from the map");
+        assertTrue(late.canSee(gone), "the join hides nothing on a stand-in that was removed");
+        released.playerJoined(late);
+        assertTrue(late.canSee(gone), "a released body forwards nothing to its removed stand-in");
+        assertFalse(late.canSee(live.standIn().entity()), "while the live body still hides its own from a Java player");
+    }
+
+    @Test
+    void aBodyWhoseStandInCannotBeDespawnedStillGivesTheBossBackVisible() throws ReflectiveOperationException {
+        Ravager plain = plainRavager();
+        BossBrain brain = plainBrain(plain);
+        new RigBodies(plugin, LOG, Optional.of(def), p -> false).attach(brain, c -> {
+        });
+        RigBody body = (RigBody) brain.context().animator();
+        assertTrue(plain.hasPotionEffect(PotionEffectType.INVISIBILITY));
+        Field field = BedrockStandIn.class.getDeclaredField("standIn");
+        field.setAccessible(true);
+        field.set(body.standIn(), Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{LivingEntity.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "remove" -> throw new IllegalStateException("despawn failed");
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> null;
+                }));
+
+        assertThrows(IllegalStateException.class, body::release);
+
+        assertFalse(plain.hasPotionEffect(PotionEffectType.INVISIBILITY), "the boss is visible again");
+        assertFalse(plain.isSilent());
+        assertTrue(body.released());
     }
 
     @Test
