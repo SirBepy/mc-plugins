@@ -21,6 +21,10 @@ public record DropContext(String source, String biome, Set<Condition> active, bo
     private static final int DUSK_FROM = 12_000;
     private static final int NIGHT_FROM = 14_000;
 
+    /** Every group {@link #biomeGroup} can return, so sets.yml biomes can be checked against it. */
+    public static final Set<String> BIOME_GROUPS = Set.of(
+            "deep_ocean", "warm_ocean", "cold", "river", "swamp", "jungle", "ocean", "caves", "arid", "inland");
+
     /** Bypasses every source, biome and condition check, for admin tools and tests that want the whole pool. */
     public static DropContext any() {
         return new DropContext("", "", EnumSet.noneOf(Condition.class), true);
@@ -46,7 +50,9 @@ public record DropContext(String source, String biome, Set<Condition> active, bo
         } else {
             now.add(Condition.NIGHT);
         }
-        if (storm) {
+        // Thunder counts as rain even if the world reports thundering without a storm, so rain
+        // pieces are never locked out of a thunderstorm.
+        if (storm || thunder) {
             now.add(Condition.RAIN);
         }
         if (thunder) {

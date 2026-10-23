@@ -18,8 +18,10 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Farming: a fully grown crop broken by a player rolls a piece, and Green Thumb may add one item to its drops. */
 public final class HarvestListener implements Listener {
@@ -29,6 +31,10 @@ public final class HarvestListener implements Listener {
     private static final Set<Material> CROPS = EnumSet.of(
             Material.WHEAT, Material.CARROTS, Material.POTATOES, Material.BEETROOTS, Material.NETHER_WART,
             Material.COCOA, Material.SWEET_BERRY_BUSH, Material.TORCHFLOWER_CROP, Material.PITCHER_CROP);
+
+    /** The farming source keys sets.yml may name: every crop above, lowercased as DropContext stores it. */
+    public static final Set<String> CROP_KEYS = CROPS.stream()
+            .map(crop -> crop.name().toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
 
     private final AlmanacService service;
     private final DropEngine engine;

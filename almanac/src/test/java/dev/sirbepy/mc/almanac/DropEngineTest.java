@@ -306,5 +306,6 @@ class DropEngineTest extends AlmanacTestBase {
     void aThunderstormIsAlsoRain() {
         assertEquals(Set.of(Condition.DAY, Condition.RAIN), DropContext.conditions(6_000, true, false));
         assertEquals(Set.of(Condition.DAY, Condition.RAIN, Condition.THUNDER), DropContext.conditions(6_000, true, true));
+        assertEquals(Set.of(Condition.DAY, Condition.RAIN, Condition.THUNDER), DropContext.conditions(6_000, false, true));
     }
 }

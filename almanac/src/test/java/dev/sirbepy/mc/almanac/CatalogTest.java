@@ -1,10 +1,14 @@
 package dev.sirbepy.mc.almanac;
 
+import dev.sirbepy.mc.almanac.drop.DropContext;
+import dev.sirbepy.mc.almanac.listener.FishingListener;
+import dev.sirbepy.mc.almanac.listener.HarvestListener;
 import dev.sirbepy.mc.almanac.model.Catalog;
 import dev.sirbepy.mc.almanac.model.Category;
 import dev.sirbepy.mc.almanac.model.Condition;
 import dev.sirbepy.mc.almanac.model.Tier;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -124,6 +128,56 @@ class CatalogTest extends AlmanacTestBase {
                 Map.of("id", "ok", "tier", "common", "icon", "WHEAT", "when", List.of("dusk+rain")),
                 Map.of("id", "bad", "tier", "common", "icon", "WHEAT", "when", List.of("dusk+snow"))));
         assertEquals(1, Catalog.parse(yaml, Logger.getLogger("test")).pieces().size());
+    }
+
+    @Test
+    void everyShippedSourceAndBiomeIsOneTheListenersCanProduce() {
+        assertEquals(List.of(), vocabularyProblems(catalog));
+    }
+
+    @Test
+    void aMisspelledSourceOrBiomeIsCaught() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("sets.f.category", "farming");
+        yaml.set("sets.f.pieces", List.of(Map.of("id", "crop", "tier", "common", "icon", "WHEAT", "sources", List.of("carrot"))));
+        yaml.set("sets.w.category", "fishing");
+        yaml.set("sets.w.pieces", List.of(Map.of("id", "fish", "tier", "common", "icon", "COD",
+                "sources", List.of("cod"), "biomes", List.of("oceans"))));
+        yaml.set("sets.b.category", "breeding");
+        yaml.set("sets.b.pieces", List.of(Map.of("id", "baby", "tier", "common", "icon", "EGG", "sources", List.of("cows"))));
+        assertEquals(List.of("crop: source carrot", "fish: biome oceans", "baby: source cows"),
+                vocabularyProblems(Catalog.parse(yaml, Logger.getLogger("test"))));
+    }
+
+    @Test
+    void theBiomeGroupListMatchesWhatBiomeGroupReturns() {
+        var returned = java.util.stream.Stream.of("minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean", "minecraft:frozen_river",
+                "minecraft:river", "minecraft:mangrove_swamp", "minecraft:bamboo_jungle", "minecraft:ocean", "minecraft:lush_caves",
+                "minecraft:badlands", "minecraft:plains").map(DropContext::biomeGroup).collect(java.util.stream.Collectors.toSet());
+        assertEquals(DropContext.BIOME_GROUPS, returned);
+    }
+
+    /** One line per piece source or biome that no listener can ever produce, so the piece could never drop. */
+    private static List<String> vocabularyProblems(Catalog parsed) {
+        List<String> problems = new java.util.ArrayList<>();
+        for (var piece : parsed.pieces()) {
+            for (String source : piece.sources()) {
+                boolean known = switch (piece.category()) {
+                    case FARMING -> HarvestListener.CROP_KEYS.contains(source);
+                    case FISHING -> FishingListener.CATCH_KEYS.contains(source);
+                    case BREEDING -> java.util.Arrays.stream(EntityType.values()).anyMatch(type -> type.name().equalsIgnoreCase(source));
+                };
+                if (!known) {
+                    problems.add(piece.id() + ": source " + source);
+                }
+            }
+            for (String biome : piece.biomes()) {
+                if (!DropContext.BIOME_GROUPS.contains(biome)) {
+                    problems.add(piece.id() + ": biome " + biome);
+                }
+            }
+        }
+        return problems;
     }
 
     @Test

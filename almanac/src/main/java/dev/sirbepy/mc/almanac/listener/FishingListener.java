@@ -15,8 +15,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerFishEvent;
 
+import java.util.Set;
+
 /** Fishing: a catch rolls a piece, and Angler's Instinct shortens the bite timer at the cast. */
 public final class FishingListener implements Listener {
+
+    /** The fishing source keys sets.yml may name: what {@link #catchKey} returns, lowercased. */
+    public static final Set<String> CATCH_KEYS = Set.of("cod", "salmon", "tropical_fish", "pufferfish", "junk");
 
     private final AlmanacService service;
     private final DropEngine engine;
