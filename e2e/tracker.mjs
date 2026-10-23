@@ -1,16 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   Rcon, assert, buildPlatform, createBot, nbtText, quit, randomOrigin, releasePlatform, sleep, teleport,
-  waitFor, waitForLine,
+  runDir, waitFor, waitForLine,
 } from './lib.mjs';
 
 // IT's tracker compass. TrkA is IT; TrkB (2 blocks, within hitting reach) and TrkC (8 blocks) are
 // trackable, TrkD stands closest but is opted out and must never show up. AFK is shortened (auto-pass off) so TrkB can go
 // AFK mid-run while TrkA and TrkC keep fidgeting.
-const here = path.dirname(fileURLToPath(import.meta.url));
-const configPath = path.join(here, '..', 'testserver', 'run-e2e', 'plugins', 'Tag', 'config.yml');
+const configPath = path.join(runDir, 'plugins', 'Tag', 'config.yml');
 const THRESHOLD = 4;
 
 const PLATFORM_Y = 200;

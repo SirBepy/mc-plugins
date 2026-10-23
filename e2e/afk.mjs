@@ -1,16 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   Rcon, assert, buildPlatform, createBot, quit, randomOrigin, releasePlatform, sleep, teleport,
-  waitFor, waitForLine,
+  runDir, waitFor, waitForLine,
 } from './lib.mjs';
 
 // AFK handling with second-scale thresholds: the live Tag config is rewritten for this suite and
 // restored afterwards, then applied with /tag reload. AfkA (IT) and AfkB stand still; AfkC keeps
 // turning its head, so it is the only player the idle IT can be passed to.
-const here = path.dirname(fileURLToPath(import.meta.url));
-const configPath = path.join(here, '..', 'testserver', 'run-e2e', 'plugins', 'Tag', 'config.yml');
+const configPath = path.join(runDir, 'plugins', 'Tag', 'config.yml');
 const THRESHOLD = 3;
 const PASS_AFTER = 8;
 const WARNING = 3;

@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Vec3 } from 'vec3';
 import {
   Rcon, assert, buildPlatform, createBot, quit, randomOrigin, releasePlatform, sleep, teleport,
-  textDisplays, tryOpen, waitFor, waitForLine,
+  runDir, textDisplays, tryOpen, waitFor, waitForLine,
 } from './lib.mjs';
 
 // Two phases around a real server restart:
@@ -15,9 +14,8 @@ import {
 //   node persistence.mjs verify  -> IT, head, prefix and the long grant survived; the short one
 //                                    expired; PersD's revoke (made right before the kill) stayed revoked
 const phase = process.argv[2];
-const here = path.dirname(fileURLToPath(import.meta.url));
-const stateFile = path.join(here, '..', 'testserver', 'run-e2e', 'persistence-e2e.json');
-const boltDb = path.join(here, '..', 'testserver', 'run-e2e', 'plugins', 'Bolt', 'bolt.db');
+const stateFile = path.join(runDir, 'persistence-e2e.json');
+const boltDb = path.join(runDir, 'plugins', 'Bolt', 'bolt.db');
 
 /** The access map Bolt has written to disk for the protection at [x, y, z], or undefined if none yet. */
 async function savedBoltAccess([x, y, z]) {
