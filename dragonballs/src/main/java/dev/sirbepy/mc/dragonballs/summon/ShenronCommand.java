@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.sirbepy.mc.core.Players;
+import dev.sirbepy.mc.core.Senders;
 import dev.sirbepy.mc.core.econ.VaultEconomy;
 import dev.sirbepy.mc.dragonballs.CoinFormat;
 import dev.sirbepy.mc.dragonballs.ball.BallSet;
@@ -27,8 +28,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 
@@ -142,8 +141,7 @@ public final class ShenronCommand {
 
     /** The server console or RCON, never a player, op or not: speaking as the dragon is the judge's job. */
     static boolean isJudge(CommandSender sender) {
-        return (sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender)
-                && sender.hasPermission("dragonballs.admin");
+        return Senders.isConsole(sender) && sender.hasPermission("dragonballs.admin");
     }
 
     private int reply(CommandContext<CommandSourceStack> ctx, String message) {

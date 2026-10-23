@@ -3,10 +3,9 @@ package dev.sirbepy.mc.claudebridge.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.sirbepy.mc.claudebridge.heartbeat.HeartbeatTracker;
+import dev.sirbepy.mc.core.Senders;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
 
 /**
  * {@code /claudebridge heartbeat} (console/RCON only: server/deploy/player-claude.mjs's daemon is
@@ -23,14 +22,10 @@ public final class HeartbeatCommand {
 
     public void registerInto(Commands registrar) {
         registrar.register(Commands.literal("claudebridge")
-                        .requires(HeartbeatCommand::isConsole)
+                        .requires(source -> Senders.isConsole(source.getSender()))
                         .then(Commands.literal("heartbeat").executes(this::heartbeat))
                         .build(),
                 "Console-only: player-claude.mjs's heartbeat push (dev.sirbepy.mc.claudebridge)");
-    }
-
-    private static boolean isConsole(CommandSourceStack source) {
-        return source.getSender() instanceof ConsoleCommandSender || source.getSender() instanceof RemoteConsoleCommandSender;
     }
 
     private int heartbeat(CommandContext<CommandSourceStack> c) {

@@ -3,10 +3,9 @@ package dev.sirbepy.mc.tweaks.restart;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import dev.sirbepy.mc.core.Senders;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Player;
 
 /**
@@ -25,7 +24,7 @@ public final class RestartCommand {
 
     public void registerInto(Commands registrar) {
         registrar.register(Commands.literal("restartcountdown")
-                .requires(RestartCommand::isConsole)
+                .requires(source -> Senders.isConsole(source.getSender()))
                 .then(Commands.literal("start")
                         .then(Commands.argument("token", StringArgumentType.word())
                                 .then(Commands.argument("reason", StringArgumentType.greedyString())
@@ -38,10 +37,6 @@ public final class RestartCommand {
                 .requires(src -> src.getSender().hasPermission(DONT_RESTART_PERMISSION))
                 .executes(this::dontRestart)
                 .build(), "Push the pending server restart back up to an hour");
-    }
-
-    private static boolean isConsole(CommandSourceStack source) {
-        return source.getSender() instanceof ConsoleCommandSender || source.getSender() instanceof RemoteConsoleCommandSender;
     }
 
     private int start(CommandContext<CommandSourceStack> c) {
