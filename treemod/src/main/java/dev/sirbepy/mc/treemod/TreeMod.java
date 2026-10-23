@@ -49,6 +49,10 @@ public final class TreeMod implements ClientModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(GuildPayload.TYPE, GuildPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(GuildPayload.TYPE, GuildPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(GuildPayload.TYPE, (payload, context) -> receiveGuild(context.client(), payload.json()));
+        // Registering the clientbound type is what makes this client announce almanac:ui, so the server sends
+        // /almanac as this screen instead of the chest menu.
+        PayloadTypeRegistry.clientboundPlay().register(AlmanacPayload.TYPE, AlmanacPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(AlmanacPayload.TYPE, (payload, context) -> receiveAlmanac(context.client(), payload.json()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             helloSent = false;
             guildHelloSent = false;
@@ -159,6 +163,18 @@ public final class TreeMod implements ClientModInitializer {
         GuildData data = GuildData.parse(parsed);
         if (data == null) return;
         client.gui.setScreen(new GuildScreen(data));
+    }
+
+    private static void receiveAlmanac(Minecraft client, String json) {
+        JsonObject parsed;
+        try {
+            parsed = JsonParser.parseString(json).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return;
+        }
+        AlmanacData data = AlmanacData.parse(parsed);
+        if (data == null) return;
+        client.gui.setScreen(new AlmanacScreen(data));
     }
 
     static JsonObject request(String op) {
