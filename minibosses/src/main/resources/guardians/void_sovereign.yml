@@ -1,9 +1,8 @@
-# The Void Sovereign: third and final of the Three Ancient Guardians. Its fight is not driven by
-# ability ids: the attack kit lives in the per-tier phase plan in
-# dev.sirbepy.mc.minibosses.sovereign.attack.SovereignPlans, so every tier's `abilities` list
-# is empty and nothing reads it. The kit is five attacks: Void Mark and Rift Collapse (which chain into a
+# The Void Sovereign: third and final of the Three Ancient Guardians. The attack kit lives in the
+# per-tier phase plan in dev.sirbepy.mc.minibosses.sovereign.attack.SovereignPlans, not in this file.
+# The kit is five attacks: Void Mark and Rift Collapse (which chain into a
 # combo from Heroic on), Gravity Well and False Sovereigns, which join in the second phase, and Dimensional
-# Fracture, which comes only in the last. The key stays so the file parses like every other Guardian's.
+# Fracture, which comes only in the last.
 # End dimension: fully independent of endfight's own Ender Dragon fight/arena
 # (endfight.arena.ArenaRegistry) - this Guardian's fight state never reads or writes that registry.
 id: void_sovereign
@@ -15,15 +14,12 @@ tiers:
   normal:
     health: 130.0
     damage: 10.0
-    abilities: []
     loot-table: "void_sovereign_normal"
   heroic:
     health: 280.0
     damage: 18.0
-    abilities: []
     loot-table: "void_sovereign_heroic"
   mythic:
     health: 520.0
     damage: 28.0
-    abilities: []
     loot-table: "void_sovereign_mythic"

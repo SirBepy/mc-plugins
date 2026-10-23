@@ -1,8 +1,6 @@
-# The Ashen Tyrant: second of the Three Ancient Guardians. Its fight is not driven by ability ids:
-# the attack kit (Cinder Cleave, Flame Barrage, Infernal Pillars, Ashen Summons, Furnace Overload)
-# lives in the per-tier phase plan in
-# dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans, so every tier's `abilities` list is empty and
-# nothing reads it. The key stays so the file parses like every other Guardian's.
+# The Ashen Tyrant: second of the Three Ancient Guardians. The attack kit (Cinder Cleave, Flame
+# Barrage, Infernal Pillars, Ashen Summons, Furnace Overload) lives in the per-tier phase plan in
+# dev.sirbepy.mc.minibosses.tyrant.attack.TyrantPlans, not in this file.
 # Nether dimension: anything periodic here uses a tick counter, never World#getFullTime(), since
 # that call is always 0 in the Nether on this server (memory: nether-end-no-day-clock.md).
 id: ashen_tyrant
@@ -14,15 +12,12 @@ tiers:
   normal:
     health: 140.0
     damage: 9.0
-    abilities: []
     loot-table: "ashen_tyrant_normal"
   heroic:
     health: 300.0
     damage: 16.0
-    abilities: []
     loot-table: "ashen_tyrant_heroic"
   mythic:
     health: 560.0
     damage: 25.0
-    abilities: []
     loot-table: "ashen_tyrant_mythic"

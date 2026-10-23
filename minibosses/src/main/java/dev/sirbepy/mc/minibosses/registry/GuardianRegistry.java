@@ -93,7 +93,7 @@ public final class GuardianRegistry {
                 return Optional.empty();
             }
             tiers.put(tier, new GuardianTierRow(section.getDouble("health"), section.getDouble("damage"),
-                    section.getStringList("abilities"), section.getString("loot-table", "")));
+                    section.getString("loot-table", "")));
         }
 
         return Optional.of(new GuardianDef(id, yaml.getString("display-name", id), dimension,

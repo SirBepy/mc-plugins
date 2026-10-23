@@ -55,7 +55,6 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -64,7 +63,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
@@ -150,15 +148,12 @@ class TyrantFightTest {
         return world.getEntitiesByClass(WitherSkeleton.class).stream().filter(w -> !FightEntities.isTemp(w)).toList();
     }
 
-    @SuppressWarnings("unchecked")
-    private BossBar barOf(LivingEntity boss) throws ReflectiveOperationException {
-        Field bars = TyrantFight.class.getDeclaredField("bossBars");
-        bars.setAccessible(true);
-        return ((Map<UUID, BossBar>) bars.get(fight)).get(boss.getUniqueId());
+    private BossBar barOf(LivingEntity boss) {
+        return fight.bossBar(boss.getUniqueId()).orElse(null);
     }
 
     @Test
-    void theRealGuardianYamlLoadsWithAllThreeTiersAndNoAbilityIds() {
+    void theRealGuardianYamlLoadsWithAllThreeTiers() {
         GuardianDef def = guardians.get("ashen_tyrant").orElseThrow();
 
         assertEquals("ashen_tyrant", def.id());
@@ -171,10 +166,6 @@ class TyrantFightTest {
         assertEquals(9.0, def.tiers().get(Tier.NORMAL).damage());
         assertEquals(16.0, def.tiers().get(Tier.HEROIC).damage());
         assertEquals(25.0, def.tiers().get(Tier.MYTHIC).damage());
-        // The kit is the phase plan; the file's ability lists stay parseable but empty.
-        for (Tier tier : Tier.values()) {
-            assertEquals(List.of(), def.tiers().get(tier).abilityIds(), tier + " lists no ability ids");
-        }
     }
 
     private LivingEntity spawnNormal() {

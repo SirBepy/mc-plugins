@@ -364,6 +364,48 @@ class GuardianRuntimeTest extends EngineTestBase {
     }
 
     @Test
+    void oneGuardianThatCannotBeResumedOnAChunkLoadDoesNotStopTheNextOne() {
+        LivingEntity unreadable = boss();
+        stampAsGuardian(unreadable, "test_guardian", Tier.NORMAL);
+        unreadable.getPersistentDataContainer().set(EngineKeys.guardianTier(plugin), PersistentDataType.STRING, "NOT_A_TIER");
+        LivingEntity healthy = boss();
+        stampAsGuardian(healthy, "test_guardian", Tier.NORMAL);
+        runtime.register("test_guardian", (found, tier) -> Optional.of(new GuardianRuntime.Resumed(plan(), area())));
+
+        runtime.onEntitiesLoad(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.<Entity>of(unreadable, healthy)));
+
+        assertFalse(runtime.isRunning(unreadable.getUniqueId()));
+        assertTrue(runtime.isRunning(healthy.getUniqueId()), "the chunk's entities after the bad one still resume");
+    }
+
+    @Test
+    void aFightEndedListenerHearsEveryWayAFightStopsRunning() {
+        List<UUID> ended = new ArrayList<>();
+        runtime.onFightEnded(ended::add);
+        LivingEntity died = boss();
+        LivingEntity left = boss();
+        LivingEntity shutDown = boss();
+        LivingEntity gone = boss();
+        runtime.start(died, Tier.NORMAL, plan(), area());
+        runtime.start(left, Tier.NORMAL, plan(), area());
+        runtime.start(shutDown, Tier.NORMAL, plan(), area());
+        runtime.start(gone, Tier.NORMAL, plan(), area());
+
+        runtime.onDeath(new org.bukkit.event.entity.EntityDeathEvent(died,
+                org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.GENERIC).build(), new ArrayList<>()));
+        runtime.onRemoveFromWorld(new EntityRemoveFromWorldEvent(left, world));
+        gone.remove();
+        runtime.tick();
+
+        assertTrue(ended.containsAll(List.of(died.getUniqueId(), left.getUniqueId(), gone.getUniqueId())),
+                "death, leaving the world and a boss the tick finds gone each end a fight");
+        assertFalse(ended.contains(shutDown.getUniqueId()), "a fight still running has not ended");
+
+        runtime.shutdown();
+        assertTrue(ended.contains(shutDown.getUniqueId()), "shutdown ends the rest");
+    }
+
+    @Test
     void theGuardianKeyBuiltFromThePluginEqualsTheOneBuiltWithoutIt() {
         // The static key hardcodes the plugin.yml name, so it is compared against a plugin of that name.
         Plugin named = MockBukkit.createMockPlugin("Minibosses");

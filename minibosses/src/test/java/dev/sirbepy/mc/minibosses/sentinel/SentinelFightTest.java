@@ -138,7 +138,7 @@ class SentinelFightTest {
     }
 
     @Test
-    void theRealGuardianYamlLoadsWithAllThreeTiersAndNoAbilityIds() {
+    void theRealGuardianYamlLoadsWithAllThreeTiers() {
         GuardianDef def = guardians.get("overgrown_sentinel").orElseThrow();
 
         assertEquals("overgrown_sentinel", def.id());
@@ -146,10 +146,6 @@ class SentinelFightTest {
         assertEquals(World.Environment.NORMAL, def.dimension());
         assertEquals(3, def.tiers().size());
         assertEquals(120.0, def.tiers().get(Tier.NORMAL).health());
-        // The kit is the phase plan; the file's ability lists stay parseable but empty.
-        for (Tier tier : Tier.values()) {
-            assertEquals(List.of(), def.tiers().get(tier).abilityIds(), tier + " lists no ability ids");
-        }
     }
 
     /** The Sentinels in the world; the Bedrock stand-in is a second Ravager but a fight entity, never a Guardian. */

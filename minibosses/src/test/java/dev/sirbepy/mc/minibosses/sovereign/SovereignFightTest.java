@@ -70,7 +70,6 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -79,7 +78,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
@@ -169,11 +167,8 @@ class SovereignFightTest {
         return world.getEntitiesByClass(Enderman.class).stream().filter(e -> !FightEntities.isTemp(e)).toList();
     }
 
-    @SuppressWarnings("unchecked")
-    private BossBar barOf(LivingEntity boss) throws ReflectiveOperationException {
-        Field bars = SovereignFight.class.getDeclaredField("bossBars");
-        bars.setAccessible(true);
-        return ((Map<UUID, BossBar>) bars.get(fight)).get(boss.getUniqueId());
+    private BossBar barOf(LivingEntity boss) {
+        return fight.bossBar(boss.getUniqueId()).orElse(null);
     }
 
     private LivingEntity spawnNormal() {
@@ -193,7 +188,7 @@ class SovereignFightTest {
     }
 
     @Test
-    void theRealGuardianYamlLoadsWithAllThreeTiersAndNoAbilityIds() {
+    void theRealGuardianYamlLoadsWithAllThreeTiers() {
         GuardianDef def = guardians.get("void_sovereign").orElseThrow();
 
         assertEquals("void_sovereign", def.id());
@@ -206,10 +201,6 @@ class SovereignFightTest {
         assertEquals(10.0, def.tiers().get(Tier.NORMAL).damage());
         assertEquals(18.0, def.tiers().get(Tier.HEROIC).damage());
         assertEquals(28.0, def.tiers().get(Tier.MYTHIC).damage());
-        // The kit is the phase plan; the file's ability lists stay parseable but empty.
-        for (Tier tier : Tier.values()) {
-            assertEquals(List.of(), def.tiers().get(tier).abilityIds(), tier + " lists no ability ids");
-        }
     }
 
     // --- the spawn ---

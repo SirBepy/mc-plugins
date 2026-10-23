@@ -33,7 +33,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -839,13 +838,10 @@ class SentinelAnchorTest extends SentinelKitTestBase {
     // --- the boss bar ---
 
     @Test
-    void theBossBarFollowsAHealWithoutWaitingForTheNextHit() throws ReflectiveOperationException {
+    void theBossBarFollowsAHealWithoutWaitingForTheNextHit() {
         LivingEntity boss = spawn(Tier.NORMAL);
         boss.setHealth(max(boss) * 0.3);
-        var field = fight.getClass().getDeclaredField("bossBars");
-        field.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        BossBar bar = ((Map<UUID, BossBar>) field.get(fight)).get(boss.getUniqueId());
+        BossBar bar = fight.bossBar(boss.getUniqueId()).orElseThrow();
 
         fight.onRegain(new EntityRegainHealthEvent(boss, max(boss) * 0.1, EntityRegainHealthEvent.RegainReason.CUSTOM));
 

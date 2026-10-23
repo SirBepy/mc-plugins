@@ -11,6 +11,7 @@ import dev.sirbepy.mc.minibosses.engine.FightEntities;
 import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
+import dev.sirbepy.mc.minibosses.kit.BossBars;
 import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
@@ -28,7 +29,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.boss.BarColor;
-import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -51,11 +51,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 
@@ -96,7 +94,7 @@ public final class SentinelFight implements Listener {
     private final NamespacedKey testFightKey;
     private final NamespacedKey centerKey;
 
-    private final Map<UUID, BossBar> bossBars = new ConcurrentHashMap<>();
+    private final BossBars bossBars = new BossBars("The Overgrown Sentinel", BarColor.GREEN);
 
     public SentinelFight(JavaPlugin plugin, GuardianRegistry guardians,
                           DragonFighters fighters, SentinelLoot loot, HallOfFame hallOfFame, Logger logger,
@@ -115,6 +113,7 @@ public final class SentinelFight implements Listener {
         this.testFightKey = TestFight.key(plugin);
         this.centerKey = EngineKeys.spawnCenter(plugin);
         runtime.register(GUARDIAN_ID, this::resume);
+        runtime.onFightEnded(bossBars::drop);
     }
 
     /** Spawns a fresh Overgrown Sentinel at {@code location} fought at {@code tier}; empty (and
@@ -129,10 +128,10 @@ public final class SentinelFight implements Listener {
         GuardianTierRow row = def.tiers().get(tier);
 
         // Fighter count is read once, here, at summon time: whoever is close enough to see the boss
-        // bar is close enough to be "in the fight", the same radius used below to add them to it.
+        // bar is close enough to be "in the fight", the radius BossBars shows the bar in.
         List<Player> nearbyPlayers = new ArrayList<>();
         for (Player nearby : location.getWorld().getPlayers()) {
-            if (nearby.getLocation().distanceSquared(location) <= 64 * 64) {
+            if (nearby.getLocation().distanceSquared(location) <= BossBars.VIEW_RADIUS * BossBars.VIEW_RADIUS) {
                 nearbyPlayers.add(nearby);
             }
         }
@@ -163,14 +162,6 @@ public final class SentinelFight implements Listener {
         // Kept so an arena-less fight keeps the same area after a restart.
         pdc.set(centerKey, PersistentDataType.STRING, location.getX() + "," + location.getY() + "," + location.getZ());
 
-        BossBar bar = Bukkit.createBossBar("The Overgrown Sentinel (" + tier.displayName() + ")",
-                BarColor.GREEN, BarStyle.SOLID);
-        bar.setProgress(1.0);
-        for (Player nearby : nearbyPlayers) {
-            bar.addPlayer(nearby);
-        }
-        bossBars.put(sentinel.getUniqueId(), bar);
-
         attachBody(runtime.start(sentinel, tier, SentinelPlans.forTier(tier), areaAround(location)));
 
         return Optional.of(sentinel);
@@ -184,6 +175,7 @@ public final class SentinelFight implements Listener {
 
     /** Dresses the fight in the model rig, after clearing the anchors a saved fight left standing. */
     private void attachBody(BossBrain brain) {
+        bossBars.ensure(brain.context().boss(), brain.context().tier());
         bodies.attach(brain, SentinelAnchors::clearStale);
     }
 
@@ -232,27 +224,15 @@ public final class SentinelFight implements Listener {
             // so a solo or group fight reliably engages without needing a raid context.
             mob.setTarget(player);
         }
-        updateBossBar(boss);
+        bossBars.update(boss, boss.getHealth());
         bodies.hit(boss.getUniqueId());
-    }
-
-    private void updateBossBar(LivingEntity boss) {
-        updateBossBar(boss, boss.getHealth());
-    }
-
-    private void updateBossBar(LivingEntity boss, double health) {
-        BossBar bar = bossBars.get(boss.getUniqueId());
-        AttributeInstance max = boss.getAttribute(Attribute.MAX_HEALTH);
-        if (bar != null && max != null && max.getValue() > 0) {
-            bar.setProgress(Math.max(0, Math.min(1, health / max.getValue())));
-        }
     }
 
     /** Wild Regrowth heals the boss between hits; the bar shows it as it happens (the event fires before the health changes). */
     @EventHandler(ignoreCancelled = true)
     public void onRegain(EntityRegainHealthEvent event) {
         if (event.getEntity() instanceof LivingEntity boss && isOurs(boss)) {
-            updateBossBar(boss, boss.getHealth() + event.getAmount());
+            bossBars.update(boss, boss.getHealth() + event.getAmount());
         }
     }
 
@@ -310,20 +290,14 @@ public final class SentinelFight implements Listener {
             Bukkit.getPluginManager().callEvent(new GuardianDefeatedEvent(GUARDIAN_ID, tier.name(), fighterIds));
         }
 
-        BossBar bar = bossBars.remove(boss.getUniqueId());
-        if (bar != null) {
-            bar.removeAll();
-        }
+        bossBars.drop(boss.getUniqueId());
         bodies.forget(boss.getUniqueId());
     }
 
     /** The arena's hour limit removes the boss without a death event; its bar goes with it. */
     @EventHandler
     public void onTimedOut(GuardianTimedOutEvent event) {
-        BossBar bar = bossBars.remove(event.boss());
-        if (bar != null) {
-            bar.removeAll();
-        }
+        bossBars.drop(event.boss());
         bodies.forget(event.boss());
     }
 
@@ -354,7 +328,7 @@ public final class SentinelFight implements Listener {
 
     /** The boss bar of a live fight - exposed for tests, which check who it is showing to. */
     public Optional<BossBar> bossBar(UUID boss) {
-        return Optional.ofNullable(bossBars.get(boss));
+        return bossBars.get(boss);
     }
 
     /** Who hurt this boss this fight - also exposed for tests, since {@link #onDeath} already uses

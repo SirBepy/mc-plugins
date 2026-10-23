@@ -20,6 +20,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -64,6 +65,7 @@ public final class GuardianRuntime implements Listener {
     private final NamespacedKey tierKey;
     private final Map<UUID, BossBrain> brains = new LinkedHashMap<>();
     private final Map<String, Resolver> resolvers = new HashMap<>();
+    private final List<Consumer<UUID>> fightEndListeners = new ArrayList<>();
 
     @SuppressWarnings("deprecation") // the client-reported flag is all there is; it only gates the jump dodge
     public GuardianRuntime(Plugin plugin) {
@@ -84,6 +86,21 @@ public final class GuardianRuntime implements Listener {
     /** Registers how {@code guardianId}'s bosses get their plan back when found alive after a restart. */
     public void register(String guardianId, Resolver resolver) {
         resolvers.put(guardianId, resolver);
+    }
+
+    /**
+     * Runs {@code listener} with the boss's id whenever one of its fights stops running, for any reason
+     * (death, the boss leaving the world, shutdown, an error), so a Guardian can drop what it keeps per
+     * running fight.
+     */
+    public void onFightEnded(Consumer<UUID> listener) {
+        fightEndListeners.add(listener);
+    }
+
+    private void fightEnded(UUID boss) {
+        for (Consumer<UUID> listener : fightEndListeners) {
+            listener.accept(boss);
+        }
     }
 
     /** Starts the attack loop for {@code boss}; a boss that already has one gets a fresh one. */
@@ -112,7 +129,11 @@ public final class GuardianRuntime implements Listener {
             return false;
         }
         plugin.getLogger().fine("Guardian fight " + boss + " ended: " + reason);
-        brain.end();
+        try {
+            brain.end();
+        } finally {
+            fightEnded(boss);
+        }
         return true;
     }
 
@@ -122,6 +143,7 @@ public final class GuardianRuntime implements Listener {
             try {
                 if (!entry.getValue().tick()) {
                     brains.remove(entry.getKey());
+                    fightEnded(entry.getKey());
                 }
             } catch (RuntimeException e) {
                 // One broken attack must not stall every other fight, and must not repeat every tick.
@@ -191,7 +213,12 @@ public final class GuardianRuntime implements Listener {
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent event) {
         for (Entity entity : event.getEntities()) {
-            resume(entity);
+            try {
+                resume(entity);
+            } catch (RuntimeException e) {
+                // One unreadable Guardian must not leave the rest of the chunk's entities unresumed.
+                plugin.getLogger().log(Level.WARNING, "Could not resume Guardian " + entity.getUniqueId() + "; skipping it", e);
+            }
         }
         FightEntities.sweep(plugin, event.getEntities(), this::isRunning);
     }

@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
 
@@ -61,17 +60,34 @@ class GuardianRegistryTest {
         GuardianTierRow normal = def.tiers().get(Tier.NORMAL);
         assertEquals(100.0, normal.health());
         assertEquals(6.0, normal.damage());
-        assertEquals(List.of("slam"), normal.abilityIds());
         assertEquals("test-guardian-normal", normal.lootTable());
 
         GuardianTierRow heroic = def.tiers().get(Tier.HEROIC);
         assertEquals(200.0, heroic.health());
-        assertEquals(List.of("slam", "roar"), heroic.abilityIds());
 
         GuardianTierRow mythic = def.tiers().get(Tier.MYTHIC);
         assertEquals(400.0, mythic.health());
-        assertEquals(List.of("slam", "roar", "nova"), mythic.abilityIds());
         assertEquals("test-guardian-mythic", mythic.lootTable());
+    }
+
+    @Test
+    void aStaleAbilitiesKeyInADeployedFileIsIgnored() throws IOException {
+        Files.writeString(guardiansDir.resolve("old.yml"), """
+                id: old
+                dimension: NORMAL
+                tiers:
+                  normal: {health: 10.0, damage: 1.0, abilities: ["slam"], loot-table: "a"}
+                  heroic: {health: 20.0, damage: 2.0, abilities: [], loot-table: "b"}
+                  mythic: {health: 30.0, damage: 3.0, loot-table: "c"}
+                """);
+        GuardianRegistry registry = new GuardianRegistry(guardiansDir.toFile(), Logger.getLogger("test"));
+
+        registry.load();
+
+        GuardianDef def = registry.get("old").orElseThrow();
+        assertEquals(10.0, def.tiers().get(Tier.NORMAL).health());
+        assertEquals("a", def.tiers().get(Tier.NORMAL).lootTable());
+        assertEquals(30.0, def.tiers().get(Tier.MYTHIC).health());
     }
 
     @Test
