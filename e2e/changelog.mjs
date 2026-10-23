@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { Rcon, assert, createBot, nbtText, quit, sleep } from './lib.mjs';
+import path from 'node:path';
+import { Rcon, assert, createBot, nbtText, quit, runDir, sleep } from './lib.mjs';
 
 // /changelog (Tweaks, commit ec66d76): any player gets a written book of what changed at each live
 // restart, built fresh from plugins/Tweaks/changelog.yml on every use (Changelog.java sorts newest
@@ -11,7 +11,7 @@ import { Rcon, assert, createBot, nbtText, quit, sleep } from './lib.mjs';
 // listens for that component instead of placing the book somewhere in the world, since nothing else
 // exposes its page text. Verified by probing the real packets against this server: mineflayer 26.1
 // via ViaBackwards does carry the component through untouched.
-const CHANGELOG_FILE = fileURLToPath(new URL('../testserver/run-e2e/plugins/Tweaks/changelog.yml', import.meta.url));
+const CHANGELOG_FILE = path.join(runDir, 'plugins', 'Tweaks', 'changelog.yml');
 
 const rcon = await Rcon.connect();
 const bot = await createBot('ChangelogBot');

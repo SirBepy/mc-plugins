@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { Vec3 } from 'vec3';
 import {
-  Rcon, assert, createBot, quit, sleep, waitFor, waitForLine,
+  Rcon, assert, createBot, quit, runDir, sleep, waitFor, waitForLine,
 } from './lib.mjs';
 
 // EndFight's arena (docs/endfight.md): the plugin builds the cult's towers, cages and fortress
@@ -10,7 +10,7 @@ import {
 // player can break them. Coordinates come from the pillars the plugin saved in state.yml and the
 // fortress geometry in FortressStructures (inner radius 14, 3 thick, 8 tall, gates on the axes).
 const END = 'execute in minecraft:the_end run';
-const STATE_YML = fileURLToPath(new URL('../testserver/run-e2e/plugins/EndFight/state.yml', import.meta.url));
+const STATE_YML = path.join(runDir, 'plugins', 'EndFight', 'state.yml');
 const RUN = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
 const GRIEFER = `EfGrief${RUN}`;
 

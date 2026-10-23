@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { Vec3 } from 'vec3';
-import { Rcon, assert, createBot, quit, sleep, teleport, waitFor, waitForLine } from './lib.mjs';
+import { Rcon, assert, createBot, quit, runDir, sleep, teleport, waitFor, waitForLine } from './lib.mjs';
 
 // Market: the plugin writes a dyed, glowing Essentials [Sell] sign on the Farmer stall's first spot
 // (coordinates from market/src/main/resources/stalls.yml), a bot selling to it gets paid the
@@ -36,8 +36,8 @@ const COSMETICS_SIGN = spots(shopLine('cosmetics'))[0];
 // heads.yml, for the texture of whichever mob the Heads stall wants today.
 const HEADS = readFileSync(new URL('../market/src/main/resources/heads.yml', import.meta.url), 'utf8');
 // The e2e server's own log, to check /cosmetic's exact log line (Player Claude's listener tails this).
-const LOG_PATH = fileURLToPath(new URL('../testserver/run-e2e/logs/latest.log', import.meta.url));
-const MARKET_CONFIG = fileURLToPath(new URL('../testserver/run-e2e/plugins/Market/config.yml', import.meta.url));
+const LOG_PATH = path.join(runDir, 'logs', 'latest.log');
+const MARKET_CONFIG = path.join(runDir, 'plugins', 'Market', 'config.yml');
 let originalMarketConfig;
 
 const rcon = await Rcon.connect();
@@ -159,7 +159,7 @@ function playerHeadNbt(name, killedAtMillis) {
 // a stall (or the Heads stall wants it), once per (player, item, market day). The catalogue it can
 // match is the same two namespaces MarketWatches.catalogue() draws from: every stall's `buys:` ids
 // (already parsed above into STALLS) and every heads.yml mob id (already parsed into HEADS).
-const WATCH_STATE_FILE = fileURLToPath(new URL('../testserver/run-e2e/plugins/Market/state.yml', import.meta.url));
+const WATCH_STATE_FILE = path.join(runDir, 'plugins', 'Market', 'state.yml');
 const WATCH_CATALOGUE = [...new Set([
   ...[...STALLS.matchAll(/\{item: ([a-z_]+),/g)].map(([, id]) => id),
   ...[...HEADS.matchAll(/^ {2}([a-z_]+):\s*$/gm)].map(([, id]) => id),

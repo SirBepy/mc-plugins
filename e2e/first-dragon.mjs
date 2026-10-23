@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import {
-  Rcon, assert, createBot, quit, sleep, waitFor, waitForLine,
+  Rcon, assert, createBot, quit, runDir, sleep, waitFor, waitForLine,
 } from './lib.mjs';
 
 // The Guild's one-time First Dragon event: the first Ender Dragon to die in the End pays every Guild
@@ -26,7 +26,7 @@ const Z = 3000;
 const END = 'execute in minecraft:the_end run';
 // Registering happens at the Guild Hall's desk, so the suite stands Lyra on the platform for it.
 const LYRA = { x: X + 6.5, y: Y + 1, z: Z + 6.5 };
-const GUILD_YML = fileURLToPath(new URL('../testserver/run-e2e/plugins/Guild/guild.yml', import.meta.url));
+const GUILD_YML = path.join(runDir, 'plugins', 'Guild', 'guild.yml');
 
 const rcon = await Rcon.connect();
 const bots = {};
