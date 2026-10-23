@@ -108,7 +108,13 @@ public final class GuardianRuntime implements Listener {
 
     private void fightEnded(UUID boss) {
         for (Consumer<UUID> listener : fightEndListeners) {
-            listener.accept(boss);
+            try {
+                listener.accept(boss);
+            } catch (RuntimeException e) {
+                // Runs in end()'s finally: a throw here would replace brain.end()'s own exception and
+                // skip the listeners after it, leaving their per-fight state behind.
+                plugin.getLogger().log(Level.WARNING, "A fight-ended listener failed for Guardian " + boss, e);
+            }
         }
     }
 

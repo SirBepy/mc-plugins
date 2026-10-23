@@ -406,6 +406,21 @@ class GuardianRuntimeTest extends EngineTestBase {
     }
 
     @Test
+    void aThrowingFightEndedListenerDoesNotSkipTheListenersAfterIt() {
+        List<UUID> ended = new ArrayList<>();
+        runtime.onFightEnded(boss -> {
+            throw new IllegalStateException("broken listener");
+        });
+        runtime.onFightEnded(ended::add);
+        LivingEntity boss = startedBoss();
+
+        assertTrue(runtime.end(boss.getUniqueId(), "test"), "end() still reports the fight it ended");
+
+        assertEquals(List.of(boss.getUniqueId()), ended);
+        assertTrue(runtime.get(boss.getUniqueId()).isEmpty());
+    }
+
+    @Test
     void theGuardianKeyBuiltFromThePluginEqualsTheOneBuiltWithoutIt() {
         // The static key hardcodes the plugin.yml name, so it is compared against a plugin of that name.
         Plugin named = MockBukkit.createMockPlugin("Minibosses");
