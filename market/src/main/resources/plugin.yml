@@ -10,7 +10,7 @@ author: sirbepy
 # shops can see dragonballs' DebtService (a wish-debt block) via the ServicesManager, the
 # same cross-plugin pattern guild already uses for Names' NamesApi.
 # Almanac: its Merchant's Eye set adds coins to Fishmonger sales (AlmanacApi via the ServicesManager).
-softdepend: [Vault, VaultUnlocked, DragonBalls, Almanac]
+softdepend: [Vault, VaultUnlocked, DragonBalls, Almanac, DiscordBot]
 
 permissions:
   market.price:

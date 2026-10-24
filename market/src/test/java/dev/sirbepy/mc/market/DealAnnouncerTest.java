@@ -88,7 +88,7 @@ class DealAnnouncerTest {
         watches = new MarketWatches(market, layout, heads, () -> config, new File(dir, "watches.yml"),
                 Logger.getLogger("deal-announcer-test"));
         discordLinks = new MarketDiscordLinks(new File(dir, "discord-links.yml"), Logger.getLogger("deal-announcer-test"));
-        announcer = new DealAnnouncer(market, watches, discordLinks, () -> config, server);
+        announcer = new DealAnnouncer(market, watches, discordLinks, () -> config, server, () -> true);
         discord = new FakeDiscordBotApi();
         server.getServicesManager().register(DiscordBotApi.class, discord, plugin, ServicePriority.Normal);
     }
@@ -124,6 +124,30 @@ class DealAnnouncerTest {
         String message = discord.messages.get(0);
         assertTrue(message.contains("<@123456789012345678>"), message);
         assertEquals(1, message.split("<@").length - 1, "only the linked watcher is mentioned");
+    }
+
+    @Test
+    void postsNothingAndDoesNotThrowWhileDiscordBotIsDisabled() {
+        UUID watcherId = UUID.randomUUID();
+        discordLinks.link(watcherId, "123456789012345678");
+        watches.add(watcherId, "birch_log");
+        DealAnnouncer withoutDiscord = new DealAnnouncer(market, watches, discordLinks, () -> config, server, () -> false);
+
+        withoutDiscord.announce();
+
+        assertTrue(discord.messages.isEmpty(), "a disabled DiscordBot is never asked to post");
+    }
+
+    @Test
+    void theDefaultDiscordCheckReadsThePluginManager() {
+        UUID watcherId = UUID.randomUUID();
+        discordLinks.link(watcherId, "123456789012345678");
+        watches.add(watcherId, "birch_log");
+
+        // No DiscordBot plugin is loaded on the mock server, so the real check says disabled.
+        new DealAnnouncer(market, watches, discordLinks, () -> config, server).announce();
+
+        assertTrue(discord.messages.isEmpty());
     }
 
     @Test

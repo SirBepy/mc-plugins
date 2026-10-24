@@ -5,6 +5,7 @@ import org.bukkit.Server;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -22,18 +23,28 @@ final class DealAnnouncer {
     private final MarketDiscordLinks discordLinks;
     private final Supplier<MarketConfig> config;
     private final Server server;
+    private final BooleanSupplier discordEnabled;
 
     DealAnnouncer(Market market, MarketWatches watches, MarketDiscordLinks discordLinks, Supplier<MarketConfig> config, Server server) {
+        this(market, watches, discordLinks, config, server, () -> server.getPluginManager().isPluginEnabled("DiscordBot"));
+    }
+
+    /** {@code discordEnabled} stands in for the DiscordBot plugin's enabled state (tests). */
+    DealAnnouncer(Market market, MarketWatches watches, MarketDiscordLinks discordLinks, Supplier<MarketConfig> config, Server server,
+                  BooleanSupplier discordEnabled) {
         this.market = market;
         this.watches = watches;
         this.discordLinks = discordLinks;
         this.config = config;
         this.server = server;
+        this.discordEnabled = discordEnabled;
     }
 
     void announce() {
         MarketConfig cfg = config.get();
-        if (!cfg.dealAlertsEnabled()) {
+        // Checked before DiscordBotApi is touched: a DiscordBot that disabled itself (no bot token) has
+        // dropped its classes, so loading the API would throw NoClassDefFoundError out of Market's onEnable.
+        if (!cfg.dealAlertsEnabled() || !discordEnabled.getAsBoolean()) {
             return;
         }
         DiscordBotApi discord = server.getServicesManager().load(DiscordBotApi.class);
