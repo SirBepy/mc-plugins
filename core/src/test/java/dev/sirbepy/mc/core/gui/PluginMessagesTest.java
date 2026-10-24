@@ -38,13 +38,13 @@ class PluginMessagesTest {
 
     @Test
     void aPayloadExactlyAtThePaperLimitFitsAndLogsNothing() {
-        assertTrue(PluginMessages.fits(log, "x:ui", new byte[Messenger.MAX_MESSAGE_SIZE]));
+        assertTrue(PluginMessages.fits(log, "x:ui", new byte[Messenger.MAX_MESSAGE_SIZE], Messenger.MAX_MESSAGE_SIZE));
         assertTrue(warnings.isEmpty());
     }
 
     @Test
     void onePastThePaperLimitDoesNotFitAndTheWarningNamesTheChannelAndSize() {
-        assertFalse(PluginMessages.fits(log, "x:ui", new byte[Messenger.MAX_MESSAGE_SIZE + 1]));
+        assertFalse(PluginMessages.fits(log, "x:ui", new byte[Messenger.MAX_MESSAGE_SIZE + 1], Messenger.MAX_MESSAGE_SIZE));
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("x:ui"));
         assertTrue(warnings.get(0).contains(String.valueOf(Messenger.MAX_MESSAGE_SIZE + 1)));
