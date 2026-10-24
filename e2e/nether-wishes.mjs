@@ -41,6 +41,9 @@ async function ripeWheat(x, z) {
 
 async function harvest(bot, x, z) {
   await bot.dig(bot.blockAt(new Vec3(x, PLATFORM_Y + 1, z)));
+  // dig() can resolve on the client's own timing before the server has broken the crop; killing the drops
+  // earlier misses ones that spawn afterwards, and the bot then picks up their seeds.
+  await waitFor(async () => !(await passes(`if block ${x} ${PLATFORM_Y + 1} ${z} minecraft:wheat[age=7]`)), 'the ripe wheat is broken', 5_000);
   // The crop's own drops can't be picked up for 10 ticks; clear them so the seed count shows only the replant.
   await rcon.command(`minecraft:kill @e[type=minecraft:item,x=${x},y=${PLATFORM_Y + 1},z=${z},distance=..3]`);
   await sleep(1000);
@@ -98,13 +101,36 @@ try {
     await sleep(6000);
     assert(owner.health >= full, `six seconds next to the zombie and no hit (health ${full} -> ${owner.health})`);
 
-    await teleport(rcon, stranger, BX + 3, PLATFORM_Y + 1, BZ + 1);
-    const strangerFull = stranger.health;
-    await waitFor(() => stranger.health < strangerFull, 'the zombie hits the stranger', 15_000);
+    // NwStranger keeps his saved health between runs, and the zombie's hits left him low enough to die
+    // (respawn heals him to 20, so the drop below is never seen) on the next run.
+    await rcon.command(`minecraft:effect give ${STRANGER} minecraft:instant_health 1 10 true`);
+    await waitFor(() => stranger.health >= 20, 'the stranger is at full health', 5_000);
+    // A zombie that has no target wanders, and vanilla targets only the nearest player, so he is dropped right
+    // beside where it ended up, not beside where it was summoned (it can have strolled nearer to the owner).
+    const near = `@e[type=minecraft:zombie,tag=e2e_nw,x=${BX},y=${PLATFORM_Y},z=${BZ},distance=..30,limit=1]`;
+    const zombieColumn = async () => ({
+      x: Math.floor(Number((await rcon.command(`minecraft:data get entity ${near} Pos[0]`)).match(/(-?[\d.]+)d$/)[1])),
+      z: Math.floor(Number((await rcon.command(`minecraft:data get entity ${near} Pos[2]`)).match(/(-?[\d.]+)d$/)[1])),
+    });
+    const at = await zombieColumn();
+    // Watched from before he arrives: a hit that lands during the teleport's own settling time, or a death
+    // (the respawn is back at 20), must still count.
+    let strangerHit = false;
+    let lastHealth = stranger.health;
+    stranger.on('health', () => {
+      if (stranger.health < lastHealth) strangerHit = true;
+      lastHealth = stranger.health;
+    });
+    stranger.on('death', () => { strangerHit = true; });
+    await teleport(rcon, stranger, at.x, PLATFORM_Y + 1, at.z);
+    await waitFor(() => strangerHit, 'the zombie hits the stranger', 15_000);
     assert(owner.health >= full, `it still never hit the owner (health ${owner.health})`);
     await teleport(rcon, stranger, AWAY.x, PLATFORM_Y + 1, AWAY.z);
     await sleep(2000);
 
+    // The zombie has wandered again since; a swing only reaches about 3 blocks.
+    const by = await zombieColumn();
+    await teleport(rcon, owner, by.x + 1, PLATFORM_Y + 1, by.z);
     const zombie = owner.nearestEntity((e) => e.name === 'zombie');
     assert(zombie, 'the owner sees the zombie');
     await owner.lookAt(zombie.position.offset(0, 1.6, 0));

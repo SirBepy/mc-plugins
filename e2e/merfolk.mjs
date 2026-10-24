@@ -285,6 +285,9 @@ try {
   });
 
   await step('an unemployed merfolk at an underwater barrel / cartography table becomes a Fisher / Treasurer', async () => {
+    // The kingdom deadline (kingdom.deadline, 2026-10-23) is on the real clock: once it passes, a pending
+    // kingdom reverts every specialist on the next tick and no Fisher or Treasurer ever appears.
+    assert(/built/i.test(await rcon.command('merfolk kingdom built')), 'the kingdom is marked built');
     await rcon.command(`minecraft:setblock ${BX + 4} ${PY + 1} ${BZ + 4} minecraft:barrel`);
     await rcon.command(`minecraft:setblock ${BX + 4} ${PY + 1} ${BZ + 2} minecraft:cartography_table`);
     // A few blocks off, so they have to walk the floor to claim them (SeaSteering).
