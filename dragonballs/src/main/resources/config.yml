@@ -302,12 +302,11 @@ messages:
   debt-curse-up: "<red>Shenron's debt weighs on you: you owe <debt> coins (curse tier <tier>: <effects>). Paying it down lifts the curse."
   debt-curse-down: "<yellow>Your debt is down to <debt> coins and the curse eases to tier <tier> (<effects>). Keep paying it down to lift it."
   debt-curse-lifted: "<green>Your debt (<debt> coins) no longer weighs on you: the curse is lifted."
-  # /debt (<debt> owed, <next> the debt where the next curse tier starts, <tier>/<tiers>/<effects> as above).
-  debt-none: "<green>You owe Shenron nothing."
-  debt-below-curse: "<yellow>You owe Shenron <debt> coins. No curse yet: it starts at <next> coins."
-  debt-no-curse: "<yellow>You owe Shenron <debt> coins. No curse."
-  debt-curse-status: "<red>You owe Shenron <debt> coins (curse tier <tier> of <tiers>: <effects>). The next tier starts at <next> coins."
-  debt-curse-max: "<red>You owe Shenron <debt> coins (curse tier <tier> of <tiers>: <effects>), the highest tier."
+  # The line after Essentials' /balance, only for someone who owes. <debt> coins owed, <curse> is
+  # " (Slowness I, ...)" for the curse the debt carries and "" below the first tier; the -other
+  # form is what an admin sees for /balance <player> and also has <player>. Empty = silent.
+  balance-debt: "<red>You owe Shenron <debt> coins<curse>. Earnings pay it down first."
+  balance-debt-other: "<red><player> owes Shenron <debt> coins<curse>. Their earnings pay it down first."
   # <set> is "" for the Overworld, else "Nether " / "End ".
   ball-left-town: "<gold>The <star>-Star <set>Dragon Ball can't stay inside a town, so it rolled out to <x>, <y>, <z>."
 

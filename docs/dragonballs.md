@@ -335,10 +335,25 @@ DragonBalls. The table below drops the prefix for brevity; it is still required.
 | `shenron curse nowish <player>` | The player can never summon again |
 | `shenron curse lift <player>` | Removes every curse and the wish ban, including the lingering effect of a curse that already expired |
 
-Player command, no permission: `/debt` shows the player's own debt, their curse tier with its effects
-and the debt at which the next tier starts, or "You owe Shenron nothing." Plain chat text (works for
-Bedrock). Wording: `messages.debt-none`, `debt-below-curse`, `debt-no-curse`, `debt-curse-status`,
-`debt-curse-max`. Code: `command/DebtCommand`.
+**Debt in `/balance`** (Joe, 2026-11-28: no `/debt` command, show it in `/balance`): a debtor's
+Essentials balance reads 0 because the debt lives in the dragonballs ledger, so after Essentials'
+own reply a second line says "You owe Shenron 96763.16 (Slowness II, Mining Fatigue I, Weakness I).
+Earnings pay it down first." (the bracket is left out below the first curse tier). Players with no
+debt see nothing extra. An admin's `/balance <player>` on a debtor gets "<player> owes Shenron ...",
+so the 0 is not read as "owes nothing"; it needs the sender to hold `essentials.balance.others`, the
+same permission Essentials asks, and an online or cached target. Plain chat text (works for Bedrock).
+Wording: `messages.balance-debt` and `balance-debt-other` (`<debt>`, `<curse>`, `<player>`).
+
+How it hooks in: `debt/DebtBalanceNotice` listens to `PlayerCommandPreprocessEvent` at MONITOR (so a
+cancelled command shows nothing) and sends the line one tick later, after Essentials has answered.
+The command counts only when its label resolves to the same instance as `essentials:balance`, which
+covers `/bal`, `/money`, `/ebalance`, whatever aliases Essentials registered, and ignores another
+plugin that shadows the bare name. Why not the alternatives: Essentials' balance text is a fixed
+locale string whose only variable is the amount, so it cannot carry third-party data; a negative
+balance through Vault would not change Essentials' own `/balance` (it reads its own user data) and
+would break the pay-down-first ledger. Console and RCON are not covered (their output cannot be
+sent a tick later); `dragonballs debt <player>` answers there. Code: `debt/DebtBalanceNotice`;
+e2e: `e2e/dragonballs-debt.mjs`.
 
 Admin and testing commands (ops, console or RCON): `dragonballs status` (where each ball of each set
 is), `dragonballs debt <player>` (any player's current debt, independent of whether they're the

@@ -1,4 +1,4 @@
-import { assert, createBot, quit, waitFor } from './lib.mjs';
+import { assert, createBot, quit, sleep, waitFor, waitForLine } from './lib.mjs';
 import { openSuite } from './dragonballs-lib.mjs';
 
 // Debt curses (docs/dragonballs.md "Nether and End dragons"): an unpaid wish cost puts a tiered
@@ -64,6 +64,19 @@ try {
     await waitFor(() => hasEffect('hunger'), 'hunger applied', 15_000);
     assert(await hasEffect('weakness'), 'weakness applied');
     assert(/curse tier 4 of 4/.test(await debtLine()), 'debt line names tier 4');
+  });
+
+  await step('/balance shows the debt after Essentials\' own line', async () => {
+    // The e2e world's default group has no Essentials balance node; live players do.
+    await rcon.command(`lp user ${DEBTOR} permission set essentials.balance true`);
+    await sleep(3000); // LuckPerms applies it off-thread and RCON never sees its reply
+    const since = debtor.lines.length;
+    debtor.chat('/balance');
+    const line = await waitForLine(debtor, /You owe Shenron \d/, 10_000, since);
+    assert(/Slowness II, Mining Fatigue II, Weakness I, Hunger I/.test(line), `names the tier 4 curse (got ${line})`);
+    const own = debtor.lines.slice(since).findIndex((l) => /Balance:/i.test(l));
+    assert(own >= 0 && own < debtor.lines.slice(since).findIndex((l) => /You owe Shenron/.test(l)),
+      'the debt line comes after Essentials\' balance line');
   });
 
   await quit(debtor);

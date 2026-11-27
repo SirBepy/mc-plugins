@@ -5,9 +5,9 @@ import dev.sirbepy.mc.core.econ.VaultEconomy;
 import dev.sirbepy.mc.dragonballs.ball.BallSet;
 import dev.sirbepy.mc.dragonballs.bedrock.BedrockDragons;
 import dev.sirbepy.mc.dragonballs.bedrock.GeyserSkullMappings;
-import dev.sirbepy.mc.dragonballs.command.DebtCommand;
 import dev.sirbepy.mc.dragonballs.command.DragonBallsCommand;
 import dev.sirbepy.mc.dragonballs.config.DragonBallsConfig;
+import dev.sirbepy.mc.dragonballs.debt.DebtBalanceNotice;
 import dev.sirbepy.mc.dragonballs.debt.DebtCurseListener;
 import dev.sirbepy.mc.dragonballs.debt.DebtCurseTask;
 import dev.sirbepy.mc.dragonballs.debt.DebtLedger;
@@ -125,7 +125,6 @@ public final class DragonBallsPlugin extends JavaPlugin {
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             new DragonBallsCommand(sets, config::get, this::reload).registerInto(event.registrar());
-            new DebtCommand(config::get).registerInto(event.registrar());
         });
 
         // Debt ledger: registered before anything that might query it, and the real
@@ -135,6 +134,7 @@ public final class DragonBallsPlugin extends JavaPlugin {
         getServer().getServicesManager().register(DebtService.class, debt, this, ServicePriority.Normal);
         DebtCurseTask curseTask = new DebtCurseTask(debt, config::get);
         pm.registerEvents(new DebtCurseListener(this, debt, curseTask), this);
+        pm.registerEvents(new DebtBalanceNotice(this, debt, config::get), this);
         long curseTicks = config.get().debtCurse().refreshTicks();
         getServer().getScheduler().runTaskTimer(this, curseTask, curseTicks, curseTicks);
         getServer().getScheduler().runTask(this, () -> {
