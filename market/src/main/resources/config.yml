@@ -112,6 +112,11 @@ messages:
   heads-not-today: "<gray>No <head> today. The Heads stall wants <white><mobs></white> heads."
   heads-sold: "<green>Sold <amount> <head> for <gold><total></gold>."
   heads-closed: "<red>The Heads stall can't pay right now."
+  # Sneak + right-click a stall's [Sell] sign: sells every stack of its item. <item> its name,
+  # <amount> how many were sold, <total> what they paid.
+  sell-all-none: "<gray>You have no <white><item></white> to sell here."
+  sell-all-sold: "<green>Sold <amount> <item> for <gold><total></gold>."
+  sell-all-closed: "<red>The stall can't pay right now."
   # The Wanted board (Player of the Day). <name> is the target, <price> and <total> whole dollars.
   wanted-none: "<gray>No bounty today."
   wanted-resting: "<gray>The board is resting. A new bounty comes tomorrow."

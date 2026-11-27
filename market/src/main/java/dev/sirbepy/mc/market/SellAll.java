@@ -1,0 +1,117 @@
+package dev.sirbepy.mc.market;
+
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Sell-all on the stalls' [Sell] signs: sneak and right-click a sign to sell every stack of its item in
+ * the inventory, instead of one sign's worth (usually a stack) per click. A plain right-click is left
+ * to Essentials, so nothing about the normal sale changes.
+ *
+ * <p>The sign's price is for its {@code amount}, so a sale pays {@code price * count / amount}, the same
+ * per-item rate. It pays through the same Vault deposit as every other sale, so a debtor's coins pay the
+ * debt down first. The Starter Boost and Merchant's Eye measure the player's balance either side of a
+ * click at a sign slot, so this listener registers after them and sells at the same LOW priority: its
+ * sale lands inside their window and boosts exactly like a normal sign sale.
+ */
+public final class SellAll implements Listener {
+
+    private static final BigDecimal MIN_TOTAL = new BigDecimal("0.01");
+
+    private final Market market;
+    private final Supplier<MarketConfig> config;
+    private final StarterBoost.Payout payout;
+
+    public SellAll(Market market, Supplier<MarketConfig> config, StarterBoost.Payout payout) {
+        this.market = market;
+        this.config = config;
+        this.payout = payout;
+    }
+
+    // Deliberately not ignoreCancelled: vanilla marks a sneaking-with-an-item click on a block as
+    // cancelled for the block, which is exactly how a player holds the thing they are selling.
+    @EventHandler(priority = EventPriority.LOW)
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+                || !event.getPlayer().isSneaking()) {
+            return;
+        }
+        Offer offer = offerAt(event.getClickedBlock());
+        if (offer == null) {
+            return;
+        }
+        Material material = Material.matchMaterial(PriceList.vanillaId(offer.item()));
+        if (material == null) {
+            return;
+        }
+        // No sign-edit screen, and Essentials (which skips a cancelled click) sells nothing extra.
+        event.setCancelled(true);
+        sell(event.getPlayer(), offer, material);
+    }
+
+    /** What the sell sign at this block pays, or null when the block is not a live sell sign. */
+    private Offer offerAt(Block block) {
+        if (block == null) {
+            return null;
+        }
+        for (Stall stall : market.layout().stalls()) {
+            List<Offer> offers = market.buying(stall.id());
+            for (int i = 0; i < stall.slots().size() && i < offers.size(); i++) {
+                Stall.Slot slot = stall.slots().get(i);
+                if (slot.x() == block.getX() && slot.y() == block.getY() && slot.z() == block.getZ()) {
+                    return offers.get(i);
+                }
+            }
+        }
+        return null;
+    }
+
+    void sell(Player player, Offer offer, Material material) {
+        var messages = config.get().messages();
+        var item = Placeholder.unparsed("item", PriceList.name(offer.item()));
+        PlayerInventory inventory = player.getInventory();
+        ItemStack plain = new ItemStack(material);
+        int count = 0;
+        // Storage only (hotbar and backpack): armor and the offhand are never "stacks to sell".
+        // isSimilar to a bare stack, so a named, enchanted or damaged one is left alone.
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack != null && stack.isSimilar(plain)) {
+                count += stack.getAmount();
+            }
+        }
+        BigDecimal total = offer.price().multiply(BigDecimal.valueOf(count))
+                .divide(BigDecimal.valueOf(offer.amount()), 2, RoundingMode.HALF_UP);
+        if (count == 0 || total.compareTo(MIN_TOTAL) < 0) {
+            messages.send(player, "sell-all-none", item);
+            return;
+        }
+        if (!payout.pay(player, total.doubleValue())) {
+            messages.send(player, "sell-all-closed");
+            return;
+        }
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack != null && stack.isSimilar(plain)) {
+                inventory.setItem(slot, null);
+            }
+        }
+        messages.send(player, "sell-all-sold", item, Placeholder.unparsed("amount", String.valueOf(count)),
+                Placeholder.unparsed("total", PriceList.money(total)));
+    }
+}

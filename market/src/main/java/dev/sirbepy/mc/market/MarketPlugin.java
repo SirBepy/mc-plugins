@@ -76,6 +76,8 @@ public final class MarketPlugin extends JavaPlugin {
         starterBoost = new StarterBoost(market, config::get, this::balance, this::pay,
                 new File(getDataFolder(), "starter-boost.yml"), getLogger());
         getServer().getPluginManager().registerEvents(starterBoost, this);
+        // After the Starter Boost and Merchant's Eye: its sale has to land inside their balance windows.
+        getServer().getPluginManager().registerEvents(new SellAll(market, config::get, this::pay), this);
         headsStall = new HeadsStall(this, market, config::get, this::payWithStarterBoost);
         getServer().getPluginManager().registerEvents(headsStall, this);
         wantedBoard = new WantedBoard(this, layout, config::get, this::period, new SecureRandom(), Instant::now,
