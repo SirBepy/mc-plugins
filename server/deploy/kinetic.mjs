@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Talks to the Kinetic Panel (Pterodactyl-compatible) client API for the "Minecraft Server"
-// instance. Reads the API key from server/secrets.properties (gitignored) at runtime so it
+// Talks to the Space-Node panel (Pterodactyl) client API. Reads the API key (spacenode.api.key) from server/secrets.properties (gitignored) at runtime so it
 // never lands in argv, shell history, or this file. No npm deps: Node 18+'s built-in fetch.
 //
 // Usage: node server/deploy/kinetic.mjs <subcommand> [args...]
@@ -35,7 +34,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { basename, dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-export const PANEL = "https://kineticpanel.net";
+// Space-Node (Pterodactyl) since 2026-11-27; Kinetic is gone. The client API is vanilla Pterodactyl.
+export const PANEL = "https://game.space-node.net";
 
 function readSecret(key) {
   const path = join(__dirname, "..", "secrets.properties");
@@ -48,7 +48,7 @@ function readSecret(key) {
   throw new Error(`${key} not found in server/secrets.properties`);
 }
 
-const apiKey = readSecret("kinetic.api.key");
+const apiKey = readSecret("spacenode.api.key");
 
 export async function api(path, { method = "GET", body } = {}) {
   const res = await fetch(`${PANEL}/api/client${path}`, {
@@ -113,9 +113,8 @@ async function cmdSshKeyAdd(pubkeyPath, name) {
   }
 }
 
-// Kinetic's panel is a Pterodactyl-compatible fork whose allocation routes drop the "/network"
-// segment vanilla Pterodactyl uses (confirmed against the live API 2026-10-03): plain
-// /servers/{id}/allocations, not /servers/{id}/network/allocations.
+// UNVERIFIED on Space-Node: Kinetic dropped the "/network" segment vanilla Pterodactyl uses;
+// these routes still use the Kinetic form (/servers/{id}/allocations).
 async function cmdAllocAdd() {
   const id = await serverIdentifier();
   const result = await api(`/servers/${id}/allocations`, { method: "POST" });

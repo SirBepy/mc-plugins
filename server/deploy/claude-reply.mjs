@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sends one Claude reply into chat as a tellraw, via the same Kinetic Panel console API
+// Sends one Claude reply into chat as a tellraw, via the same Space-Node panel console API
 // kinetic.mjs's own `cmd` subcommand uses (see cmdConsole, exported from kinetic.mjs for this).
 // This script can only ever build and send that one tellraw; it takes no other console command.
 //
