@@ -1,8 +1,11 @@
 package dev.sirbepy.mc.market;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -15,7 +18,9 @@ import org.bukkit.inventory.PlayerInventory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -66,15 +71,18 @@ public final class SellAll implements Listener {
 
     /** What the sell sign at this block pays, or null when the block is not a live sell sign. */
     private Offer offerAt(Block block) {
-        if (block == null) {
+        // A sign still showing yesterday's item (the day rolled but the signs aren't rewritten yet) or a
+        // broken one must not sell at today's offer for something the sign never advertised.
+        if (block == null || !(block.getState() instanceof Sign sign)) {
             return null;
         }
+        String shown = PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.FRONT).line(2));
         for (Stall stall : market.layout().stalls()) {
             List<Offer> offers = market.buying(stall.id());
             for (int i = 0; i < stall.slots().size() && i < offers.size(); i++) {
                 Stall.Slot slot = stall.slots().get(i);
                 if (slot.x() == block.getX() && slot.y() == block.getY() && slot.z() == block.getZ()) {
-                    return offers.get(i);
+                    return offers.get(i).item().equals(shown) ? offers.get(i) : null;
                 }
             }
         }
@@ -89,9 +97,11 @@ public final class SellAll implements Listener {
         int count = 0;
         // Storage only (hotbar and backpack): armor and the offhand are never "stacks to sell".
         // isSimilar to a bare stack, so a named, enchanted or damaged one is left alone.
+        Map<Integer, ItemStack> taken = new LinkedHashMap<>();
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack != null && stack.isSimilar(plain)) {
+                taken.put(slot, stack);
                 count += stack.getAmount();
             }
         }
@@ -101,15 +111,13 @@ public final class SellAll implements Listener {
             messages.send(player, "sell-all-none", item);
             return;
         }
+        // Taking the stacks out first keeps a deposit listener that touches the inventory from making
+        // the removal and the payment cover different stacks; they go back if the economy refuses.
+        taken.keySet().forEach(slot -> inventory.setItem(slot, null));
         if (!payout.pay(player, total.doubleValue())) {
+            taken.forEach(inventory::setItem);
             messages.send(player, "sell-all-closed");
             return;
-        }
-        for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (stack != null && stack.isSimilar(plain)) {
-                inventory.setItem(slot, null);
-            }
         }
         messages.send(player, "sell-all-sold", item, Placeholder.unparsed("amount", String.valueOf(count)),
                 Placeholder.unparsed("total", PriceList.money(total)));

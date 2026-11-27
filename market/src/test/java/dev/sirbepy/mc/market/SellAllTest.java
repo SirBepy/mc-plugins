@@ -21,6 +21,8 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 import java.io.File;
 import java.io.InputStreamReader;
 import java.io.StringReader;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,6 +77,7 @@ class SellAllTest {
                 new File(dir, "state.yml"), Logger.getLogger("sell-all-test"));
         market.refresh();
         assertEquals(1, market.buying("fishmonger").size());
+        market.apply(world);
         sellAll = new SellAll(market, () -> config, (p, amount) -> {
             if (!bankOpen) {
                 return false;
@@ -150,6 +153,42 @@ class SellAllTest {
         assertTrue(paid.isEmpty());
         assertEquals(64, count(player, Material.COD));
         assertFalse(event.isCancelled());
+    }
+
+    @Test
+    void aBrokenSignOrOneShowingAnotherItemSellsNothing() {
+        PlayerMock player = sneaker();
+        player.getInventory().addItem(new ItemStack(Material.COD, 64));
+        world.getBlockAt(5, 70, 0).setType(Material.AIR);
+        assertFalse(click(player, 5).isCancelled());
+        // A sign the day's rotation has not rewritten yet still shows yesterday's item.
+        market.apply(world);
+        var sign = (org.bukkit.block.Sign) world.getBlockAt(5, 70, 0).getState();
+        sign.getSide(org.bukkit.block.sign.Side.FRONT).line(2, Component.text("salmon"));
+        sign.update();
+        assertFalse(click(player, 5).isCancelled());
+        assertTrue(paid.isEmpty());
+        assertEquals(64, count(player, Material.COD));
+    }
+
+    @Test
+    void theOffhandAndArmorAreNeverSweptAndAnOffhandClickIsIgnored() {
+        PlayerMock player = sneaker();
+        player.getInventory().setItemInOffHand(new ItemStack(Material.COD, 16));
+        player.getInventory().setHelmet(new ItemStack(Material.COD, 1));
+        player.getInventory().setItem(35, new ItemStack(Material.COD, 3));
+        player.getInventory().setItem(0, new ItemStack(Material.COD, 5));
+        var offHand = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, ItemStack.empty(),
+                world.getBlockAt(5, 70, 0), BlockFace.NORTH, EquipmentSlot.OFF_HAND);
+        sellAll.onInteract(offHand);
+        assertTrue(paid.isEmpty());
+        click(player, 5);
+        // 8 left (hotbar 5 + last backpack slot 3), paid to the cent: price * 8 / 64.
+        BigDecimal expected = market.buying("fishmonger").getFirst().price().multiply(BigDecimal.valueOf(8))
+                .divide(BigDecimal.valueOf(64), 2, RoundingMode.HALF_UP);
+        assertEquals(expected.doubleValue(), paid.getFirst());
+        assertEquals(16, player.getInventory().getItemInOffHand().getAmount());
+        assertEquals(1, player.getInventory().getHelmet().getAmount());
     }
 
     @Test
