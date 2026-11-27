@@ -42,6 +42,12 @@ final class JsonParse {
         return e != null && e.isJsonArray() ? e.getAsJsonArray() : new JsonArray();
     }
 
+    /** The nested object under {@code key}, or null when it is absent or not an object. */
+    static JsonObject obj(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+    }
+
     static List<String> strings(JsonObject o, String key) {
         List<String> out = new ArrayList<>();
         for (JsonElement e : arr(o, key)) out.add(e.getAsString());

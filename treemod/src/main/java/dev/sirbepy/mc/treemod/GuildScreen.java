@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.treemod;
 
 import com.google.gson.JsonObject;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,8 @@ import java.util.List;
  * everything", Joe 2026-10-16) - closer to {@link HubScreen}'s shape than the full talent tree, since
  * every Guild screen is already a flat list in its chest menu too. The panel's height follows the row
  * count and {@link #place()} shrinks the whole thing to fit, same as every other screen this mod draws,
- * so a long screen (the Hall of Fame) simply renders smaller rather than scrolling.
+ * so a long screen (the Hall of Fame) simply renders smaller rather than scrolling. The main board is
+ * drawn by {@link GuildBoardScreen} when the server sent a board; this flat list is the fallback for it.
  */
 public final class GuildScreen extends ScaledRowScreen {
 
@@ -102,22 +104,37 @@ public final class GuildScreen extends ScaledRowScreen {
         }
         g.pose().popMatrix();
 
-        if (hovered >= 0) {
-            List<String> raw = data.rows().get(hovered).lines();
-            if (!raw.isEmpty()) {
-                List<Component> lines = new ArrayList<>();
-                for (String line : raw) {
-                    // "!" marks the highlight line, same convention the chest menus' Icons use.
-                    boolean highlight = line.startsWith("!");
-                    String text = highlight ? line.substring(1) : line;
-                    int color = highlight ? 0xFF7CD67C : 0xFFAAAAAA;
-                    lines.add(Component.literal(text).withStyle(s -> s.withColor(color & 0xFFFFFF)));
-                }
-                List<FormattedCharSequence> wrapped = new ArrayList<>();
-                for (Component line : lines) wrapped.addAll(font.split(line, TreeScreen.TOOLTIP_WIDTH));
-                g.setTooltipForNextFrame(font, wrapped, mouseX, mouseY);
-            }
+        if (hovered >= 0) tooltip(g, font, data.rows().get(hovered).lines(), mouseX, mouseY);
+    }
+
+    /** The row's tooltip lines, shared with {@link GuildBoardScreen}. */
+    static void tooltip(GuiGraphicsExtractor g, Font font, List<String> raw, int mouseX, int mouseY) {
+        if (raw.isEmpty()) return;
+        List<Component> lines = new ArrayList<>();
+        for (String line : raw) {
+            // "!" marks the highlight line, same convention the chest menus' Icons use.
+            boolean highlight = line.startsWith("!");
+            String text = highlight ? line.substring(1) : line;
+            int color = highlight ? 0xFF7CD67C : 0xFFAAAAAA;
+            lines.add(Component.literal(text).withStyle(s -> s.withColor(color & 0xFFFFFF)));
         }
+        List<FormattedCharSequence> wrapped = new ArrayList<>();
+        for (Component line : lines) wrapped.addAll(font.split(line, TreeScreen.TOOLTIP_WIDTH));
+        g.setTooltipForNextFrame(font, wrapped, mouseX, mouseY);
+    }
+
+    /** Whether a mouse button is one the server answers: left claims or opens, right rerolls a daily. */
+    static boolean clickButton(int button) {
+        return button == TreeScreen.LEFT_BUTTON || button == TreeScreen.RIGHT_BUTTON;
+    }
+
+    /** Echoes a row's id back to the server, shared with {@link GuildBoardScreen}. */
+    static void sendClick(String screen, String rowId, int button) {
+        JsonObject request = TreeMod.request("click");
+        request.addProperty("screen", screen);
+        request.addProperty("row", rowId);
+        request.addProperty("button", button == TreeScreen.RIGHT_BUTTON ? "right" : "left");
+        TreeMod.sendGuild(request);
     }
 
     @Override
@@ -125,13 +142,8 @@ public final class GuildScreen extends ScaledRowScreen {
         place();
         double mx = localX(event.x()), my = localY(event.y());
         int row = rowAt(mx, my);
-        if (row >= 0 && data.rows().get(row).clickable()
-                && (event.button() == TreeScreen.LEFT_BUTTON || event.button() == TreeScreen.RIGHT_BUTTON)) {
-            JsonObject request = TreeMod.request("click");
-            request.addProperty("screen", data.screen());
-            request.addProperty("row", data.rows().get(row).id());
-            request.addProperty("button", event.button() == TreeScreen.RIGHT_BUTTON ? "right" : "left");
-            TreeMod.sendGuild(request);
+        if (row >= 0 && data.rows().get(row).clickable() && clickButton(event.button())) {
+            sendClick(data.screen(), data.rows().get(row).id(), event.button());
             return true;
         }
         return super.mouseClicked(event, doubleClick);

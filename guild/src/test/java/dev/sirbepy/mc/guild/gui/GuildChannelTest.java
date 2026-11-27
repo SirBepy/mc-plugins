@@ -253,6 +253,161 @@ class GuildChannelTest extends GuildTestBase {
         assertTrue(sent.isEmpty(), "hello never answers with a snapshot");
     }
 
+    // ---- the wide board: a structured "board" object for clients that said hello with v2 ----
+
+    private void helloBoard(Player p) {
+        modded(p);
+        request(p, "{\"op\":\"hello\",\"v\":2}");
+    }
+
+    private JsonObject board() {
+        JsonObject board = last().getAsJsonObject("board");
+        assertNotNull(board, "the main screen carries a board for a v2 client: " + last());
+        return board;
+    }
+
+    private static JsonObject entry(JsonObject board, String id) {
+        for (JsonElement e : board.getAsJsonArray("dailies")) {
+            if (e.getAsJsonObject().get("id").getAsString().equals(id)) return e.getAsJsonObject();
+        }
+        throw new AssertionError("no daily " + id);
+    }
+
+    @Test
+    void aClientThatNeverSaidHelloOrSaidV1GetsNoBoard() {
+        join(alice);
+        modded(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        assertFalse(last().has("board"), "no hello at all: the flat rows only");
+
+        request(alice, "{\"op\":\"hello\",\"v\":1}");
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        assertFalse(last().has("board"), "v1 predates the board");
+        assertTrue(hasRow(last(), "daily0"), "the flat rows are still all there");
+    }
+
+    @Test
+    void aV2ClientGetsTheBoardOnTheMainScreenOnly() {
+        join(alice);
+        helloBoard(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        assertTrue(last().has("board"));
+
+        click(alice, "main", "commissions");
+        assertEquals("commissions", last().get("screen").getAsString());
+        assertFalse(last().has("board"), "only the main screen has a board");
+    }
+
+    @Test
+    void everyBoardEntryPointsAtAFlatRowSoTooltipsAndClicksStillWork() {
+        join(alice);
+        helloBoard(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        JsonObject snapshot = last();
+        JsonObject board = board();
+
+        assertEquals(guild.member(alice).dailies().size(), board.getAsJsonArray("dailies").size());
+        for (JsonElement e : board.getAsJsonArray("dailies")) {
+            assertTrue(hasRow(snapshot, e.getAsJsonObject().get("id").getAsString()));
+        }
+        for (String key : List.of("weekly", "bounty", "grand", "trial")) {
+            if (board.has(key)) assertTrue(hasRow(snapshot, board.getAsJsonObject(key).get("id").getAsString()), key);
+        }
+        assertTrue(hasRow(snapshot, "profile"));
+        assertTrue(hasRow(snapshot, "commissions"));
+        assertTrue(hasRow(snapshot, "info"));
+    }
+
+    @Test
+    void aDailyReportsItsProgressGoalIconRewardAndState() {
+        Member member = join(alice);
+        helloBoard(alice);
+        ActiveContract daily = placeDaily(member, "e_zombies");
+        guild.progress(alice, Objective.Kind.HUNT, Set.of("ZOMBIE"), 4);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+
+        JsonObject d = entry(board(), "daily1");
+        assertEquals("daily", d.get("kind").getAsString());
+        assertEquals(daily.def().title(), d.get("title").getAsString());
+        assertEquals(4, d.get("progress").getAsInt());
+        assertEquals(daily.def().objectives().getFirst().amount(), d.get("goal").getAsInt());
+        assertEquals("progress", d.get("state").getAsString());
+        assertEquals(daily.def().icon().getKey().toString(), d.get("icon").getAsString());
+        assertEquals(daily.reward().coins(), d.get("coins").getAsInt());
+        assertEquals(daily.reward().reputation(), d.get("repReward").getAsInt());
+        assertFalse(d.get("visit").getAsBoolean());
+
+        guild.progress(alice, Objective.Kind.HUNT, Set.of("ZOMBIE"), 12);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        assertEquals("ready", entry(board(), "daily1").get("state").getAsString());
+    }
+
+    @Test
+    void aClaimedDailyIsDoneAndShowsPaper() {
+        Member member = join(alice);
+        helloBoard(alice);
+        placeDaily(member, "e_zombies");
+        guild.progress(alice, Objective.Kind.HUNT, Set.of("ZOMBIE"), 12);
+        menus.desk().visit(alice, alice.getLocation());
+
+        click(alice, "main", "daily1");
+
+        JsonObject d = entry(board(), "daily1");
+        assertEquals("done", d.get("state").getAsString());
+        assertEquals("minecraft:paper", d.get("icon").getAsString());
+    }
+
+    @Test
+    void theHeaderCarriesRankReputationAndTodaysLimits() {
+        Member member = join(alice);
+        helloBoard(alice);
+        member.setReputation(30);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+
+        JsonObject b = board();
+        assertEquals("E", b.get("rank").getAsString());
+        assertEquals("D", b.get("next").getAsString());
+        assertEquals(30, b.get("rep").getAsInt());
+        assertEquals(Rank.D.reputation(), b.get("repNext").getAsInt());
+        assertEquals(Rank.D.contracts(), b.get("contractsNext").getAsInt());
+        assertEquals(guild.config().dailyCoinCap(), b.get("coinCap").getAsInt());
+        assertEquals(Rank.E.rerolls(), b.get("rerolls").getAsInt());
+        assertFalse(b.get("office").getAsBoolean());
+        assertEquals("locked", b.getAsJsonObject("trial").get("state").getAsString());
+    }
+
+    @Test
+    void theGuildmasterBoardOffersTheOffice() {
+        join(gm);
+        helloBoard(gm);
+        menus.open(gm, GuildMenus.Screen.MAIN);
+        assertTrue(board().get("office").getAsBoolean());
+        assertTrue(hasRow(last(), "office"));
+    }
+
+    @Test
+    void aBoardThatOverflowsTheLimitFallsBackToTheFlatRowsInsteadOfTheChest() {
+        join(alice);
+        helloBoard(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        JsonObject full = last();
+        int withBoard = full.toString().getBytes(StandardCharsets.UTF_8).length;
+        JsonObject flat = full.deepCopy();
+        flat.remove("board");
+        int withoutBoard = flat.toString().getBytes(StandardCharsets.UTF_8).length;
+        assertTrue(withBoard > withoutBoard);
+        sent.clear();
+
+        GuildChannel snug = new GuildChannel(guild, menus, p -> true,
+                (p, bytes) -> sent.add(JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject()),
+                withoutBoard);
+        snug.handle(alice, JsonParser.parseString("{\"op\":\"hello\",\"v\":2}").getAsJsonObject());
+
+        assertTrue(snug.send(alice, GuildMenus.Screen.MAIN), "still sent as the mod screen");
+        assertFalse(last().has("board"));
+        assertTrue(hasRow(last(), "daily0"));
+    }
+
     @Test
     void aScreenOverTheOutgoingLimitIsNotSentAndReportsFalse() {
         GuildChannel tiny = new GuildChannel(guild, menus, p -> true,

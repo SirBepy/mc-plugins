@@ -11,12 +11,44 @@ import java.util.List;
  * title, header lines and a flat list of rows this mod renders as a {@link GuildScreen}. Every row's
  * label and tooltip lines are precomputed server-side, so this mod holds no Guild rules; a click only
  * echoes the row's id back as {@code {"op":"click",...}}.
+ *
+ * <p>The main screen may also carry a {@link Board} (a server that heard hello version
+ * {@link TreeMod#GUILD_CLIENT_VERSION}): the same contracts and events as structured numbers, drawn by
+ * {@link GuildBoardScreen}. Each board entry's {@code id} is a row id, so tooltips and clicks still come
+ * from {@link #rows()}. A snapshot without a board, or a mod that predates it, uses the rows alone.
  */
-public record GuildData(String screen, String title, List<String> subtitle, List<Row> rows) {
+public record GuildData(String screen, String title, List<String> subtitle, List<Row> rows, Board board) {
 
     static final int VERSION = 1;
 
     public record Row(String id, String label, boolean clickable, List<String> lines) {
+    }
+
+    /**
+     * A daily, weekly or rare contract, the bounty or the featured commission. {@code state} is one of
+     * progress, ready, done, locked; {@code kind} is daily, weekly, rare or empty.
+     */
+    public record Entry(String id, String kind, String title, String icon, String rank, int progress, int goal,
+                        boolean visit, String state, int coins, int repReward, int levels, boolean bundle,
+                        String endsIn, String claimedBy) {
+    }
+
+    /** The server-wide Grand Quest: {@code total} of {@code goal} together, {@code mine} of it yours. */
+    public record Grand(String id, String title, String icon, int total, int goal, int mine, int threshold,
+                        String state, int coins, int repReward, int levels) {
+    }
+
+    public record Activity(String id, String title, int score, String endsIn) {
+    }
+
+    /** The promotion card; {@code state} is max, active, ready, locked, cooldown or available. */
+    public record Trial(String id, String label, String state, int progress, int goal, String endsIn) {
+    }
+
+    public record Board(String rank, int rankColor, String name, String next, int rep, int repNext, int contracts,
+                        int contractsNext, int coinsToday, int coinCap, int levelsToday, int levelCap, int rerolls,
+                        int commissions, boolean office, String warp, List<Entry> dailies, Entry weekly,
+                        Entry bounty, Grand grand, Activity activity, Entry featured, Trial trial) {
     }
 
     /** Null for anything that isn't a version-1 guild snapshot. */
@@ -29,6 +61,61 @@ public record GuildData(String screen, String title, List<String> subtitle, List
                     JsonParse.strings(r, "lines")));
         }
         return new GuildData(JsonParse.str(o, "screen"), JsonParse.str(o, "title"), JsonParse.strings(o, "subtitle"),
-                List.copyOf(rows));
+                List.copyOf(rows), board(JsonParse.obj(o, "board")));
+    }
+
+    private static Board board(JsonObject b) {
+        if (b == null) return null;
+        List<Entry> dailies = new ArrayList<>();
+        for (JsonElement e : JsonParse.arr(b, "dailies")) {
+            if (e.isJsonObject()) dailies.add(entry(e.getAsJsonObject()));
+        }
+        return new Board(orEmpty(JsonParse.str(b, "rank")), JsonParse.num(b, "rankColor") | 0xFF000000,
+                orEmpty(JsonParse.str(b, "name")), orEmpty(JsonParse.str(b, "next")), JsonParse.num(b, "rep"),
+                JsonParse.num(b, "repNext"), JsonParse.num(b, "contracts"), JsonParse.num(b, "contractsNext"),
+                JsonParse.num(b, "coinsToday"), JsonParse.num(b, "coinCap"), JsonParse.num(b, "levelsToday"),
+                JsonParse.num(b, "levelCap"), JsonParse.num(b, "rerolls"), JsonParse.num(b, "commissions"),
+                JsonParse.bool(b, "office"), orEmpty(JsonParse.str(b, "warp")), List.copyOf(dailies),
+                entry(JsonParse.obj(b, "weekly")), entry(JsonParse.obj(b, "bounty")), grand(JsonParse.obj(b, "grand")),
+                activity(JsonParse.obj(b, "activity")), entry(JsonParse.obj(b, "featured")), trial(JsonParse.obj(b, "trial")));
+    }
+
+    private static Entry entry(JsonObject o) {
+        if (o == null) return null;
+        return new Entry(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "kind")), orEmpty(JsonParse.str(o, "title")),
+                JsonParse.str(o, "icon"), orEmpty(JsonParse.str(o, "rank")), JsonParse.num(o, "progress"),
+                JsonParse.num(o, "goal"), JsonParse.bool(o, "visit"), state(o), JsonParse.num(o, "coins"),
+                JsonParse.num(o, "repReward"), JsonParse.num(o, "levels"), JsonParse.bool(o, "bundle"),
+                orEmpty(JsonParse.str(o, "endsIn")), orEmpty(JsonParse.str(o, "claimedBy")));
+    }
+
+    private static Grand grand(JsonObject o) {
+        if (o == null) return null;
+        return new Grand(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "title")), JsonParse.str(o, "icon"),
+                JsonParse.num(o, "total"), JsonParse.num(o, "goal"), JsonParse.num(o, "mine"),
+                JsonParse.num(o, "threshold"), state(o), JsonParse.num(o, "coins"), JsonParse.num(o, "repReward"),
+                JsonParse.num(o, "levels"));
+    }
+
+    private static Activity activity(JsonObject o) {
+        if (o == null) return null;
+        return new Activity(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "title")),
+                JsonParse.num(o, "score"), orEmpty(JsonParse.str(o, "endsIn")));
+    }
+
+    private static Trial trial(JsonObject o) {
+        if (o == null) return null;
+        return new Trial(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "label")), orEmpty(JsonParse.str(o, "state")),
+                JsonParse.num(o, "progress"), JsonParse.num(o, "goal"), orEmpty(JsonParse.str(o, "endsIn")));
+    }
+
+    /** A missing state reads as progress, the neutral look, so a half-sent entry never claims to be claimable. */
+    private static String state(JsonObject o) {
+        String s = JsonParse.str(o, "state");
+        return s == null || s.isEmpty() ? "progress" : s;
+    }
+
+    private static String orEmpty(String s) {
+        return s == null ? "" : s;
     }
 }

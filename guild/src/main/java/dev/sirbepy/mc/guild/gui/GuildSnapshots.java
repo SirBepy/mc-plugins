@@ -37,24 +37,27 @@ final class GuildSnapshots {
     private final Guild guild;
     private final GuildMenus menus;
     private final GuildSnapshotText text;
+    private final GuildBoard board;
 
     GuildSnapshots(Guild guild, GuildMenus menus, GuildSnapshotText text) {
         this.guild = guild;
         this.menus = menus;
         this.text = text;
+        this.board = new GuildBoard(guild, text);
     }
 
     // ---- snapshot building: one JSON object per screen, every row's text precomputed here ----
 
-    JsonObject snapshot(Player player, GuildMenus.Screen screen, int page) {
+    /** {@code withBoard}: the client understands the main screen's structured {@code "board"} (see {@link GuildBoard}). */
+    JsonObject snapshot(Player player, GuildMenus.Screen screen, int page, boolean withBoard) {
         Member member = guild.member(player);
         if (member == null && screen != GuildMenus.Screen.OFFICE) {
             return registrationSnapshot(player);
         }
         return switch (screen) {
-            case MAIN -> mainSnapshot(player, member);
+            case MAIN -> mainSnapshot(player, member, withBoard);
             case COMMISSIONS -> commissionsSnapshot(player, member);
-            case OFFICE -> guild.isGuildmaster(player) ? officeSnapshot() : mainSnapshot(player, member);
+            case OFFICE -> guild.isGuildmaster(player) ? officeSnapshot() : mainSnapshot(player, member, withBoard);
             case MEMBERS -> membersSnapshot(page);
             case LEDGER -> ledgerSnapshot(page);
             case TITLES -> titlesSnapshot(member);
@@ -127,8 +130,11 @@ final class GuildSnapshots {
         return snap;
     }
 
-    private JsonObject mainSnapshot(Player player, Member member) {
+    private JsonObject mainSnapshot(Player player, Member member, boolean withBoard) {
         JsonObject snap = base("main", "Adventurer's Guild: " + member.rank().title(), List.of());
+        // Additive on top of the flat rows below: a mod that predates the board ignores the key, and the
+        // rows still carry every tooltip and click id the board's entries point at.
+        if (withBoard) snap.add("board", board.build(player, member));
         boolean atDesk = menus.desk().at(player);
         row(snap, "profile", player.getName(), true, text.profileLines(player, member));
         row(snap, "bounty", text.bountyLabel(), true, text.bountyLines(member));

@@ -34,6 +34,19 @@ class RawJsonPayloadTest {
         assertArrayEquals("{\"name\":\"Žana\"}".getBytes(StandardCharsets.UTF_8), written);
     }
 
+    /** The wide board's snapshot crosses the wire as these bytes: encoded, decoded and parsed it must come out whole. */
+    @Test
+    void aBoardSnapshotSurvivesTheCodecAndParsesBack() {
+        ByteBuf buf = Unpooled.buffer();
+        codec.encode(buf, new Probe(GuildDataTest.BOARD_SNAPSHOT));
+
+        Probe back = codec.decode(buf);
+
+        GuildData data = GuildDataTest.parse(back.json());
+        assertEquals("Žana", data.board().name());
+        assertEquals(GuildDataTest.parse(GuildDataTest.BOARD_SNAPSHOT), data, "nothing is lost or reordered on the wire");
+    }
+
     @Test
     void readsTheWholeBufferBackAsOnePayload() {
         ByteBuf buf = Unpooled.wrappedBuffer("{\"type\":\"almanac\",\"v\":1}".getBytes(StandardCharsets.UTF_8));

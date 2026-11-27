@@ -433,6 +433,35 @@ player just talks to a staff member again. The Guildmaster's own office function
 posting, cancelling and featuring commissions, announcements, activities) work anywhere, unchanged.
 Caps, ranks and rewards are unchanged.
 
+## The mod screens (`guild:ui`, treemod)
+
+A player whose client registers the `guild:ui` plugin channel (the treemod, in the modpack) gets every
+Guild screen as the mod's walnut-and-gold panel instead of the chest menu; a player without the mod and
+every Bedrock player keep the chest menus, unchanged (`GuildChannel.supports` gates on channel
+registration alone). Both directions are one UTF-8 JSON object (`GuildSnapshots` builds it, the mod's
+`GuildData` reads it); the snapshot's flat `rows` (id, label, clickable, tooltip lines) are everything the
+older mod draws, and a click echoes a row id back.
+
+**The wide board (treemod 1.0.6).** The main `/guild` screen is drawn as two columns by
+`GuildBoardScreen`: your dailies and the weekly as compact rows on the left (item icon, title, progress
+bar, reward, a green GO or grey DONE badge, a gold RARE tag), the server bounty, the Grand Quest, a
+featured commission and a running activity under SERVER EVENTS on the right, and the promotion card
+(reputation bar, or the trial's progress) under PROMOTION; a header with the player's face, rank badge,
+reputation to the next rank and today's limits; footer buttons for Commissions, The Guild and (Guildmaster
+only) the Office. The data is a `"board"` object on the main snapshot (`GuildBoard`): numbers, states
+(`progress`, `ready`, `done`, `locked`) and item ids, plus titles and time-left strings; every entry's `id`
+is a flat row's id, so tooltips and clicks are the same rows as before, including right-click to reroll a
+daily.
+
+- The mod says `{"op":"hello","v":2}` on join. The server sends the `board` only to a client whose hello
+  was `>= 2`, and falls back to the flat rows if the board would push the snapshot over Paper's plugin
+  message limit. A treemod older than 1.0.6 says `v:1` (or nothing), gets no board and keeps the flat
+  list; a mod that gets a board for any screen but `main` ignores it.
+- Layout, hit-testing, bar and text math are `treemod`'s `BoardLayout` (pure, unit-tested); drawing is
+  `GuildBoardScreen`. The panel shrinks to fit the window like every other mod screen.
+- Not verified by Claude: how it looks in a real 26.3 client (text widths, the player face, item
+  icons and the spacing were built from the 2026-11-27 mockup and the 26.3 jar's API, never rendered).
+
 ## Testing
 
 - Unit tests (`./gradlew :guild:test`): ranks and promotion, board drawing, every contract kind's
@@ -450,4 +479,8 @@ Caps, ranks and rewards are unchanged.
   hall are refused and cost or pay nothing; the same done after right-clicking Lyra pays; a commission
   is turned in beside her; `/guild titles show` puts the worn title before the name in another
   player's tab list and chat, and the titles menu's button takes it off again.
+- `GuildChannelTest` covers the board: no board without hello `v2`, only on the main screen, every entry
+  pointing at a flat row, states and rewards, the Guildmaster's office flag, the over-limit fallback.
+  Mod side (`:treemod:test`): `GuildDataTest` (board parse), `BoardLayoutTest` (placement, hit-testing,
+  scaling, bars and text) and `RawJsonPayloadTest` (codec round trip of a board snapshot).
 - Not testable by Claude: how menus look in a real 26.3 client.

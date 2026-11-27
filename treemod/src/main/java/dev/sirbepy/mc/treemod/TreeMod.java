@@ -32,8 +32,9 @@ public final class TreeMod implements ClientModInitializer {
      */
     static final int CLIENT_VERSION = 4;
     /** The {@code guild:ui} channel's own hello version, independent of {@link #CLIENT_VERSION}
-     * since it is a separate plugin's channel; there is no older shape to gate behind yet. */
-    static final int GUILD_CLIENT_VERSION = 1;
+     * since it is a separate plugin's channel: 2 = the wide board on the main screen ({@link GuildBoardScreen}),
+     * so the server only sends its structured {@code board} to a client that says it. */
+    static final int GUILD_CLIENT_VERSION = 2;
 
     private static KeyMapping openKey, hudKey, ability1Key, ability2Key, ultimateKey;
     private static final HudState HUD = new HudState();
@@ -162,7 +163,9 @@ public final class TreeMod implements ClientModInitializer {
         }
         GuildData data = GuildData.parse(parsed);
         if (data == null) return;
-        client.gui.setScreen(new GuildScreen(data));
+        // The board only ever rides on the main screen; every other screen, and a server without a board, stays the flat list.
+        boolean board = data.board() != null && "main".equals(data.screen());
+        client.gui.setScreen(board ? new GuildBoardScreen(data) : new GuildScreen(data));
     }
 
     private static void receiveAlmanac(Minecraft client, String json) {

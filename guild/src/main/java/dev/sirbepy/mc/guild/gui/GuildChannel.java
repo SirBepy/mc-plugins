@@ -46,6 +46,10 @@ import java.util.logging.Logger;
  * a chest click already calls (see {@link GuildMenus}, {@link FameMenus}, {@link CommissionMenus},
  * {@link TrialMenus}), never a parallel rule path; only the chat feedback text is re-sent here rather
  * than shared, the same tolerance {@code TreeChannel} takes for its own "respec" feedback.
+ *
+ * <p>A client that says {@code hello} with {@code v >= 2} also gets a {@code "board"} object on the main
+ * screen (see {@link GuildBoard}), drawn as the wide board; a client without it, or one that never said
+ * hello, gets only the flat rows, and a player without the mod gets the chest menu as before.
  */
 public final class GuildChannel implements PluginMessageListener {
 
@@ -59,8 +63,8 @@ public final class GuildChannel implements PluginMessageListener {
     private final Predicate<Player> supports;
     private final BiConsumer<Player, byte[]> sender;
     private final int maxBytes;
-    /** The "hello" version each connected client advertised, for a future shape bump; unused today
-     * since every client that ever registers {@link #CHANNEL} already understands version 1. */
+    /** The "hello" version each connected client advertised: 1 (or none yet) gets the flat rows only, 2 or
+     * more also gets the main screen's structured {@link GuildBoard}. */
     private final Map<UUID, Integer> clientVersions = new ConcurrentHashMap<>();
 
     /** {@code supports} and {@code sender} are the player's channel list and sendPluginMessage; tests pass fakes. */
@@ -101,7 +105,14 @@ public final class GuildChannel implements PluginMessageListener {
     }
 
     private boolean send(Player player, GuildMenus.Screen screen, int page) {
-        return PluginMessages.send(LOG, CHANNEL, snapshots.snapshot(player, screen, page).toString(), maxBytes,
+        // A board that pushes the snapshot over the limit costs the player the whole mod screen, so retry
+        // once without it: the flat rows alone are what every earlier mod version drew.
+        boolean withBoard = clientVersions.getOrDefault(player.getUniqueId(), 1) >= GuildBoard.CLIENT_VERSION;
+        if (withBoard && PluginMessages.send(LOG, CHANNEL, snapshots.snapshot(player, screen, page, true).toString(),
+                maxBytes, bytes -> sender.accept(player, bytes))) {
+            return true;
+        }
+        return PluginMessages.send(LOG, CHANNEL, snapshots.snapshot(player, screen, page, false).toString(), maxBytes,
                 bytes -> sender.accept(player, bytes));
     }
 
