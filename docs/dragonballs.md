@@ -335,6 +335,11 @@ DragonBalls. The table below drops the prefix for brevity; it is still required.
 | `shenron curse nowish <player>` | The player can never summon again |
 | `shenron curse lift <player>` | Removes every curse and the wish ban, including the lingering effect of a curse that already expired |
 
+Player command, no permission: `/debt` shows the player's own debt, their curse tier with its effects
+and the debt at which the next tier starts, or "You owe Shenron nothing." Plain chat text (works for
+Bedrock). Wording: `messages.debt-none`, `debt-below-curse`, `debt-no-curse`, `debt-curse-status`,
+`debt-curse-max`. Code: `command/DebtCommand`.
+
 Admin and testing commands (ops, console or RCON): `dragonballs status` (where each ball of each set
 is), `dragonballs debt <player>` (any player's current debt, independent of whether they're the
 active wish session's summoner), `dragonballs give <player> <star> [overworld|nether|end]`,

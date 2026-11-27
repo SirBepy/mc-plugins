@@ -85,6 +85,12 @@ public final class DebtCurse {
         return reached;
     }
 
+    /** The debt at which the next tier starts, or -1 when the debt is already in the highest tier. */
+    public double nextThreshold(double debt) {
+        int next = tierFor(debt) + 1;
+        return next > tiers.size() ? -1 : tier(next).debt();
+    }
+
     public Tier tier(int number) {
         return tiers.get(number - 1);
     }

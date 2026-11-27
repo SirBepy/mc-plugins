@@ -5,6 +5,7 @@ import dev.sirbepy.mc.core.econ.VaultEconomy;
 import dev.sirbepy.mc.dragonballs.ball.BallSet;
 import dev.sirbepy.mc.dragonballs.bedrock.BedrockDragons;
 import dev.sirbepy.mc.dragonballs.bedrock.GeyserSkullMappings;
+import dev.sirbepy.mc.dragonballs.command.DebtCommand;
 import dev.sirbepy.mc.dragonballs.command.DragonBallsCommand;
 import dev.sirbepy.mc.dragonballs.config.DragonBallsConfig;
 import dev.sirbepy.mc.dragonballs.debt.DebtCurseListener;
@@ -122,8 +123,10 @@ public final class DragonBallsPlugin extends JavaPlugin {
                 getLogger()), 40L, TownEviction.PERIOD_TICKS);
         getServer().getScheduler().runTaskTimer(this, heldBallCheck, HeldBallCheck.PERIOD_TICKS, HeldBallCheck.PERIOD_TICKS);
 
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                new DragonBallsCommand(sets, config::get, this::reload).registerInto(event.registrar()));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            new DragonBallsCommand(sets, config::get, this::reload).registerInto(event.registrar());
+            new DebtCommand(config::get).registerInto(event.registrar());
+        });
 
         // Debt ledger: registered before anything that might query it, and the real
         // Economy's deposit intercept deferred a tick below, once every plugin's own onEnable
