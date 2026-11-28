@@ -114,8 +114,16 @@ public final class SellAll implements Listener {
         // Taking the stacks out first keeps a deposit listener that touches the inventory from making
         // the removal and the payment cover different stacks; they go back if the economy refuses.
         taken.keySet().forEach(slot -> inventory.setItem(slot, null));
-        if (!payout.pay(player, total.doubleValue())) {
-            taken.forEach(inventory::setItem);
+        boolean paid = false;
+        try {
+            paid = payout.pay(player, total.doubleValue());
+        } finally {
+            // A deposit listener that throws must not leave the player without items or coins.
+            if (!paid) {
+                taken.forEach(inventory::setItem);
+            }
+        }
+        if (!paid) {
             messages.send(player, "sell-all-closed");
             return;
         }

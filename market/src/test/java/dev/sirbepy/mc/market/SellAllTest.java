@@ -35,6 +35,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sneak + right-click a [Sell] sign sells every stack of its item at the sign's per-item rate. */
@@ -64,6 +65,7 @@ class SellAllTest {
     private SellAll sellAll;
     private final List<Double> paid = new ArrayList<>();
     private boolean bankOpen = true;
+    private boolean bankBroken;
 
     @BeforeEach
     void setUp() {
@@ -79,6 +81,9 @@ class SellAllTest {
         assertEquals(1, market.buying("fishmonger").size());
         market.apply(world);
         sellAll = new SellAll(market, () -> config, (p, amount) -> {
+            if (bankBroken) {
+                throw new IllegalStateException("deposit listener blew up");
+            }
             if (!bankOpen) {
                 return false;
             }
@@ -220,6 +225,15 @@ class SellAllTest {
         click(player, 5);
         assertEquals(84, count(player, Material.COD));
         assertTrue(player.nextMessage().contains("can't pay"));
+    }
+
+    @Test
+    void anEconomyThatThrowsKeepsTheItems() {
+        bankBroken = true;
+        PlayerMock player = sneaker();
+        player.getInventory().addItem(new ItemStack(Material.COD, 64), new ItemStack(Material.COD, 20));
+        assertThrows(IllegalStateException.class, () -> click(player, 5));
+        assertEquals(84, count(player, Material.COD), "the stacks come back when the deposit throws");
     }
 
     @Test
