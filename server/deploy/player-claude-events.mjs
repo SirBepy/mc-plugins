@@ -194,7 +194,17 @@ export function writeJson(file, value) {
 
 function writeAtomic(file, text) {
   writeFileSync(file + ".tmp", text);
-  renameSync(file + ".tmp", file);
+  // On Windows a rename onto a file another process has open (the `wait` poller reads daemon.json
+  // every second) fails with EPERM/EBUSY; that crashed the daemon on 2026-11-28, so retry briefly.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(file + ".tmp", file);
+      return;
+    } catch (err) {
+      if (attempt >= 10 || (err.code !== "EPERM" && err.code !== "EBUSY")) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
 }
 
 export function ensureStateDir(stateDir) {
