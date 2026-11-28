@@ -2,11 +2,11 @@ SIRBEPY'S FRIENDS SERVER - PLAYER SETUP
 =======================================
 
 Server version: Minecraft Java 26.3
-Java address:   sirbepy.mcserver.host
-                (backup if that doesn't work: eu-de-p59-a6-cg.kineticpanel.net:25566)
-Bedrock:        eu-de-p59-a6-cg.kineticpanel.net, port 25572
+Java address:   mc.sirbepy.dev
+                (backup if that doesn't work: 178.33.239.112:25109)
+Bedrock:        play.sirbepy.dev, port 25110
 
-No port needed for sirbepy.mcserver.host. The backup address does need the ":25566".
+No port needed for mc.sirbepy.dev. The backup address does need the ":25109".
 
 
 1. JOINING (JAVA, NO MODS NEEDED)
@@ -17,7 +17,7 @@ Plain vanilla Minecraft works. Mods are optional.
    ("Latest release" is fine while 26.3 is the newest; if a newer version is out,
    go to Installations > New installation > pick 26.3).
 2. Play > Multiplayer > Add Server.
-3. Server Address: sirbepy.mcserver.host
+3. Server Address: mc.sirbepy.dev
 4. Done > double-click the server.
 
 When you join, the server offers a small resource pack with the backpack, minecart and
@@ -187,9 +187,9 @@ individually.
 Bedrock can join too, through a bridge (Geyser).
 
 1. Play > Servers > scroll down > Add Server.
-2. Server Address: eu-de-p59-a6-cg.kineticpanel.net
-   Port: 25572
-   (sirbepy.mcserver.host does NOT work on Bedrock, use the address above.)
+2. Server Address: play.sirbepy.dev
+   Port: 25110
+   (mc.sirbepy.dev does NOT work on Bedrock, use the address above.)
 3. Join. You must be signed in with your Xbox/Microsoft account.
 
 Good to know:
@@ -205,8 +205,8 @@ Good to know:
 
 7. TROUBLESHOOTING
 ------------------
-"Unknown host" / "Can't resolve hostname" with sirbepy.mcserver.host
-  Use the backup address eu-de-p59-a6-cg.kineticpanel.net:25566 (with the :25566).
+"Unknown host" / "Can't resolve hostname" with mc.sirbepy.dev
+  Use the backup address 178.33.239.112:25109 (with the :25109).
 
 "Can't connect to server" / "Connection refused" / timed out
   Try the backup address above. If both fail, the server may be down or restarting:
@@ -224,7 +224,7 @@ Voice chat icon says disconnected / nobody hears you
   - Make sure you installed Simple Voice Chat 2.6.24 for 26.3 (not an older version).
   - Press V > Settings and check the right microphone is selected, and that you're not
     muted or have voice chat disabled.
-  - Voice uses a separate UDP network port on the server (25604). You don't type it
+  - Voice uses a separate UDP network port on the server. You don't type it
     anywhere, the mod finds it by itself. If it's broken for everyone,
     tell Joe (the server's voice port may be blocked). If it's only you, your network
     (school/work Wi-Fi, some VPNs) may be blocking UDP: try another network.

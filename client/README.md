@@ -25,10 +25,9 @@ markdown) and, for voice chat, `Claude-SMP-26.3.mrpack`.
   resource pack folders into `overrides/resourcepacks/`, then zips the index and `overrides/`
   into the `.mrpack`. Run `python client/mrpack/build.py` after changing a pin or either pack.
 
-Ports in `SETUP.txt` (Bedrock 25572, voice UDP 25604) are the Kinetic Hosting panel's
-allocations, see `docs/server.md` "Kinetic (current host)". `sirbepy.mcserver.host` is Kinetic's
-subdomain with an SRV record to `eu-de-p59-a6-cg.kineticpanel.net:25566` (checked with nslookup
-2026-10-03); Bedrock ignores SRV, so it keeps the raw host + port.
+Addresses in `SETUP.txt` are the Space-Node host (2026-11-27): Java `mc.sirbepy.dev` (SRV to
+`play.sirbepy.dev:25109`, backup `178.33.239.112:25109`), Bedrock `play.sirbepy.dev:25110`. Bedrock
+ignores SRV, so it keeps host + port. The old Kinetic host is gone.
 
 ## Pack contents (pinned 2026-10-03)
 
@@ -61,7 +60,7 @@ subdomain with an SRV record to `eu-de-p59-a6-cg.kineticpanel.net:25566` (checke
 | Roughly Enough Items (REI) | 26.3.823+fabric (`ePn2dRJ1`) | release | recipe viewer (vanilla recipes only on this server, see below); added 2026-10-04 |
 | YetAnotherConfigLib (YACL) | 3.9.7+26.3-fabric (`s9SjoFu1`) | release | required dependency of Controlify |
 | Controlify | 3.5.3+mc26.3 (`fo76vL20`) | release | controller support (Xbox/PlayStation/Switch pads), Joe asked 2026-10-04 |
-| Claude SMP Talent Tree | 1.0.0 (our own, `treemod/`) | - | the clickable `/class tree` screen (docs/classes-revamp.md); not on Modrinth, so `build.py` builds it and ships it under `overrides/mods/`; added 2026-10-16 |
+| Claude SMP Talent Tree | 1.0.6 (our own, `treemod/`) | - | the clickable `/class tree` screen (docs/classes-revamp.md); not on Modrinth, so `build.py` builds it and ships it under `overrides/mods/`; added 2026-10-16 |
 
 ### Recipe viewer: REI, vanilla recipes only
 
