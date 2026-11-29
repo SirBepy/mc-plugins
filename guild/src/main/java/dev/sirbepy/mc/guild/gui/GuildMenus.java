@@ -328,6 +328,10 @@ public final class GuildMenus {
         ContractDef def = active.def();
         boolean ready = true;
         boolean multi = def.objectives().size() > 1 || def.type() == ContractDef.Type.TRIAL;
+        // The title is flavour; a single-objective contract says its actual task here (multi ones list theirs below).
+        if (!multi && !def.objectives().isEmpty()) {
+            lore.add("Task: " + def.objectives().getFirst().text());
+        }
         for (int i = 0; i < def.objectives().size(); i++) {
             Objective o = def.objectives().get(i);
             int value = o.kind() == Objective.Kind.GATHER ? Guild.carried(player, o) : active.progress(i);

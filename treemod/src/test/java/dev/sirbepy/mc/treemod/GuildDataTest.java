@@ -3,6 +3,8 @@ package dev.sirbepy.mc.treemod;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -48,15 +50,18 @@ class GuildDataTest {
                  {"id":"daily0","kind":"daily","title":"Catch 16 things while fishing","icon":"minecraft:fishing_rod",
                   "rank":"D","progress":7,"goal":16,"visit":false,"state":"progress","coins":35,"repReward":14,"levels":1,"bundle":false},
                  {"id":"daily1","kind":"rare","title":"Glow ink","icon":"minecraft:glow_ink_sac","rank":"C","progress":5,"goal":5,
-                  "visit":false,"state":"ready","coins":100,"repReward":36,"levels":2,"bundle":true},
+                  "visit":false,"state":"ready","coins":100,"repReward":36,"levels":2,"bundle":true,
+                  "objectives":["Defeat 5 Glow Squid"]},
                  {"id":"daily2","kind":"daily","title":"Descend into a crypt","rank":"C","progress":0,"goal":1,"visit":true,
                   "coins":50,"repReward":18,"levels":2}],
                "weekly":{"id":"weekly","kind":"weekly","title":"Sea Watch","icon":"minecraft:prismarine_shard","rank":"C",
                   "progress":8,"goal":20,"state":"progress","coins":250,"repReward":72,"levels":5},
                "bounty":{"id":"bounty","title":"Wanted: the phantom flock","icon":"minecraft:phantom_membrane","rank":"C",
-                  "progress":2,"goal":6,"state":"progress","claimedBy":"","endsIn":"2d 4h","coins":240,"repReward":40,"levels":2},
+                  "progress":2,"goal":6,"state":"progress","claimedBy":"","endsIn":"2d 4h","coins":240,"repReward":40,"levels":2,
+                  "objectives":["Defeat 6 Phantoms"]},
                "grand":{"id":"grand","title":"The Great Harvest","icon":"minecraft:hay_block","total":1240,"goal":2000,
-                  "mine":310,"threshold":40,"state":"progress","coins":150,"repReward":30,"levels":3},
+                  "mine":310,"threshold":40,"state":"progress","coins":150,"repReward":30,"levels":3,
+                  "objectives":["Harvest 2,000 ripe crops"]},
                "activity":{"id":"activity","title":"Hunting Season","score":3,"endsIn":"2h 5m"},
                "trial":{"id":"trial","label":"Next: B-Rank Adventurer","state":"locked"}},
              "rows":[{"id":"profile","label":"Žana","clickable":true,"lines":["C-Rank Adventurer"]},
@@ -100,6 +105,17 @@ class GuildDataTest {
         assertEquals("Hunting Season", b.activity().title());
         assertEquals("locked", b.trial().state());
         assertNull(b.featured(), "an absent optional entry is null, not an empty one");
+    }
+
+    @Test
+    void readsTheObjectivesAndAnOlderServerWithoutThemGivesEmptyLists() {
+        GuildData.Board b = parse(BOARD_SNAPSHOT).board();
+        assertEquals(List.of("Defeat 5 Glow Squid"), b.dailies().get(1).objectives());
+        assertEquals(List.of("Defeat 6 Phantoms"), b.bounty().objectives());
+        assertEquals(List.of("Harvest 2,000 ripe crops"), b.grand().objectives());
+        assertTrue(b.dailies().getFirst().objectives().isEmpty(), "not sent: empty, so the card keeps its title");
+        assertTrue(b.weekly().objectives().isEmpty());
+        assertTrue(b.trial().objectives().isEmpty());
     }
 
     @Test

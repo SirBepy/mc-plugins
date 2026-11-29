@@ -461,6 +461,18 @@ Hall, who won a bounty, the trial's parts and time left, the daily's rerolls lef
 a click would do something (claim, claim share, begin or complete the trial). Right-click still rerolls a
 daily. Every line wraps to the card's inner width (the reward only breaks between its parts); the hand-in
 hint shows only when there is no button, and the button is dark green with a light edge (treemod 1.0.8).
+**Plain task first (treemod 1.0.9).** A quest's title is flavour ("A rare request: the swamp choir needs
+singers"), so the open card now leads with what to do ("Task: Breed Frogs twice"; several parts read "Do all of
+these:" and a list), then progress, reward and the one hand-in hint. The server sends it as an `objectives`
+string list on every contract, the bounty, the Grand Quest, the featured commission and the trial
+(`GuildBoard`): a contract's own objective text, or for the bounty and Grand Quest a sentence derived from the
+objective's kind, targets and amount (`ObjectiveText`, e.g. "Defeat 6 Phantoms"), since their stored text is
+only the title. A locked promotion card lists what is missing ("Reputation: 1,148 / 2,000 (852 to go)",
+"Contracts: 56 / 90 (34 to go)", then the examiner sets a trial); an open or running trial lists its parts. A
+board without `objectives` (an older plugin) keeps the title-first card. The flat rows and the chest menus
+carry the same line as "Task: ..." (single-objective contracts, bounty, Grand Quest). 1.0.7 and older
+drew the reward line past the card; 1.0.8 wraps it.
+
 The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
 guild screen, and the main one for a server or snapshot without a board) and the chest menus are
 unchanged: a chest item already carries the full title as its name.

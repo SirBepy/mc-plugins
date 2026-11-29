@@ -17,7 +17,7 @@ final class BoardDetail {
     static final int LINE_H = 10, PAD_TOP = 5, PAD_BOTTOM = 5, TEXT_PAD = 7, ACTION_H = 14, ACTION_GAP = 3;
 
     /** How the screen colours a line: the quest text, plain facts, secondary hints, good news. */
-    enum Tone { TITLE, BODY, DIM, GOOD }
+    enum Tone { TITLE, TASK, BODY, DIM, GOOD }
 
     record Line(String text, Tone tone) {
     }
@@ -59,7 +59,7 @@ final class BoardDetail {
     /** A daily, weekly, bounty or featured commission; {@code kind} says which. */
     static Detail contract(BoardLayout.Kind kind, GuildData.Entry e, GuildData.Board b, int textW, ToIntFunction<String> width) {
         List<Line> out = new ArrayList<>();
-        title(out, e.title(), textW, width);
+        if (!tasks(out, e.objectives(), textW, width)) title(out, e.title(), textW, width);
         String state = e.state();
         String action = "";
         if ("locked".equals(state)) {
@@ -89,7 +89,7 @@ final class BoardDetail {
 
     static Detail grand(GuildData.Grand q, int textW, ToIntFunction<String> width) {
         List<Line> out = new ArrayList<>();
-        title(out, q.title(), textW, width);
+        if (!tasks(out, q.objectives(), textW, width)) title(out, q.title(), textW, width);
         wrap(out, "Together: " + BoardLayout.number(q.total()) + " / " + BoardLayout.number(q.goal()), Tone.BODY, textW, width);
         wrap(out, "Yours: " + BoardLayout.number(q.mine()) + " (" + BoardLayout.number(q.threshold()) + " earns a share)",
                 q.mine() >= q.threshold() ? Tone.GOOD : Tone.BODY, textW, width);
@@ -111,23 +111,32 @@ final class BoardDetail {
      */
     static Detail trial(GuildData.Trial t, GuildData.Board b, List<String> rowLines, int textW, ToIntFunction<String> width) {
         List<Line> out = new ArrayList<>();
-        title(out, t.label(), textW, width);
         String action = "";
         switch (t.state()) {
-            case "max" -> wrap(out, "You stand at the summit of the Guild.", Tone.DIM, textW, width);
+            case "max" -> {
+                title(out, t.label(), textW, width);
+                wrap(out, "You stand at the summit of the Guild.", Tone.DIM, textW, width);
+            }
             case "locked" -> {
-                wrap(out, "Reputation: " + BoardLayout.number(b.rep()) + " / " + BoardLayout.number(b.repNext()), Tone.BODY, textW, width);
-                wrap(out, "Contracts: " + b.contracts() + " / " + b.contractsNext(), Tone.BODY, textW, width);
+                wrap(out, b.next().isEmpty() ? "Needed for a promotion trial:" : "Needed for the " + b.next() + "-Rank trial:",
+                        Tone.TASK, textW, width);
+                wrap(out, "Reputation: " + BoardLayout.number(b.rep()) + " / " + BoardLayout.number(b.repNext()) + toGo(b.repNext() - b.rep()),
+                        b.rep() >= b.repNext() ? Tone.GOOD : Tone.BODY, textW, width);
+                wrap(out, "Contracts: " + b.contracts() + " / " + b.contractsNext() + toGo(b.contractsNext() - b.contracts()),
+                        b.contracts() >= b.contractsNext() ? Tone.GOOD : Tone.BODY, textW, width);
                 wrap(out, "Then the examiner sets you a Promotion Trial.", Tone.DIM, textW, width);
             }
-            case "cooldown" -> wrap(out, "The examiner will see you again later.", Tone.DIM, textW, width);
+            case "cooldown" -> {
+                title(out, t.label(), textW, width);
+                wrap(out, "The examiner will see you again later.", Tone.DIM, textW, width);
+            }
             case "available" -> {
-                parts(out, rowLines, textW, width);
+                trialParts(out, t, rowLines, "Do all of these to pass:", textW, width);
                 pick(out, rowLines, "You get ", Tone.BODY, textW, width);
                 action = "Begin trial";
             }
             default -> {
-                parts(out, rowLines, textW, width);
+                trialParts(out, t, rowLines, "Do all of these in time:", textW, width);
                 pick(out, rowLines, "Dying wipes", Tone.DIM, textW, width);
                 wrap(out, "Progress: " + t.progress() + "/" + t.goal(), Tone.BODY, textW, width);
                 pick(out, rowLines, "Time left", Tone.BODY, textW, width);
@@ -146,6 +155,43 @@ final class BoardDetail {
 
     private static void title(List<Line> out, String text, int textW, ToIntFunction<String> width) {
         wrap(out, text, Tone.TITLE, textW, width);
+    }
+
+    /**
+     * What the quest asks, in the server's own plain words, before anything else; false (nothing added) from a
+     * server that predates the field, so the caller falls back to the title.
+     */
+    private static boolean tasks(List<Line> out, List<String> objectives, int textW, ToIntFunction<String> width) {
+        if (objectives.isEmpty()) return false;
+        if (objectives.size() == 1) {
+            wrap(out, "Task: " + objectives.getFirst(), Tone.TASK, textW, width);
+        } else {
+            wrap(out, "Do all of these:", Tone.TASK, textW, width);
+            for (String o : objectives) wrap(out, "- " + o, Tone.TASK, textW, width);
+        }
+        return true;
+    }
+
+    private static String toGo(int missing) {
+        return missing > 0 ? " (" + BoardLayout.number(missing) + " to go)" : " (done)";
+    }
+
+    /**
+     * The trial's parts under a heading; the flat row's lines are preferred (they carry each part's progress),
+     * the board's own objectives are used when the row has none, and the card's title when neither exists.
+     */
+    private static void trialParts(List<Line> out, GuildData.Trial t, List<String> rowLines, String heading, int textW, ToIntFunction<String> width) {
+        List<Line> parts = new ArrayList<>();
+        parts(parts, rowLines, textW, width);
+        if (parts.isEmpty()) {
+            for (String o : t.objectives()) wrap(parts, "- " + o, Tone.BODY, textW, width);
+        }
+        if (parts.isEmpty()) {
+            title(out, t.label(), textW, width);
+            return;
+        }
+        wrap(out, heading, Tone.TASK, textW, width);
+        out.addAll(parts);
     }
 
     /** The trial's "- part" lines, each wrapped, a leading "!" (the server's done marker) turning one green. */

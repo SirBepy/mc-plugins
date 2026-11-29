@@ -225,7 +225,7 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         int y = top + BoardDetail.PAD_TOP;
         for (BoardDetail.Line line : detail.lines()) {
             int color = switch (line.tone()) {
-                case TITLE -> 0xFFFFE08A;
+                case TITLE, TASK -> 0xFFFFE08A;
                 case BODY -> TreeScreen.TEXT;
                 case DIM -> TreeScreen.TEXT_DIM;
                 case GOOD -> CLAIM_BG;

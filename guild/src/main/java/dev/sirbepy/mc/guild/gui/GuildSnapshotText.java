@@ -4,6 +4,7 @@ import dev.sirbepy.mc.guild.Guild;
 import dev.sirbepy.mc.guild.config.GuildConfig;
 import dev.sirbepy.mc.guild.contract.ContractDef;
 import dev.sirbepy.mc.guild.contract.Objective;
+import dev.sirbepy.mc.guild.contract.ObjectiveText;
 import dev.sirbepy.mc.guild.contract.Reward;
 import dev.sirbepy.mc.guild.contract.Trials;
 import dev.sirbepy.mc.guild.data.ActiveContract;
@@ -99,6 +100,7 @@ final class GuildSnapshotText {
             return lore;
         }
         lore.add("Server-wide bounty, " + bounty.minRank().name() + "-Rank and up");
+        lore.add("Task: " + ObjectiveText.task(bounty.objective()));
         lore.add("First to finish and claim it wins.");
         lore.add("");
         if (events.bountyClaimed()) {
@@ -135,6 +137,7 @@ final class GuildSnapshotText {
             return lore;
         }
         lore.add("This week's Grand Quest, for the whole server");
+        lore.add("Task: " + ObjectiveText.task(quest.objective()));
         lore.add("");
         lore.add((events.grandDone() ? "!" : "") + "Together: " + Math.min(events.grandTotal(), quest.goal()) + " / " + quest.goal());
         int mine = events.contribution(member);

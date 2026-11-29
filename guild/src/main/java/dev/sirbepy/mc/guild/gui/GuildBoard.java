@@ -6,6 +6,7 @@ import dev.sirbepy.mc.guild.Guild;
 import dev.sirbepy.mc.guild.config.GuildConfig;
 import dev.sirbepy.mc.guild.contract.ContractDef;
 import dev.sirbepy.mc.guild.contract.Objective;
+import dev.sirbepy.mc.guild.contract.ObjectiveText;
 import dev.sirbepy.mc.guild.contract.Reward;
 import dev.sirbepy.mc.guild.contract.Trials;
 import dev.sirbepy.mc.guild.data.ActiveContract;
@@ -118,7 +119,15 @@ final class GuildBoard {
         c.addProperty("state", active.claimed() ? DONE : ready ? READY : PROGRESS);
         reward(c, reward.coins(), reward.reputation(), reward.levels());
         c.addProperty("bundle", reward.bundle());
+        // The title is flavour ("A rare request: the swamp choir needs singers"); the objective texts are the task.
+        c.add("objectives", texts(def.objectives().stream().map(Objective::text).toList()));
         return c;
+    }
+
+    private static JsonArray texts(java.util.List<String> lines) {
+        JsonArray a = new JsonArray();
+        lines.forEach(a::add);
+        return a;
     }
 
     private JsonObject bounty(Member member) {
@@ -139,6 +148,7 @@ final class GuildBoard {
         o.addProperty("claimedBy", events.bountyClaimed() ? events.bountyClaimedBy() : "");
         o.addProperty("endsIn", events.bountyClaimed() ? "" : Text.duration(events.bountyEnds() - guild.clock().nowMillis()));
         reward(o, bounty.coins(), bounty.reputation(), 2);
+        o.add("objectives", texts(java.util.List.of(ObjectiveText.task(bounty.objective()))));
         return o;
     }
 
@@ -159,6 +169,7 @@ final class GuildBoard {
         o.addProperty("threshold", events.threshold());
         o.addProperty("state", claimed ? DONE : claimable ? READY : PROGRESS);
         reward(o, ServerEvents.GRAND_COINS, ServerEvents.GRAND_REPUTATION, ServerEvents.GRAND_LEVELS);
+        o.add("objectives", texts(java.util.List.of(ObjectiveText.task(quest.objective()))));
         return o;
     }
 
@@ -176,6 +187,7 @@ final class GuildBoard {
         f.addProperty("goal", o.amount());
         f.addProperty("state", !eligible ? LOCKED : value >= o.amount() ? READY : PROGRESS);
         reward(f, featured.reward(), Guild.COMMISSION_REPUTATION, 0);
+        f.add("objectives", texts(java.util.List.of(o.text())));
         return f;
     }
 
@@ -209,12 +221,21 @@ final class GuildBoard {
             t.addProperty("goal", goal);
             long left = member.trialStarted() + Trials.days(next) * Guild.DAY - guild.clock().nowMillis();
             t.addProperty("endsIn", Text.duration(left));
+            t.add("objectives", trialParts(trial.def()));
             return t;
         }
         boolean qualifies = Guild.qualifies(member);
         boolean waiting = member.trialRetryAfter() > guild.clock().nowMillis();
         t.addProperty("state", !qualifies ? "locked" : waiting ? "cooldown" : "available");
+        if (qualifies && !waiting) t.add("objectives", trialParts(Trials.forRank(next)));
         return t;
+    }
+
+    /** What a trial asks, one line per part; a no-death trial says so as its last part. */
+    private static JsonArray trialParts(ContractDef def) {
+        java.util.List<String> parts = new java.util.ArrayList<>(def.objectives().stream().map(Objective::text).toList());
+        if (def.noDeath()) parts.add("Without dying: a death wipes its progress");
+        return texts(parts);
     }
 
     private static void reward(JsonObject o, int coins, int reputation, int levels) {

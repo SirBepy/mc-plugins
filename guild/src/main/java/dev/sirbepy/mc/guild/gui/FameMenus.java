@@ -3,6 +3,7 @@ package dev.sirbepy.mc.guild.gui;
 import dev.sirbepy.mc.core.gui.Menu;
 import dev.sirbepy.mc.guild.Chat;
 import dev.sirbepy.mc.guild.Guild;
+import dev.sirbepy.mc.guild.contract.ObjectiveText;
 import dev.sirbepy.mc.guild.data.GuildStore;
 import dev.sirbepy.mc.guild.data.Member;
 import dev.sirbepy.mc.guild.events.EventPools;
@@ -52,6 +53,7 @@ final class FameMenus {
         }
         List<String> lore = new ArrayList<>();
         lore.add("Server-wide bounty, " + bounty.minRank().name() + "-Rank and up");
+        lore.add("Task: " + ObjectiveText.task(bounty.objective()));
         lore.add("First to finish and claim it wins.");
         lore.add("");
         if (events.bountyClaimed()) {
@@ -99,6 +101,7 @@ final class FameMenus {
         }
         List<String> lore = new ArrayList<>();
         lore.add("This week's Grand Quest, for the whole server");
+        lore.add("Task: " + ObjectiveText.task(quest.objective()));
         lore.add("");
         lore.add((events.grandDone() ? "!" : "") + "Together: " + Math.min(events.grandTotal(), quest.goal()) + " / " + quest.goal());
         int mine = events.contribution(member);

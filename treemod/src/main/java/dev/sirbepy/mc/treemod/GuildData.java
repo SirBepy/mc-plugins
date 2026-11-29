@@ -30,19 +30,46 @@ public record GuildData(String screen, String title, List<String> subtitle, List
      */
     public record Entry(String id, String kind, String title, String icon, String rank, int progress, int goal,
                         boolean visit, String state, int coins, int repReward, int levels, boolean bundle,
-                        String endsIn, String claimedBy) {
+                        String endsIn, String claimedBy, List<String> objectives) {
+        /** {@code objectives}: the plain tasks ("Breed Frogs twice"); empty from a server that predates them. */
+        public Entry {
+            objectives = objectives == null ? List.of() : List.copyOf(objectives);
+        }
+
+        public Entry(String id, String kind, String title, String icon, String rank, int progress, int goal,
+                     boolean visit, String state, int coins, int repReward, int levels, boolean bundle,
+                     String endsIn, String claimedBy) {
+            this(id, kind, title, icon, rank, progress, goal, visit, state, coins, repReward, levels, bundle,
+                    endsIn, claimedBy, List.of());
+        }
     }
 
     /** The server-wide Grand Quest: {@code total} of {@code goal} together, {@code mine} of it yours. */
     public record Grand(String id, String title, String icon, int total, int goal, int mine, int threshold,
-                        String state, int coins, int repReward, int levels) {
+                        String state, int coins, int repReward, int levels, List<String> objectives) {
+        public Grand {
+            objectives = objectives == null ? List.of() : List.copyOf(objectives);
+        }
+
+        public Grand(String id, String title, String icon, int total, int goal, int mine, int threshold,
+                     String state, int coins, int repReward, int levels) {
+            this(id, title, icon, total, goal, mine, threshold, state, coins, repReward, levels, List.of());
+        }
     }
 
     public record Activity(String id, String title, int score, String endsIn) {
     }
 
     /** The promotion card; {@code state} is max, active, ready, locked, cooldown or available. */
-    public record Trial(String id, String label, String state, int progress, int goal, String endsIn) {
+    public record Trial(String id, String label, String state, int progress, int goal, String endsIn,
+                        List<String> objectives) {
+        public Trial {
+            objectives = objectives == null ? List.of() : List.copyOf(objectives);
+        }
+
+        public Trial(String id, String label, String state, int progress, int goal, String endsIn) {
+            this(id, label, state, progress, goal, endsIn, List.of());
+        }
     }
 
     public record Board(String rank, int rankColor, String name, String next, int rep, int repNext, int contracts,
@@ -86,7 +113,7 @@ public record GuildData(String screen, String title, List<String> subtitle, List
                 JsonParse.str(o, "icon"), orEmpty(JsonParse.str(o, "rank")), JsonParse.num(o, "progress"),
                 JsonParse.num(o, "goal"), JsonParse.bool(o, "visit"), state(o), JsonParse.num(o, "coins"),
                 JsonParse.num(o, "repReward"), JsonParse.num(o, "levels"), JsonParse.bool(o, "bundle"),
-                orEmpty(JsonParse.str(o, "endsIn")), orEmpty(JsonParse.str(o, "claimedBy")));
+                orEmpty(JsonParse.str(o, "endsIn")), orEmpty(JsonParse.str(o, "claimedBy")), JsonParse.strings(o, "objectives"));
     }
 
     private static Grand grand(JsonObject o) {
@@ -94,7 +121,7 @@ public record GuildData(String screen, String title, List<String> subtitle, List
         return new Grand(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "title")), JsonParse.str(o, "icon"),
                 JsonParse.num(o, "total"), JsonParse.num(o, "goal"), JsonParse.num(o, "mine"),
                 JsonParse.num(o, "threshold"), state(o), JsonParse.num(o, "coins"), JsonParse.num(o, "repReward"),
-                JsonParse.num(o, "levels"));
+                JsonParse.num(o, "levels"), JsonParse.strings(o, "objectives"));
     }
 
     private static Activity activity(JsonObject o) {
@@ -106,7 +133,8 @@ public record GuildData(String screen, String title, List<String> subtitle, List
     private static Trial trial(JsonObject o) {
         if (o == null) return null;
         return new Trial(orEmpty(JsonParse.str(o, "id")), orEmpty(JsonParse.str(o, "label")), orEmpty(JsonParse.str(o, "state")),
-                JsonParse.num(o, "progress"), JsonParse.num(o, "goal"), orEmpty(JsonParse.str(o, "endsIn")));
+                JsonParse.num(o, "progress"), JsonParse.num(o, "goal"), orEmpty(JsonParse.str(o, "endsIn")),
+                JsonParse.strings(o, "objectives"));
     }
 
     /** A missing state reads as progress, the neutral look, so a half-sent entry never claims to be claimable. */

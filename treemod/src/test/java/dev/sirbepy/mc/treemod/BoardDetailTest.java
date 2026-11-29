@@ -118,7 +118,7 @@ class BoardDetailTest {
         GuildData.Trial t = new GuildData.Trial("trial", "Trial of the Deep", "active", 13, 30, "2d 4h");
         BoardDetail.Detail d = BoardDetail.trial(t, board(0), rowLines, TEXT_W, SIX);
         List<String> texts = texts(d);
-        assertEquals("Trial of the Deep", texts.get(0));
+        assertEquals("Do all of these in time:", texts.get(0));
         assertTrue(texts.contains("- Defeat 10 Skeletons: 10 / 10"));
         assertTrue(texts.contains("- Mine 20 Gold Ore: 3 / 20"));
         assertTrue(texts.contains("Time left: 2d 4h"));
@@ -142,10 +142,82 @@ class BoardDetailTest {
     @Test
     void aLockedTrialSaysHowFarOffItIs() {
         BoardDetail.Detail d = BoardDetail.trial(new GuildData.Trial("trial", "Next: B-Rank Adventurer", "locked", 0, 0, ""),
-                board(0), List.of(), TEXT_W, SIX);
-        assertTrue(texts(d).contains("Reputation: 612 / 1,000"));
-        assertTrue(texts(d).contains("Contracts: 31 / 45"));
+                board(0), List.of(), 300, SIX);
+        assertEquals("Needed for the B-Rank trial:", texts(d).get(0));
+        assertTrue(texts(d).contains("Reputation: 612 / 1,000 (388 to go)"));
+        assertTrue(texts(d).contains("Contracts: 31 / 45 (14 to go)"));
         assertEquals("", d.action());
+    }
+
+    @Test
+    void aLockedTrialMarksAMetRequirementDone() {
+        GuildData.Board b = new GuildData.Board("C", 0xFF55FFFF, "Alice", "B", 1200, 1000, 31, 45, 0, 2000, 0, 15, 0, 0, false,
+                "/warp guild", List.of(), null, null, null, null, null, null);
+        BoardDetail.Detail d = BoardDetail.trial(new GuildData.Trial("trial", "Next: B-Rank", "locked", 0, 0, ""), b, List.of(), 300, SIX);
+        assertTrue(texts(d).contains("Reputation: 1,200 / 1,000 (done)"));
+        assertTrue(texts(d).contains("Contracts: 31 / 45 (14 to go)"));
+    }
+
+    @Test
+    void anOpenTrialWithoutRowLinesStillListsTheBoardsObjectivesAndAnOldServerFallsBackToTheTitle() {
+        GuildData.Trial t = new GuildData.Trial("trial", "Promotion Trial: Warden Hunt", "available", 0, 0, "",
+                List.of("Defeat the Warden", "Without dying: a death wipes its progress"));
+        List<String> t1 = texts(BoardDetail.trial(t, board(0), List.of(), TEXT_W, SIX));
+        assertTrue(t1.contains("- Defeat the Warden"), t1.toString());
+        GuildData.Trial old = new GuildData.Trial("trial", "Promotion Trial: Warden Hunt", "available", 0, 0, "");
+        assertEquals("Promotion Trial: Warden Hunt", texts(BoardDetail.trial(old, board(0), List.of(), TEXT_W, SIX)).get(0));
+    }
+
+    // ---- the plain task leads every card ----
+
+    private static GuildData.Entry withTask(String title, String kind, String state, String... tasks) {
+        return new GuildData.Entry("daily1", kind, title, "minecraft:stone", "C", 0, 2, false, state, 140, 44, 2, true, "3h 10m", "",
+                List.of(tasks));
+    }
+
+    @Test
+    void aRareRequestLeadsWithItsRealTaskNotItsFlavourTitle() {
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.DAILY,
+                withTask("A rare request: the swamp choir needs singers", "rare", "progress", "Breed Frogs twice"), board(2), 150, SIX);
+        List<String> t = texts(d);
+        assertEquals("Task: Breed Frogs twice", t.get(0));
+        assertEquals(BoardDetail.Tone.TASK, d.lines().get(0).tone());
+        assertEquals("Progress: 0/2", t.get(1));
+        assertTrue(t.get(2).startsWith("Reward:"));
+        assertFalse(String.join(" ", t).contains("swamp choir"), "the flavour stays on the card header only");
+        assertTrue(String.join(" ", t).contains("/warp guild"), "the hand-in hint still closes the card");
+    }
+
+    @Test
+    void everyCardKindLeadsWithTheTaskAndNothingOverflows() {
+        String longTask = "Deliver 64 logs of any wood to the Guild kitchen and tell the cook the baker sent you";
+        for (int textW : new int[]{60, 100, 160, 190, 260}) {
+            List<BoardDetail.Detail> all = List.of(
+                    BoardDetail.contract(BoardLayout.Kind.DAILY, withTask("Daily flavour", "daily", "progress", longTask), board(3), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.DAILY, withTask("Rare flavour", "rare", "ready", "Breed Frogs twice"), board(3), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.WEEKLY, withTask("Weekly flavour", "weekly", "progress", "Defeat 5 Wardens", "Mine 50 Ancient Debris"), board(3), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.BOUNTY, withTask("Wanted: the phantom flock", "", "progress", "Defeat 6 Phantoms"), board(0), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.FEATURED, withTask("Mine 20 Iron Ore", "", "locked", "Mine 20 Iron Ore"), board(0), textW, SIX),
+                    BoardDetail.grand(new GuildData.Grand("grand", "The Great Harvest: harvest ripe crops", null, 1181, 2000, 81, 40, "progress", 150, 30, 3,
+                            List.of("Harvest 2,000 ripe crops")), textW, SIX),
+                    BoardDetail.trial(new GuildData.Trial("trial", "Trial", "active", 3, 30, "2d", List.of("Defeat the Warden")), board(0),
+                            List.of("- Defeat the Warden: 0 / 1", "Time left: 2d", "Reward: 500 coins, +60 reputation, and the rank"), textW, SIX));
+            for (BoardDetail.Detail d : all) {
+                BoardDetail.Tone first = d.lines().get(0).tone();
+                assertTrue(first == BoardDetail.Tone.TASK, "leads with the task: " + d.lines().get(0));
+                for (BoardDetail.Line l : d.lines()) assertTrue(SIX.applyAsInt(l.text()) <= textW, textW + " wide: " + l.text());
+            }
+        }
+    }
+
+    @Test
+    void aMultiPartContractListsEveryPartAndAnOldServerWithoutObjectivesKeepsTheTitle() {
+        List<String> t = texts(BoardDetail.contract(BoardLayout.Kind.WEEKLY,
+                withTask("Weekly flavour", "weekly", "progress", "Defeat 5 Wardens", "Mine 50 Ancient Debris"), board(0), TEXT_W, SIX));
+        assertEquals(List.of("Do all of these:", "- Defeat 5 Wardens", "- Mine 50 Ancient Debris"), t.subList(0, 3));
+        List<String> old = texts(BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "progress", 1, 24), board(0), TEXT_W, SIX));
+        assertEquals("Mine 24 Coal Ore", old.get(0));
+        assertFalse(old.stream().anyMatch(s -> s.startsWith("Task:")));
     }
 
     @Test

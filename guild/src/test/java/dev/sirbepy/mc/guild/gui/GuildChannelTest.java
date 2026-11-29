@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -340,6 +341,83 @@ class GuildChannelTest extends GuildTestBase {
         guild.progress(alice, Objective.Kind.HUNT, Set.of("ZOMBIE"), 12);
         menus.open(alice, GuildMenus.Screen.MAIN);
         assertEquals("ready", entry(board(), "daily1").get("state").getAsString());
+    }
+
+    private static List<String> objectives(JsonObject o) {
+        List<String> out = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray("objectives")) out.add(e.getAsString());
+        return out;
+    }
+
+    @Test
+    void everyBoardCardCarriesItsPlainObjectiveNotJustItsFlavourTitle() {
+        Member member = join(alice);
+        helloBoard(alice);
+        ActiveContract daily = placeDaily(member, "e_zombies");
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        JsonObject b = board();
+
+        assertEquals(List.of(daily.def().objectives().getFirst().text()), objectives(entry(b, "daily1")));
+        for (JsonElement e : b.getAsJsonArray("dailies")) {
+            List<String> task = objectives(e.getAsJsonObject());
+            assertFalse(task.isEmpty(), "daily: " + e);
+        }
+        if (b.has("weekly")) assertFalse(objectives(b.getAsJsonObject("weekly")).isEmpty());
+        if (b.has("bounty")) {
+            JsonObject bounty = b.getAsJsonObject("bounty");
+            assertEquals(List.of(dev.sirbepy.mc.guild.contract.ObjectiveText.task(guild.events().bounty().objective())), objectives(bounty));
+            assertNotEquals(bounty.get("title").getAsString(), objectives(bounty).getFirst(), "the task is not the flavour title");
+        }
+        if (b.has("grand")) {
+            JsonObject grand = b.getAsJsonObject("grand");
+            assertEquals(List.of(dev.sirbepy.mc.guild.contract.ObjectiveText.task(guild.events().grandQuest().objective())), objectives(grand));
+            assertNotEquals(grand.get("title").getAsString(), objectives(grand).getFirst());
+        }
+    }
+
+    @Test
+    void aRareRequestsObjectiveIsItsRealTask() {
+        Member member = join(alice);
+        helloBoard(alice);
+        ActiveContract rare = placeDaily(member, "r_frogs");
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        JsonObject d = entry(board(), "daily1");
+        assertEquals("rare", d.get("kind").getAsString());
+        assertEquals("A rare request: the swamp choir needs singers", d.get("title").getAsString());
+        assertEquals(List.of("Breed Frogs twice"), objectives(d));
+        assertEquals(2, rare.def().objectives().getFirst().amount());
+    }
+
+    @Test
+    void theFlatRowAndTheChestSayTheTaskToo() {
+        Member member = join(alice);
+        helloBoard(alice);
+        placeDaily(member, "r_frogs");
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        List<String> lines = new ArrayList<>();
+        row(last(), "daily1").getAsJsonArray("lines").forEach(e -> lines.add(e.getAsString()));
+        assertTrue(lines.contains("Task: Breed Frogs twice"), lines.toString());
+    }
+
+    @Test
+    void aTrialCarriesItsPartsOnlyWhenThereIsOneToDo() {
+        Member member = join(alice);
+        helloBoard(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        assertFalse(board().getAsJsonObject("trial").has("objectives"), "locked: nothing to do yet");
+
+        member.setReputation(Rank.D.reputation());
+        member.setContractsDone(Rank.D.contracts());
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        JsonObject t = board().getAsJsonObject("trial");
+        assertEquals("available", t.get("state").getAsString());
+        assertFalse(objectives(t).isEmpty());
+
+        guild.startTrial(alice);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        t = board().getAsJsonObject("trial");
+        assertEquals("active", t.get("state").getAsString());
+        assertFalse(objectives(t).isEmpty());
     }
 
     @Test
