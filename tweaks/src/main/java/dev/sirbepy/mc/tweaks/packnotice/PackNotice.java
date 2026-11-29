@@ -82,9 +82,11 @@ public final class PackNotice implements PluginMessageListener, Listener {
     @EventHandler
     public void onRegister(PlayerRegisterChannelEvent event) {
         if (!OLD_MOD_CHANNEL.equals(event.getChannel())) return;
-        Player player = event.getPlayer();
+        UUID id = event.getPlayer().getUniqueId();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline() && !handled.contains(player.getUniqueId())) {
+            // Looked up again so a player who left and rejoined inside the grace gets the live connection.
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null && !handled.contains(id)) {
                 check(player, "0");
             }
         }, HELLO_GRACE_TICKS);

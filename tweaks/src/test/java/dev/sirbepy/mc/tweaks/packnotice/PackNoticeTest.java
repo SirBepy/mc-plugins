@@ -108,8 +108,11 @@ class PackNoticeTest {
     void rejoiningIsToldAgain() {
         helloPack("1.9.6");
         player.nextComponentMessage();
+        java.util.UUID id = player.getUniqueId();
         player.disconnect();
-        player = server.addPlayer("Alice");
+        // Same UUID: only the quit handler's cleanup can make the second hello speak.
+        player = new PlayerMock(server, "Alice", id);
+        server.addPlayer(player);
 
         helloPack("1.9.6");
 
