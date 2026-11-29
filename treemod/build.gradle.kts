@@ -5,7 +5,7 @@ plugins {
     id("net.fabricmc.fabric-loom") version "1.18.4"
 }
 
-version = "1.0.7"
+version = "1.0.8"
 
 base {
     archivesName = "classes-tree"

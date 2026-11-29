@@ -33,7 +33,10 @@ public final class GuildBoardScreen extends ScaledRowScreen {
     static final int BAR_BG = 0xFF1F1915, BAR_EDGE = 0xFF0E0B09, DONE_TEXT = 0xFF8C8070, DONE_ACCENT = 0xFF5C4C3A;
     static final int REP_BLUE = 0xFF8FD4FF, COIN = 0xFFF6CC62, COIN_SHADE = 0xFFB8892E, HINT = 0xFF8F8268;
     static final int CLAIM_BG = 0xFF7CFC7C, CLAIM_TEXT = 0xFF14301A, DONE_BG = 0xFF3A342C;
+    static final int ACTION_BG = 0xFF2D4A2B, ACTION_HOVER = 0xFF3A5E36, ACTION_DOWN = 0xFF223A21, ACTION_TEXT = 0xFFE8F5DF;
     private static final int RIGHT_PAD = 4;
+    /** True from a left press on the open card's action button until the mouse is released; drives its pressed look. */
+    private boolean actionDown;
 
     private final GuildData data;
     private final GuildData.Board board;
@@ -155,6 +158,7 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         if (cell != null && BoardLayout.expandable(cell.kind())) {
             if (event.button() == TreeScreen.LEFT_BUTTON) {
                 if (isOpen(cell) && detail.hasAction() && BoardDetail.actionRect(cell).contains(mx, my)) {
+                    actionDown = true;
                     if (clickable(cell.id())) GuildScreen.sendClick(data.screen(), cell.id(), event.button());
                 } else {
                     toggle(cell);
@@ -173,6 +177,12 @@ public final class GuildBoardScreen extends ScaledRowScreen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        actionDown = false;
+        return super.mouseReleased(event);
     }
 
     // ---- expanding a card ----
@@ -226,9 +236,12 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         if (detail.hasAction()) {
             BoardDetail.Rect r = BoardDetail.actionRect(c);
             boolean over = r.contains(mx, my);
-            g.fill(r.x() - 1, r.y() - 1, r.x() + r.w() + 1, r.y() + r.h() + 1, CLAIM_TEXT);
-            g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), over ? 0xFFA6FFA6 : CLAIM_BG);
-            g.centeredText(font, detail.action(), r.x() + r.w() / 2, r.y() + r.h() / 2 - 4, CLAIM_TEXT);
+            boolean down = over && actionDown;
+            // Same recipe as the footer buttons (edge + inner fill), in the board's green: dark fill, light edge.
+            g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), over ? 0xFF9BE08F : TreeScreen.GREEN);
+            g.fill(r.x() + 1, r.y() + 1, r.x() + r.w() - 1, r.y() + r.h() - 1,
+                    down ? ACTION_DOWN : over ? ACTION_HOVER : ACTION_BG);
+            g.centeredText(font, detail.action(), r.x() + r.w() / 2, r.y() + r.h() / 2 - 4 + (down ? 1 : 0), ACTION_TEXT);
         }
     }
 

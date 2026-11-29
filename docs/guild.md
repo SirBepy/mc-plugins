@@ -459,7 +459,9 @@ and a second click closes it. The open card shows the full title wrapped (the ti
 "Clear 12 Zombies from the roads"), then only progress, reward and what to do next (hand it in at the Guild
 Hall, who won a bounty, the trial's parts and time left, the daily's rerolls left), and a green button when
 a click would do something (claim, claim share, begin or complete the trial). Right-click still rerolls a
-daily. The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
+daily. Every line wraps to the card's inner width (the reward only breaks between its parts); the hand-in
+hint shows only when there is no button, and the button is dark green with a light edge (treemod 1.0.8).
+The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
 guild screen, and the main one for a server or snapshot without a board) and the chest menus are
 unchanged: a chest item already carries the full title as its name.
 

@@ -52,7 +52,8 @@ class BoardDetailTest {
         List<String> t = texts(d);
         assertEquals("Mine 24 Coal Ore", t.get(0));
         assertEquals("Progress: 7/24", t.get(1));
-        assertEquals("Reward: 35 coins, +14 reputation, +1 level", t.get(2));
+        assertEquals("Reward: 35 coins, +14 reputation, +1 level", t.get(2) + " " + t.get(3));
+        assertTrue(t.get(2).startsWith("Reward:"), "the reward starts on its own line");
         assertTrue(String.join(" ", t).contains("/warp guild"), "says where to hand it in");
         assertTrue(String.join(" ", t).contains("2 rerolls left"));
         assertEquals("", d.action(), "nothing to claim yet");
@@ -63,10 +64,11 @@ class BoardDetailTest {
     void aReadyContractOffersTheClaimButtonAndADoneOneOffersNothing() {
         BoardDetail.Detail ready = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "ready", 24, 24), board(0), TEXT_W, SIX);
         assertEquals("Claim reward", ready.action());
-        assertTrue(ready.lines().stream().anyMatch(l -> l.tone() == BoardDetail.Tone.GOOD));
+        assertFalse(String.join(" ", texts(ready)).contains("/warp guild"), "the button replaces the hand-in hint");
+        assertFalse(texts(ready).stream().anyMatch(s -> s.startsWith("Done")), "no 'Done.' line repeating the button");
         BoardDetail.Detail done = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "done", 24, 24), board(0), TEXT_W, SIX);
         assertEquals("", done.action());
-        assertTrue(texts(done).contains("Completed. The Guild thanks you."));
+        assertTrue(String.join(" ", texts(done)).contains("Completed. The Guild thanks you."));
         assertFalse(texts(done).stream().anyMatch(s -> s.startsWith("Reward")), "a finished contract hides its reward");
     }
 
@@ -169,6 +171,41 @@ class BoardDetailTest {
         assertTrue(r.y() >= bodyTextEnd, "the button does not cover the text");
         assertTrue(r.contains(r.x() + 1, r.y() + 1));
         assertFalse(r.contains(r.x() + r.w(), r.y()));
+    }
+
+    @Test
+    void noLineOfAnyCardTypeIsWiderThanTheCardAtAnyWidth() {
+        String longName = "Bartholomew-the-Extraordinarily-Long-Named-Player";
+        GuildData.Entry big = new GuildData.Entry("daily0", "daily", "Defeat 3 Piglins of the castle guard (knights, archers, scouts...)",
+                "minecraft:stone", "C", 3, 3, false, "ready", 98, 31, 2, true, "3h 10m", longName);
+        GuildData.Entry bounty = new GuildData.Entry("bounty", "", "Slay 6 Wardens", null, "A", 2, 6, false, "progress", 500, 30, 2, true, "3h 10m", longName);
+        GuildData.Entry wonBounty = new GuildData.Entry("bounty", "", "Slay 6 Wardens", null, "A", 6, 6, false, "done", 500, 30, 2, false, "", longName);
+        GuildData.Grand grand = new GuildData.Grand("grand", "The Great Harvest of the Seven Valleys", null, 1181, 2000, 81, 40, "progress", 150, 30, 3);
+        GuildData.Trial trial = new GuildData.Trial("trial", "Promotion Trial: the Warden Hunt of Ages", "active", 13, 30, "2d 4h");
+        List<String> rowLines = List.of("!- Defeat 10 Skeletons at the very bottom of the world: 10 / 10", "- Mine 20 Gold Ore: 3 / 20",
+                "Dying wipes this trial's progress, so be careful out there.", "Time left: 2d 4h", "Reward: 500 coins, +60 reputation, and the rank");
+        for (int textW : new int[]{60, 100, 160, 190, 260}) {
+            List<BoardDetail.Detail> all = List.of(
+                    BoardDetail.contract(BoardLayout.Kind.DAILY, big, board(3), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.BOUNTY, bounty, board(0), textW, SIX),
+                    BoardDetail.contract(BoardLayout.Kind.BOUNTY, wonBounty, board(0), textW, SIX),
+                    BoardDetail.grand(grand, textW, SIX),
+                    BoardDetail.trial(trial, board(0), rowLines, textW, SIX),
+                    BoardDetail.trial(new GuildData.Trial("trial", "Next: B-Rank Adventurer", "locked", 0, 0, ""), board(0), List.of(), textW, SIX));
+            for (BoardDetail.Detail d : all)
+                for (BoardDetail.Line l : d.lines())
+                    assertTrue(SIX.applyAsInt(l.text()) <= textW, textW + " wide: " + l.text());
+        }
+    }
+
+    @Test
+    void theRewardLineWrapsInsteadOfRunningPastTheCard() {
+        // The shipped 1.0.7 bug: a 41-character reward line was added unwrapped and ran past the card.
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.DAILY,
+                new GuildData.Entry("daily0", "daily", "Hunt", null, "C", 1, 3, false, "progress", 98, 31, 2, false, "", ""), board(0), 150, SIX);
+        List<String> t = texts(d);
+        assertEquals(List.of("Reward: 98 coins,", "+31 reputation, +2 levels"), t.subList(2, 4), "broken between reward parts, never inside one");
+        assertTrue(t.stream().allMatch(s -> SIX.applyAsInt(s) <= 150));
     }
 
     // ---- wrap ----

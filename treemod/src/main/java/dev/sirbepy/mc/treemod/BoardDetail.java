@@ -61,28 +61,22 @@ final class BoardDetail {
         List<Line> out = new ArrayList<>();
         title(out, e.title(), textW, width);
         String state = e.state();
-        boolean contract = kind == BoardLayout.Kind.DAILY || kind == BoardLayout.Kind.WEEKLY;
         String action = "";
         if ("locked".equals(state)) {
-            out.add(new Line(kind == BoardLayout.Kind.BOUNTY ? "Open to " + e.rank() + "-Rank and up." : "Not open to you.", Tone.DIM));
+            wrap(out, kind == BoardLayout.Kind.BOUNTY ? "Open to " + e.rank() + "-Rank and up." : "Not open to you.", Tone.DIM, textW, width);
         } else if ("done".equals(state)) {
-            out.add(new Line(kind == BoardLayout.Kind.BOUNTY ? "Claimed by " + e.claimedBy() + "." : "Completed. The Guild thanks you.", Tone.DIM));
+            wrap(out, kind == BoardLayout.Kind.BOUNTY ? "Claimed by " + e.claimedBy() + "." : "Completed. The Guild thanks you.", Tone.DIM, textW, width);
         } else {
-            out.add(new Line(e.visit() ? "Status: " + BoardLayout.progressText(e) : "Progress: " + BoardLayout.progressText(e), Tone.BODY));
-            out.add(new Line(rewardLine(e.coins(), e.repReward(), e.levels(), e.bundle()), Tone.BODY));
+            wrap(out, (e.visit() ? "Status: " : "Progress: ") + BoardLayout.progressText(e), Tone.BODY, textW, width);
+            rewardLines(out, e.coins(), e.repReward(), e.levels(), e.bundle(), textW, width);
             if ("ready".equals(state)) {
-                if (contract) {
-                    wrap(out, "Done. Hand it in at the Guild Hall: " + b.warp(), Tone.GOOD, textW, width);
-                    action = "Claim reward";
-                } else {
-                    out.add(new Line("Done. Ready to claim.", Tone.GOOD));
-                    action = "Claim reward";
-                }
+                // The button says it all; the hand-in hint only shows when there is nothing to press.
+                action = "Claim reward";
             } else if (kind == BoardLayout.Kind.BOUNTY) {
                 wrap(out, "First to finish and claim it wins." + (e.endsIn().isEmpty() ? "" : " Ends in " + e.endsIn() + "."),
                         Tone.DIM, textW, width);
             } else if (kind == BoardLayout.Kind.FEATURED) {
-                out.add(new Line("Claim it here when you are done.", Tone.DIM));
+                wrap(out, "Claim it here when you are done.", Tone.DIM, textW, width);
             } else {
                 wrap(out, "Then hand it in at the Guild Hall: " + b.warp(), Tone.DIM, textW, width);
                 if (kind == BoardLayout.Kind.DAILY && b.rerolls() > 0) {
@@ -96,15 +90,14 @@ final class BoardDetail {
     static Detail grand(GuildData.Grand q, int textW, ToIntFunction<String> width) {
         List<Line> out = new ArrayList<>();
         title(out, q.title(), textW, width);
-        out.add(new Line("Together: " + BoardLayout.number(q.total()) + " / " + BoardLayout.number(q.goal()), Tone.BODY));
-        out.add(new Line("Yours: " + BoardLayout.number(q.mine()) + " (" + BoardLayout.number(q.threshold()) + " earns a share)",
-                q.mine() >= q.threshold() ? Tone.GOOD : Tone.BODY));
-        out.add(new Line("Share: " + rewardLine(q.coins(), q.repReward(), q.levels(), false).substring("Reward: ".length()), Tone.BODY));
+        wrap(out, "Together: " + BoardLayout.number(q.total()) + " / " + BoardLayout.number(q.goal()), Tone.BODY, textW, width);
+        wrap(out, "Yours: " + BoardLayout.number(q.mine()) + " (" + BoardLayout.number(q.threshold()) + " earns a share)",
+                q.mine() >= q.threshold() ? Tone.GOOD : Tone.BODY, textW, width);
+        wrap(out, "Share: " + rewardLine(q.coins(), q.repReward(), q.levels(), false).substring("Reward: ".length()), Tone.BODY, textW, width);
         String action = "";
         if ("done".equals(q.state())) {
-            out.add(new Line("Your share is claimed.", Tone.DIM));
+            wrap(out, "Your share is claimed.", Tone.DIM, textW, width);
         } else if ("ready".equals(q.state())) {
-            out.add(new Line("Goal reached. Claim your share.", Tone.GOOD));
             action = "Claim share";
         } else {
             wrap(out, "Everyone adds to it; reach " + BoardLayout.number(q.threshold()) + " yourself to earn a share.", Tone.DIM, textW, width);
@@ -121,10 +114,10 @@ final class BoardDetail {
         title(out, t.label(), textW, width);
         String action = "";
         switch (t.state()) {
-            case "max" -> out.add(new Line("You stand at the summit of the Guild.", Tone.DIM));
+            case "max" -> wrap(out, "You stand at the summit of the Guild.", Tone.DIM, textW, width);
             case "locked" -> {
-                out.add(new Line("Reputation: " + BoardLayout.number(b.rep()) + " / " + BoardLayout.number(b.repNext()), Tone.BODY));
-                out.add(new Line("Contracts: " + b.contracts() + " / " + b.contractsNext(), Tone.BODY));
+                wrap(out, "Reputation: " + BoardLayout.number(b.rep()) + " / " + BoardLayout.number(b.repNext()), Tone.BODY, textW, width);
+                wrap(out, "Contracts: " + b.contracts() + " / " + b.contractsNext(), Tone.BODY, textW, width);
                 wrap(out, "Then the examiner sets you a Promotion Trial.", Tone.DIM, textW, width);
             }
             case "cooldown" -> wrap(out, "The examiner will see you again later.", Tone.DIM, textW, width);
@@ -136,14 +129,13 @@ final class BoardDetail {
             default -> {
                 parts(out, rowLines, textW, width);
                 pick(out, rowLines, "Dying wipes", Tone.DIM, textW, width);
-                out.add(new Line("Progress: " + t.progress() + "/" + t.goal(), Tone.BODY));
+                wrap(out, "Progress: " + t.progress() + "/" + t.goal(), Tone.BODY, textW, width);
                 pick(out, rowLines, "Time left", Tone.BODY, textW, width);
                 pick(out, rowLines, "Reward", Tone.BODY, textW, width);
                 if ("ready".equals(t.state())) {
-                    out.add(new Line("Every part is done. Complete the trial.", Tone.GOOD));
                     action = "Complete trial";
                 } else {
-                    out.add(new Line("Finish every part, then come back.", Tone.DIM));
+                    wrap(out, "Finish every part, then come back.", Tone.DIM, textW, width);
                 }
             }
         }
@@ -178,12 +170,43 @@ final class BoardDetail {
 
     /** "Reward: 35 coins, +14 reputation, +1 level, a supply bundle", only the parts that exist. */
     static String rewardLine(int coins, int rep, int levels, boolean bundle) {
+        List<String> parts = rewardParts(coins, rep, levels, bundle);
+        return "Reward: " + (parts.isEmpty() ? "none" : String.join(", ", parts));
+    }
+
+    private static List<String> rewardParts(int coins, int rep, int levels, boolean bundle) {
         List<String> parts = new ArrayList<>();
         if (coins > 0) parts.add(BoardLayout.number(coins) + (coins == 1 ? " coin" : " coins"));
         if (rep > 0) parts.add("+" + rep + " reputation");
         if (levels > 0) parts.add("+" + levels + (levels == 1 ? " level" : " levels"));
         if (bundle) parts.add("a supply bundle");
-        return "Reward: " + (parts.isEmpty() ? "none" : String.join(", ", parts));
+        return parts;
+    }
+
+    /** The reward as lines broken only between its parts ("+14 reputation" never splits), each part wrapped if wider than a line. */
+    private static void rewardLines(List<Line> out, int coins, int rep, int levels, boolean bundle, int textW, ToIntFunction<String> width) {
+        List<String> parts = rewardParts(coins, rep, levels, bundle);
+        if (parts.isEmpty()) {
+            wrap(out, "Reward: none", Tone.BODY, textW, width);
+            return;
+        }
+        String line = "Reward:";
+        for (int i = 0; i < parts.size(); i++) {
+            String piece = parts.get(i) + (i < parts.size() - 1 ? "," : "");
+            String joined = line + " " + piece;
+            if (width.applyAsInt(joined) <= textW) {
+                line = joined;
+                continue;
+            }
+            out.add(new Line(line, Tone.BODY));
+            line = piece;
+            if (width.applyAsInt(line) > textW) {
+                List<String> broken = wrap(line, textW, width);
+                for (int k = 0; k < broken.size() - 1; k++) out.add(new Line(broken.get(k), Tone.BODY));
+                line = broken.get(broken.size() - 1);
+            }
+        }
+        out.add(new Line(line, Tone.BODY));
     }
 
     private static void wrap(List<Line> out, String text, Tone tone, int maxWidth, ToIntFunction<String> width) {
