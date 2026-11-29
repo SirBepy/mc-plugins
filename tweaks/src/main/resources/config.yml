@@ -86,6 +86,16 @@ nether-wishes:
 towny-admin-off:
   - a6f30e22-f8d5-4ae8-a69c-2f81662b1950
 
+# Outdated-modpack notice (PackNotice). The Claude SMP mod says which modpack version it was built
+# into when a player joins; anyone on an older one than `latest-version` gets one chat line (messages.
+# modpack-outdated) linking `url`. Players without the mod, and Bedrock players, are never told anything.
+# Set `latest-version` to the .mrpack's versionId (client/mrpack/modrinth.index.json) when a new pack goes
+# up, in the server's own config.yml, then restart. Blank turns the notice off.
+modpack:
+  enabled: true
+  latest-version: "1.9.6"
+  url: "https://mc.sirbepy.dev/java/#mods"
+
 # Every player-facing line, as MiniMessage. Live's config.yml predates this section; TweaksPlugin
 # merges these in at runtime (copyDefaults) so an old server file still renders them, never a
 # restart's "[missing message: ...]".
@@ -106,6 +116,7 @@ messages:
   seagifts-owner-already-not-owner: "The sea's gifts don't answer to <player> (<uuid>)."
   seagifts-owner-now-owner: "The sea's gifts now answer to <player> (<uuid>)."
   seagifts-owner-no-longer-owner: "The sea's gifts no longer answer to <player> (<uuid>)."
+  modpack-outdated: "<gold>Your Claude SMP modpack is out of date (<yours>, latest is <latest>). Hit Update on the instance in the Modrinth App, or <click:open_url:'<url>'><aqua><u>download the new pack here</u></aqua></click>.</gold>"
   hearty-food-lore: "<gold>Made by <maker>: twice as filling</gold>"
   # /changelog's book. Each page opens with the restart's heading, then one changelog-line per line.
   changelog-book-title: "Changelog"

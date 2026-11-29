@@ -12,7 +12,9 @@ contents: client/resourcepack/rmf-26.3-fix/ (our own RMF carrier-item fix, see i
 server/resourcepacks/eclipse-backpacks/ (the 26.3-patched Backpacks! textures, see its PORTED.md).
 
 Our own mods aren't on Modrinth, so they can't be index entries: each Gradle project in OWN_MODS is
-built and its jar copied into overrides/mods/ (treemod/, the Classes talent-tree screen).
+built and its jar copied into overrides/mods/ (treemod/, the Classes talent-tree screen). The index's versionId is passed to Gradle as
+-PpackVersion, which stamps it into the jar, so the mod can tell the server which pack it shipped in
+(the Tweaks plugin's outdated-modpack notice).
 
 Run from anywhere: python client/mrpack/build.py
 """
@@ -74,13 +76,17 @@ def gradle_version(build_script):
     return match.group(1)
 
 
-def build_own_mods():
+def gradle_build_command(gradlew, project, pack_version):
+    return [str(gradlew), f":{project}:build", f"-PpackVersion={pack_version}", "-q"]
+
+
+def build_own_mods(pack_version):
     gradlew = REPO / ("gradlew.bat" if sys.platform == "win32" else "gradlew")
     mods = OVERRIDES / "mods"
     mods.mkdir(parents=True, exist_ok=True)
     for project, archive in OWN_MODS:
         jar = f"{archive}-{gradle_version(REPO / project / 'build.gradle.kts')}.jar"
-        subprocess.run([str(gradlew), f":{project}:build", "-q"], cwd=REPO, check=True)
+        subprocess.run(gradle_build_command(gradlew, project, pack_version), cwd=REPO, check=True)
         # overrides/mods is zipped whole, so an older version's jar left there would ship two
         # copies of the same mod.
         for old in mods.glob(f"{archive}-*.jar"):
@@ -114,7 +120,7 @@ def main():
     if failed:
         sys.exit(1)
     build_resourcepack_zips()
-    build_own_mods()
+    build_own_mods(index["versionId"])
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(INDEX, "modrinth.index.json")
         if OVERRIDES.is_dir():

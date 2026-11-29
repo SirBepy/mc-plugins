@@ -18,5 +18,16 @@ class GradleVersionTest(unittest.TestCase):
         self.assertRegex(build.gradle_version(build.REPO / "treemod" / "build.gradle.kts"), r"^\d+\.\d+\.\d+$")
 
 
+class GradleBuildCommandTest(unittest.TestCase):
+    def test_the_pack_version_is_stamped_through_a_gradle_property(self):
+        cmd = build.gradle_build_command("gradlew", "treemod", "1.9.7")
+        self.assertEqual(cmd, ["gradlew", ":treemod:build", "-PpackVersion=1.9.7", "-q"])
+
+    def test_the_real_index_has_a_dotted_version_id_to_stamp(self):
+        import json
+        version = json.loads(build.INDEX.read_text(encoding="utf-8"))["versionId"]
+        self.assertRegex(version, r"^\d+(\.\d+)*$")
+
+
 if __name__ == "__main__":
     unittest.main()

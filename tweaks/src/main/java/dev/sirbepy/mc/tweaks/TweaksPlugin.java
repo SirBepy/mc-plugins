@@ -21,6 +21,7 @@ import dev.sirbepy.mc.tweaks.netherwishes.AutoReplant;
 import dev.sirbepy.mc.tweaks.netherwishes.HeartyFood;
 import dev.sirbepy.mc.tweaks.netherwishes.NetherWishesCommand;
 import dev.sirbepy.mc.tweaks.netherwishes.ZombieTruce;
+import dev.sirbepy.mc.tweaks.packnotice.PackNotice;
 import dev.sirbepy.mc.tweaks.restart.RestartCommand;
 import dev.sirbepy.mc.tweaks.restart.RestartCountdownManager;
 import dev.sirbepy.mc.tweaks.seagifts.SeaGifts;
@@ -63,6 +64,13 @@ public final class TweaksPlugin extends JavaPlugin {
         }
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 new ChangelogCommand(changelog, messages).registerInto(event.registrar()));
+        if (getConfig().getBoolean("modpack.enabled", true)) {
+            // Suppliers, not values, so the notice always reads what getConfig() holds now.
+            PackNotice packNotice = new PackNotice(this, messages,
+                    () -> getConfig().getString("modpack.latest-version"), () -> getConfig().getString("modpack.url"));
+            getServer().getPluginManager().registerEvents(packNotice, this);
+            getServer().getMessenger().registerIncomingPluginChannel(this, PackNotice.CHANNEL, packNotice);
+        }
         getServer().getPluginManager().registerEvents(new MinecartSpeedListener(), this);
         MinecartSpeedListener.applyToLoaded(getServer().getWorlds());
         getServer().getPluginManager().registerEvents(new PollosGunListener(this), this);

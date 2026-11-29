@@ -5,7 +5,7 @@ plugins {
     id("net.fabricmc.fabric-loom") version "1.18.4"
 }
 
-version = "1.0.6"
+version = "1.0.7"
 
 base {
     archivesName = "classes-tree"
@@ -44,10 +44,19 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = 25
 }
 
+// The modpack version this jar ships in, stamped by client/mrpack/build.py (-PpackVersion=...). "dev"
+// (any other build) reads as "not in a modpack", so the server tells that player nothing.
+val packVersion = providers.gradleProperty("packVersion").orElse("dev")
+
 tasks.processResources {
     val version = project.version
+    val pack = packVersion.get()
     inputs.property("version", version)
+    inputs.property("packVersion", pack)
     filesMatching("fabric.mod.json") {
         expand("version" to version)
+    }
+    filesMatching("pack-version.txt") {
+        expand("packVersion" to pack)
     }
 }

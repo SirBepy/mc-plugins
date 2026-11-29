@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -41,6 +42,7 @@ public final class TreeMod implements ClientModInitializer {
     /** Resent on every (re)connect, since the server forgets a disconnected player's version. */
     private static boolean helloSent = false;
     private static boolean guildHelloSent = false;
+    private static boolean packHelloSent = false;
 
     @Override
     public void onInitializeClient() {
@@ -54,9 +56,13 @@ public final class TreeMod implements ClientModInitializer {
         // /almanac as this screen instead of the chest menu.
         PayloadTypeRegistry.clientboundPlay().register(AlmanacPayload.TYPE, AlmanacPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(AlmanacPayload.TYPE, (payload, context) -> receiveAlmanac(context.client(), payload.json()));
+        // Registering the serverbound type is what makes this client announce tweaks:pack; only a server running
+        // the Tweaks plugin's modpack notice listens, so anywhere else canSend stays false and nothing is sent.
+        PayloadTypeRegistry.serverboundPlay().register(PackPayload.TYPE, PackPayload.CODEC);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             helloSent = false;
             guildHelloSent = false;
+            packHelloSent = false;
             HUD.clear();
         });
         HudOverlay overlay = new HudOverlay(HUD);
@@ -86,6 +92,10 @@ public final class TreeMod implements ClientModInitializer {
             if (!guildHelloSent && ClientPlayNetworking.canSend(GuildPayload.TYPE)) {
                 guildHelloSent = true;
                 sendGuild(guildHello());
+            }
+            if (!packHelloSent && ClientPlayNetworking.canSend(PackPayload.TYPE)) {
+                packHelloSent = true;
+                ClientPlayNetworking.send(new PackPayload(PackInfo.hello(modVersion(), PackInfo.packVersion()).toString()));
             }
             while (openKey.consumeClick()) {
                 // On a server without the Classes plugin nothing answers, so the key does nothing.
@@ -191,6 +201,11 @@ public final class TreeMod implements ClientModInitializer {
         JsonObject o = request("cast");
         o.addProperty("slot", slot);
         return o;
+    }
+
+    private static String modVersion() {
+        return FabricLoader.getInstance().getModContainer("classes_tree")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("");
     }
 
     private static JsonObject hello() {
