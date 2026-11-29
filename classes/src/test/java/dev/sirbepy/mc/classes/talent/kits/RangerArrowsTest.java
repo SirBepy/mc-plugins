@@ -363,6 +363,59 @@ class RangerArrowsTest extends KitTestBase {
         assertEquals(expBefore + 5, p.getTotalExperience());
     }
 
+    /**
+     * A Loyalty trident is still in flight when its kill lands. The drops wait until it is back in
+     * the thrower's hands, or they would fill the slot it left and displace it.
+     */
+    @Test
+    void homecomingGivesALoyaltyKillsDropsOnlyAfterTheTridentIsBack() {
+        PlayerMock p = ranger(25);
+        rank(p, "homecoming", 1);
+        Trident trident = throwTrident(p, 0);
+        trident.setLoyaltyLevel(3);
+
+        EntityDeathEvent death = killWith(trident, zombie(30), List.of(new ItemStack(Material.ROTTEN_FLESH)), 5);
+        assertTrue(death.getDrops().isEmpty(), "nothing left on the ground where it died");
+        assertFalse(p.getInventory().contains(Material.ROTTEN_FLESH), "trident is not back yet");
+
+        advance(10);
+        assertFalse(p.getInventory().contains(Material.ROTTEN_FLESH), "still flying home");
+
+        trident.remove();
+        p.getInventory().setItem(0, new ItemStack(Material.TRIDENT));
+        advance(4);
+        assertEquals(Material.TRIDENT, p.getInventory().getItem(0).getType(), "trident keeps its slot");
+        assertTrue(p.getInventory().containsAtLeast(new ItemStack(Material.ROTTEN_FLESH), 1));
+    }
+
+    @Test
+    void homecomingStopsWaitingForALoyaltyTridentThatNeverComesBack() {
+        PlayerMock p = ranger(25);
+        rank(p, "homecoming", 1);
+        Trident trident = throwTrident(p, 0);
+        trident.setLoyaltyLevel(1);
+        killWith(trident, zombie(30), List.of(new ItemStack(Material.BONE)), 0);
+
+        advance(100);
+        assertFalse(p.getInventory().contains(Material.BONE));
+        advance(110);
+        assertTrue(p.getInventory().contains(Material.BONE), "gave up waiting after 10 s");
+    }
+
+    @Test
+    void disablingTheKitHandsOverDropsStillWaitingOnATrident() {
+        PlayerMock p = ranger(25);
+        rank(p, "homecoming", 1);
+        Trident trident = throwTrident(p, 0);
+        trident.setLoyaltyLevel(1);
+        killWith(trident, zombie(30), List.of(new ItemStack(Material.BONE)), 0);
+        assertFalse(p.getInventory().contains(Material.BONE));
+
+        engine.stop();
+
+        assertTrue(p.getInventory().contains(Material.BONE), "plugin disable cancels the poll, so the drops must not be lost");
+    }
+
     @Test
     void homecomingWorksForArrowKillsToo() {
         PlayerMock p = ranger(25);

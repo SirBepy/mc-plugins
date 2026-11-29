@@ -166,4 +166,9 @@ final class RangerKit implements ClassKit {
         snares.enable();
         pack.enable();
     }
+
+    @Override
+    public void disable() {
+        kills.flush();
+    }
 }
