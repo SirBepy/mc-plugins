@@ -121,6 +121,77 @@ class BoardLayoutTest {
         assertTrue(master.cells().stream().noneMatch(c -> c.kind() == BoardLayout.Kind.WARP_HINT));
     }
 
+    // ---- expanding a card ----
+
+    @Test
+    void anOpenDailyGrowsAndPushesTheRestOfItsColumnDownByExactlyThatMuch() {
+        GuildData.Board b = board(5, true, true, true, false, false, true, false);
+        BoardLayout.Layout closed = BoardLayout.of(b);
+        BoardLayout.Layout open = BoardLayout.of(b, "daily1", 40);
+        assertEquals(BoardLayout.ROW_H + 40, cell(open, BoardLayout.Kind.DAILY, 1).h());
+        assertEquals(cell(closed, BoardLayout.Kind.DAILY, 0).y(), cell(open, BoardLayout.Kind.DAILY, 0).y(), "above stays put");
+        for (int i = 2; i < 5; i++) {
+            assertEquals(cell(closed, BoardLayout.Kind.DAILY, i).y() + 40, cell(open, BoardLayout.Kind.DAILY, i).y());
+        }
+        assertEquals(cell(closed, BoardLayout.Kind.WEEKLY, 0).y() + 40, cell(open, BoardLayout.Kind.WEEKLY, 0).y());
+        assertEquals(cell(closed, BoardLayout.Kind.BOUNTY, 0).y(), cell(open, BoardLayout.Kind.BOUNTY, 0).y(), "the other column is untouched");
+        assertTrue(open.height() >= closed.height());
+    }
+
+    @Test
+    void anOpenRightCardPushesTheCardsBelowItAndTheOverlapFreeLayoutHolds() {
+        GuildData.Board b = board(5, true, true, true, true, true, true, true);
+        BoardLayout.Layout closed = BoardLayout.of(b);
+        BoardLayout.Layout open = BoardLayout.of(b, "grand", 30);
+        assertEquals(cell(closed, BoardLayout.Kind.FEATURED, 0).y() + 30, cell(open, BoardLayout.Kind.FEATURED, 0).y());
+        assertEquals(cell(closed, BoardLayout.Kind.TRIAL, 0).y() + 30, cell(open, BoardLayout.Kind.TRIAL, 0).y());
+        assertEquals(cell(closed, BoardLayout.Kind.BOUNTY, 0).y(), cell(open, BoardLayout.Kind.BOUNTY, 0).y());
+        for (BoardLayout.Cell a : open.cells()) {
+            for (BoardLayout.Cell c : open.cells()) {
+                if (a == c) continue;
+                boolean apart = a.x() + a.w() <= c.x() || c.x() + c.w() <= a.x() || a.y() + a.h() <= c.y() || c.y() + c.h() <= a.y();
+                assertTrue(apart, a.kind() + " overlaps " + c.kind());
+            }
+            assertTrue(a.y() + a.h() <= open.height() - BoardLayout.BOTTOM_PAD, a.kind() + " inside the height");
+        }
+    }
+
+    @Test
+    void anOpenCardTallerThanTheOtherColumnGrowsThePanel() {
+        GuildData.Board b = board(1, false, true, false, false, false, false, false);
+        assertTrue(BoardLayout.of(b, "daily0", 200).height() > BoardLayout.of(b).height() + 150);
+    }
+
+    @Test
+    void anUnknownOrEmptyOpenIdChangesNothing() {
+        GuildData.Board b = board(5, true, true, true, true, true, true, false);
+        BoardLayout.Layout closed = BoardLayout.of(b);
+        assertEquals(closed, BoardLayout.of(b, "", 50));
+        assertEquals(closed, BoardLayout.of(b, "nope", 50));
+    }
+
+    @Test
+    void anOpenCardsWholeBodyIsStillThatCardsHitArea() {
+        GuildData.Board b = board(5, true, true, true, false, false, true, false);
+        BoardLayout.Layout open = BoardLayout.of(b, "bounty", 44);
+        BoardLayout.Cell c = cell(open, BoardLayout.Kind.BOUNTY, 0);
+        assertEquals("bounty", open.idAt(c.x() + 10, c.y() + c.h() - 2));
+        assertEquals("grand", open.idAt(c.x() + 10, c.y() + c.h() + BoardLayout.BIG_GAP + 2), "the next card starts right after");
+    }
+
+    @Test
+    void onlyContractsEventsAndThePromotionOpenInPlace() {
+        for (BoardLayout.Kind k : BoardLayout.Kind.values()) {
+            boolean expect = switch (k) {
+                case DAILY, WEEKLY, BOUNTY, GRAND, FEATURED, TRIAL -> true;
+                default -> false;
+            };
+            assertEquals(expect, BoardLayout.expandable(k), k.toString());
+        }
+        assertEquals(BoardLayout.ROW_H, BoardLayout.baseHeight(BoardLayout.Kind.DAILY));
+        assertEquals(BoardLayout.BIG_H, BoardLayout.baseHeight(BoardLayout.Kind.TRIAL));
+    }
+
     // ---- hit-testing ----
 
     @Test

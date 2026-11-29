@@ -450,8 +450,18 @@ featured commission and a running activity under SERVER EVENTS on the right, and
 reputation to the next rank and today's limits; footer buttons for Commissions, The Guild and (Guildmaster
 only) the Office. The data is a `"board"` object on the main snapshot (`GuildBoard`): numbers, states
 (`progress`, `ready`, `done`, `locked`) and item ids, plus titles and time-left strings; every entry's `id`
-is a flat row's id, so tooltips and clicks are the same rows as before, including right-click to reroll a
-daily.
+is a flat row's id, so clicks are the same rows as before, including right-click to reroll a daily.
+
+**Click to open (treemod 1.0.7).** The hover tooltip was too long and never showed the quest's own wording,
+so a left-click on a daily, the weekly, the bounty, the Grand Quest, the featured commission or the promotion
+card opens it in place (`BoardDetail`): the card grows, the cards below move down, one card is open at a time
+and a second click closes it. The open card shows the full title wrapped (the title is the quest text, e.g.
+"Clear 12 Zombies from the roads"), then only progress, reward and what to do next (hand it in at the Guild
+Hall, who won a bounty, the trial's parts and time left, the daily's rerolls left), and a green button when
+a click would do something (claim, claim share, begin or complete the trial). Right-click still rerolls a
+daily. The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
+guild screen, and the main one for a server or snapshot without a board) and the chest menus are
+unchanged: a chest item already carries the full title as its name.
 
 - The mod says `{"op":"hello","v":2}` on join. The server sends the `board` only to a client whose hello
   was `>= 2`, and falls back to the flat rows if the board would push the snapshot over Paper's plugin
@@ -482,5 +492,6 @@ daily.
 - `GuildChannelTest` covers the board: no board without hello `v2`, only on the main screen, every entry
   pointing at a flat row, states and rewards, the Guildmaster's office flag, the over-limit fallback.
   Mod side (`:treemod:test`): `GuildDataTest` (board parse), `BoardLayoutTest` (placement, hit-testing,
-  scaling, bars and text) and `RawJsonPayloadTest` (codec round trip of a board snapshot).
+  scaling, an open card pushing the column down, bars and text), `BoardDetailTest` (what an open card
+  shows per state, wrapping, the button's box) and `RawJsonPayloadTest` (codec round trip of a board snapshot).
 - Not testable by Claude: how menus look in a real 26.3 client.

@@ -20,8 +20,10 @@ import java.util.Map;
  * progress as bigger cards on the right, each with an item icon, a progress bar, its reward and a
  * ready/done badge, in the same walnut-and-gold panel as {@link GuildScreen}. Used only when the server
  * sent a {@link GuildData.Board}; {@link GuildScreen} stays the fallback for every other screen and for a
- * server without one. Placement and hit-testing are {@link BoardLayout}; tooltips and click requests come
- * from the snapshot's flat rows, found by each cell's id, so this screen holds no Guild rules.
+ * server without one. Placement and hit-testing are {@link BoardLayout}. A left-click on a contract, event
+ * or promotion card opens it in place (one at a time, {@link BoardDetail}: the full quest text, then the
+ * essentials, then a button when there is something to send) instead of a hover tooltip; click requests
+ * come from the snapshot's flat rows, found by each cell's id, so this screen holds no Guild rules.
  */
 public final class GuildBoardScreen extends ScaledRowScreen {
 
@@ -35,7 +37,10 @@ public final class GuildBoardScreen extends ScaledRowScreen {
 
     private final GuildData data;
     private final GuildData.Board board;
-    private final BoardLayout.Layout layout;
+    private BoardLayout.Layout layout;
+    /** The row id of the one card showing its detail ("" when none) and that detail; in memory only, a fresh snapshot closes it. */
+    private String open = "";
+    private BoardDetail.Detail detail;
     private final Map<String, GuildData.Row> rows = new HashMap<>();
     private final Map<String, ItemStack> items = new HashMap<>();
 
@@ -110,12 +115,13 @@ public final class GuildBoardScreen extends ScaledRowScreen {
 
         TreeScreen.frame(g, BoardLayout.W, panelHeight);
         for (BoardLayout.Cell cell : layout.cells()) {
-            boolean hot = cell == hovered && clickable(cell.id());
+            boolean hot = cell == hovered && (clickable(cell.id()) || BoardLayout.expandable(cell.kind()));
             switch (cell.kind()) {
                 case HEADER -> header(g, cell);
                 case DAILY_SECTION -> section(g, cell, "TODAY", DAILY, BoardLayout.dailySummary(board.dailies()));
                 case WEEKLY_SECTION -> section(g, cell, "THIS WEEK", WEEKLY, "");
-                case EVENTS_SECTION -> section(g, cell, "SERVER EVENTS", BOUNTY, "");
+                // Doubles as the one hint that the cards open on click.
+                case EVENTS_SECTION -> section(g, cell, "SERVER EVENTS", BOUNTY, "click a card");
                 case PROMO_SECTION -> section(g, cell, "PROMOTION", TreeScreen.BRIGHT_GOLD,
                         board.next().isEmpty() ? "" : "to " + board.next() + "-Rank");
                 case DAILY -> compact(g, cell, board.dailies().get(cell.index()), DAILY, hot);
@@ -130,10 +136,13 @@ public final class GuildBoardScreen extends ScaledRowScreen {
                 case OFFICE_BUTTON -> button(g, cell, Items.LECTERN, "Guildmaster's Office", TreeScreen.BRIGHT_GOLD, hot);
                 case WARP_HINT -> hint(g, cell);
             }
+            if (isOpen(cell)) body(g, cell, mx, my);
         }
         g.pose().popMatrix();
 
-        if (hovered != null && rows.containsKey(hovered.id())) {
+        // The cards that expand on click carry their text in the card itself; a tooltip stays only for the
+        // header and the footer buttons, whose lines are short.
+        if (hovered != null && !BoardLayout.expandable(hovered.kind()) && rows.containsKey(hovered.id())) {
             GuildScreen.tooltip(g, font, rows.get(hovered.id()).lines(), mouseX, mouseY);
         }
     }
@@ -141,12 +150,86 @@ public final class GuildBoardScreen extends ScaledRowScreen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         place();
-        String id = layout.idAt(localX(event.x()), localY(event.y()));
-        if (!id.isEmpty() && clickable(id) && GuildScreen.clickButton(event.button())) {
-            GuildScreen.sendClick(data.screen(), id, event.button());
+        double mx = localX(event.x()), my = localY(event.y());
+        BoardLayout.Cell cell = layout.cellAt(mx, my);
+        if (cell != null && BoardLayout.expandable(cell.kind())) {
+            if (event.button() == TreeScreen.LEFT_BUTTON) {
+                if (isOpen(cell) && detail.hasAction() && BoardDetail.actionRect(cell).contains(mx, my)) {
+                    if (clickable(cell.id())) GuildScreen.sendClick(data.screen(), cell.id(), event.button());
+                } else {
+                    toggle(cell);
+                }
+                return true;
+            }
+            // Right-click still rerolls a daily: the server owns what it does, the card only opens on left-click.
+            if (clickable(cell.id()) && GuildScreen.clickButton(event.button())) {
+                GuildScreen.sendClick(data.screen(), cell.id(), event.button());
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+        if (cell != null && clickable(cell.id()) && GuildScreen.clickButton(event.button())) {
+            GuildScreen.sendClick(data.screen(), cell.id(), event.button());
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    // ---- expanding a card ----
+
+    private boolean isOpen(BoardLayout.Cell cell) {
+        return detail != null && !open.isEmpty() && open.equals(cell.id());
+    }
+
+    /** Opens {@code cell}'s detail, closing any other (one at a time); a click on the open card closes it. */
+    private void toggle(BoardLayout.Cell cell) {
+        if (isOpen(cell)) {
+            open = "";
+            detail = null;
+            layout = BoardLayout.of(board);
+            return;
+        }
+        detail = detailFor(cell);
+        open = cell.id();
+        layout = BoardLayout.of(board, open, detail.height());
+    }
+
+    private BoardDetail.Detail detailFor(BoardLayout.Cell c) {
+        int textW = BoardDetail.textWidth(c.w());
+        return switch (c.kind()) {
+            case DAILY -> BoardDetail.contract(c.kind(), board.dailies().get(c.index()), board, textW, font::width);
+            case WEEKLY -> BoardDetail.contract(c.kind(), board.weekly(), board, textW, font::width);
+            case BOUNTY -> BoardDetail.contract(c.kind(), board.bounty(), board, textW, font::width);
+            case FEATURED -> BoardDetail.contract(c.kind(), board.featured(), board, textW, font::width);
+            case GRAND -> BoardDetail.grand(board.grand(), textW, font::width);
+            case TRIAL -> BoardDetail.trial(board.trial(), board,
+                    rows.containsKey(c.id()) ? rows.get(c.id()).lines() : java.util.List.of(), textW, font::width);
+            default -> throw new IllegalStateException("not expandable: " + c.kind());
+        };
+    }
+
+    /** The open card's extra body under its normal content: the quest text, the essentials, then the action button. */
+    private void body(GuiGraphicsExtractor g, BoardLayout.Cell c, double mx, double my) {
+        int top = c.y() + BoardLayout.baseHeight(c.kind());
+        g.fill(c.x() + BoardDetail.TEXT_PAD, top, c.x() + c.w() - BoardDetail.TEXT_PAD, top + 1, TreeScreen.GOLD_SHADE);
+        int y = top + BoardDetail.PAD_TOP;
+        for (BoardDetail.Line line : detail.lines()) {
+            int color = switch (line.tone()) {
+                case TITLE -> 0xFFFFE08A;
+                case BODY -> TreeScreen.TEXT;
+                case DIM -> TreeScreen.TEXT_DIM;
+                case GOOD -> CLAIM_BG;
+            };
+            g.text(font, line.text(), c.x() + BoardDetail.TEXT_PAD, y, color, false);
+            y += BoardDetail.LINE_H;
+        }
+        if (detail.hasAction()) {
+            BoardDetail.Rect r = BoardDetail.actionRect(c);
+            boolean over = r.contains(mx, my);
+            g.fill(r.x() - 1, r.y() - 1, r.x() + r.w() + 1, r.y() + r.h() + 1, CLAIM_TEXT);
+            g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), over ? 0xFFA6FFA6 : CLAIM_BG);
+            g.centeredText(font, detail.action(), r.x() + r.w() / 2, r.y() + r.h() / 2 - 4, CLAIM_TEXT);
+        }
     }
 
     // ---- header and section labels ----

@@ -59,7 +59,32 @@ final class BoardLayout {
     private BoardLayout() {
     }
 
+    /** The cards a click opens in place instead of sending to the server: contracts, server events and the promotion. */
+    static boolean expandable(Kind kind) {
+        return switch (kind) {
+            case DAILY, WEEKLY, BOUNTY, GRAND, FEATURED, TRIAL -> true;
+            default -> false;
+        };
+    }
+
+    /** A card's height while closed. */
+    static int baseHeight(Kind kind) {
+        return switch (kind) {
+            case DAILY, WEEKLY -> ROW_H;
+            case ACTIVITY -> NOTE_H;
+            default -> BIG_H;
+        };
+    }
+
     static Layout of(GuildData.Board b) {
+        return of(b, "", 0);
+    }
+
+    /**
+     * The board with the card whose row id is {@code openId} grown by {@code openExtra} pixels (its expanded
+     * body), everything below it in its column pushed down; an id that matches no card changes nothing.
+     */
+    static Layout of(GuildData.Board b, String openId, int openExtra) {
         List<Cell> cells = new ArrayList<>();
         cells.add(new Cell(Kind.HEADER, 0, "profile", PAD, HEADER_Y, W - 2 * PAD, HEADER_H));
 
@@ -68,16 +93,18 @@ final class BoardLayout {
             cells.add(new Cell(Kind.DAILY_SECTION, 0, "", LEFT_X, ly, LEFT_W, SECTION_H));
             ly += SECTION_H + SECTION_GAP;
             for (int i = 0; i < b.dailies().size(); i++) {
-                cells.add(new Cell(Kind.DAILY, i, b.dailies().get(i).id(), LEFT_X, ly, LEFT_W, ROW_H));
-                ly += ROW_H + ROW_GAP;
+                int h = ROW_H + extra(b.dailies().get(i).id(), openId, openExtra);
+                cells.add(new Cell(Kind.DAILY, i, b.dailies().get(i).id(), LEFT_X, ly, LEFT_W, h));
+                ly += h + ROW_GAP;
             }
         }
         if (b.weekly() != null) {
             ly += SECTION_SPACE;
             cells.add(new Cell(Kind.WEEKLY_SECTION, 0, "", LEFT_X, ly, LEFT_W, SECTION_H));
             ly += SECTION_H + SECTION_GAP;
-            cells.add(new Cell(Kind.WEEKLY, 0, b.weekly().id(), LEFT_X, ly, LEFT_W, ROW_H));
-            ly += ROW_H + ROW_GAP;
+            int h = ROW_H + extra(b.weekly().id(), openId, openExtra);
+            cells.add(new Cell(Kind.WEEKLY, 0, b.weekly().id(), LEFT_X, ly, LEFT_W, h));
+            ly += h + ROW_GAP;
         }
 
         int ry = BODY_TOP;
@@ -85,16 +112,19 @@ final class BoardLayout {
             cells.add(new Cell(Kind.EVENTS_SECTION, 0, "", RIGHT_X, ry, RIGHT_W, SECTION_H));
             ry += SECTION_H + SECTION_GAP;
             if (b.bounty() != null) {
-                cells.add(new Cell(Kind.BOUNTY, 0, b.bounty().id(), RIGHT_X, ry, RIGHT_W, BIG_H));
-                ry += BIG_H + BIG_GAP;
+                int h = BIG_H + extra(b.bounty().id(), openId, openExtra);
+                cells.add(new Cell(Kind.BOUNTY, 0, b.bounty().id(), RIGHT_X, ry, RIGHT_W, h));
+                ry += h + BIG_GAP;
             }
             if (b.grand() != null) {
-                cells.add(new Cell(Kind.GRAND, 0, b.grand().id(), RIGHT_X, ry, RIGHT_W, BIG_H));
-                ry += BIG_H + BIG_GAP;
+                int h = BIG_H + extra(b.grand().id(), openId, openExtra);
+                cells.add(new Cell(Kind.GRAND, 0, b.grand().id(), RIGHT_X, ry, RIGHT_W, h));
+                ry += h + BIG_GAP;
             }
             if (b.featured() != null) {
-                cells.add(new Cell(Kind.FEATURED, 0, b.featured().id(), RIGHT_X, ry, RIGHT_W, BIG_H));
-                ry += BIG_H + BIG_GAP;
+                int h = BIG_H + extra(b.featured().id(), openId, openExtra);
+                cells.add(new Cell(Kind.FEATURED, 0, b.featured().id(), RIGHT_X, ry, RIGHT_W, h));
+                ry += h + BIG_GAP;
             }
             if (b.activity() != null) {
                 cells.add(new Cell(Kind.ACTIVITY, 0, b.activity().id(), RIGHT_X, ry, RIGHT_W, NOTE_H));
@@ -105,8 +135,9 @@ final class BoardLayout {
             if (ry > BODY_TOP) ry += SECTION_SPACE;
             cells.add(new Cell(Kind.PROMO_SECTION, 0, "", RIGHT_X, ry, RIGHT_W, SECTION_H));
             ry += SECTION_H + SECTION_GAP;
-            cells.add(new Cell(Kind.TRIAL, 0, b.trial().id(), RIGHT_X, ry, RIGHT_W, BIG_H));
-            ry += BIG_H + BIG_GAP;
+            int h = BIG_H + extra(b.trial().id(), openId, openExtra);
+            cells.add(new Cell(Kind.TRIAL, 0, b.trial().id(), RIGHT_X, ry, RIGHT_W, h));
+            ry += h + BIG_GAP;
         }
 
         int fy = Math.max(ly, ry) + FOOTER_GAP;
@@ -124,6 +155,10 @@ final class BoardLayout {
             cells.add(new Cell(Kind.WARP_HINT, 0, "", RIGHT_X, fy, RIGHT_W, BUTTON_H));
         }
         return new Layout(List.copyOf(cells), fy + BUTTON_H + BOTTOM_PAD);
+    }
+
+    private static int extra(String id, String openId, int openExtra) {
+        return !openId.isEmpty() && openId.equals(id) ? openExtra : 0;
     }
 
     // ---- small pure helpers the screen draws with ----

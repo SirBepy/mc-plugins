@@ -1,0 +1,196 @@
+package dev.sirbepy.mc.treemod;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.function.ToIntFunction;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** What an opened card shows: the whole quest text first, the essentials after, never a wall of text. */
+class BoardDetailTest {
+
+    private static final ToIntFunction<String> SIX = s -> s.length() * 6;
+    private static final int TEXT_W = 190;
+
+    private static GuildData.Entry entry(String title, String state, int progress, int goal) {
+        return new GuildData.Entry("daily0", "daily", title, "minecraft:stone", "C", progress, goal, false, state,
+                35, 14, 1, false, "", "");
+    }
+
+    private static GuildData.Board board(int rerolls) {
+        return new GuildData.Board("C", 0xFF55FFFF, "Alice", "B", 612, 1000, 31, 45, 40, 2000, 2, 15, rerolls, 2, false,
+                "/warp guild", List.of(), null, null, null, null, null, null);
+    }
+
+    private static List<String> texts(BoardDetail.Detail d) {
+        return d.lines().stream().map(BoardDetail.Line::text).toList();
+    }
+
+    @Test
+    void theFullQuestTextComesFirstWrappedAndNeverClipped() {
+        String title = "Deliver 16 Bread to the Guild kitchen and tell the cook the baker sent you";
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.DAILY, entry(title, "progress", 3, 16), board(1), TEXT_W, SIX);
+        List<BoardDetail.Line> lines = d.lines();
+        StringBuilder joined = new StringBuilder();
+        int i = 0;
+        while (i < lines.size() && lines.get(i).tone() == BoardDetail.Tone.TITLE) {
+            assertTrue(SIX.applyAsInt(lines.get(i).text()) <= TEXT_W, "wrapped to the card: " + lines.get(i).text());
+            joined.append(joined.isEmpty() ? "" : " ").append(lines.get(i).text());
+            i++;
+        }
+        assertTrue(i >= 2, "a long title takes more than one line");
+        assertEquals(title, joined.toString());
+        assertFalse(joined.toString().contains("..."));
+    }
+
+    @Test
+    void anInProgressContractShowsProgressRewardAndWhatToDoNextAndNothingElse() {
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "progress", 7, 24), board(2), TEXT_W, SIX);
+        List<String> t = texts(d);
+        assertEquals("Mine 24 Coal Ore", t.get(0));
+        assertEquals("Progress: 7/24", t.get(1));
+        assertEquals("Reward: 35 coins, +14 reputation, +1 level", t.get(2));
+        assertTrue(String.join(" ", t).contains("/warp guild"), "says where to hand it in");
+        assertTrue(String.join(" ", t).contains("2 rerolls left"));
+        assertEquals("", d.action(), "nothing to claim yet");
+        assertTrue(t.size() <= 8, "no wall of text: " + t);
+    }
+
+    @Test
+    void aReadyContractOffersTheClaimButtonAndADoneOneOffersNothing() {
+        BoardDetail.Detail ready = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "ready", 24, 24), board(0), TEXT_W, SIX);
+        assertEquals("Claim reward", ready.action());
+        assertTrue(ready.lines().stream().anyMatch(l -> l.tone() == BoardDetail.Tone.GOOD));
+        BoardDetail.Detail done = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "done", 24, 24), board(0), TEXT_W, SIX);
+        assertEquals("", done.action());
+        assertTrue(texts(done).contains("Completed. The Guild thanks you."));
+        assertFalse(texts(done).stream().anyMatch(s -> s.startsWith("Reward")), "a finished contract hides its reward");
+    }
+
+    @Test
+    void noRerollHintWhenNoneAreLeftOrForTheWeekly() {
+        BoardDetail.Detail none = BoardDetail.contract(BoardLayout.Kind.DAILY, entry("Mine 24 Coal Ore", "progress", 1, 24), board(0), TEXT_W, SIX);
+        assertFalse(String.join(" ", texts(none)).contains("reroll"));
+        BoardDetail.Detail weekly = BoardDetail.contract(BoardLayout.Kind.WEEKLY, entry("Slay a boss", "progress", 0, 1), board(3), TEXT_W, SIX);
+        assertFalse(String.join(" ", texts(weekly)).contains("reroll"));
+    }
+
+    @Test
+    void aVisitContractReadsFoundOrNotFound() {
+        GuildData.Entry visit = new GuildData.Entry("daily1", "daily", "Find a woodland mansion", null, "B", 0, 1, true,
+                "progress", 0, 0, 0, false, "", "");
+        assertTrue(texts(BoardDetail.contract(BoardLayout.Kind.DAILY, visit, board(0), TEXT_W, SIX)).contains("Status: not found yet"));
+    }
+
+    @Test
+    void aBountyTellsWhenItEndsWhoWonItOrWhoMayTakeIt() {
+        GuildData.Entry live = new GuildData.Entry("bounty", "", "Slay 6 Wardens", null, "A", 2, 6, false, "progress", 500, 30, 2, false, "3h 10m", "");
+        List<String> t = texts(BoardDetail.contract(BoardLayout.Kind.BOUNTY, live, board(0), TEXT_W, SIX));
+        assertTrue(String.join(" ", t).contains("Ends in 3h 10m."));
+        GuildData.Entry won = new GuildData.Entry("bounty", "", "Slay 6 Wardens", null, "A", 6, 6, false, "done", 500, 30, 2, false, "", "Bob");
+        assertTrue(texts(BoardDetail.contract(BoardLayout.Kind.BOUNTY, won, board(0), TEXT_W, SIX)).contains("Claimed by Bob."));
+        GuildData.Entry locked = new GuildData.Entry("bounty", "", "Slay 6 Wardens", null, "A", 0, 6, false, "locked", 500, 30, 2, false, "", "");
+        assertTrue(texts(BoardDetail.contract(BoardLayout.Kind.BOUNTY, locked, board(0), TEXT_W, SIX)).contains("Open to A-Rank and up."));
+    }
+
+    @Test
+    void theGrandQuestShowsTheTeamTotalYourShareAndTheClaim() {
+        GuildData.Grand q = new GuildData.Grand("grand", "The Great Harvest", "minecraft:hay_block", 2000, 2000, 310, 40, "ready", 150, 30, 3);
+        BoardDetail.Detail d = BoardDetail.grand(q, TEXT_W, SIX);
+        assertEquals("The Great Harvest", texts(d).get(0));
+        assertTrue(texts(d).contains("Together: 2,000 / 2,000"));
+        assertTrue(texts(d).contains("Yours: 310 (40 earns a share)"));
+        assertEquals("Claim share", d.action());
+        BoardDetail.Detail open = BoardDetail.grand(new GuildData.Grand("grand", "The Great Harvest", null, 1240, 2000, 10, 40, "progress", 150, 30, 3), TEXT_W, SIX);
+        assertEquals("", open.action());
+    }
+
+    @Test
+    void aTrialShowsItsPartsFromTheRowLinesAndOnlyTheEssentialLines() {
+        List<String> rowLines = List.of("Promotion Trial for B-Rank", "", "!- Defeat 10 Skeletons: 10 / 10", "- Mine 20 Gold Ore: 3 / 20",
+                "", "Dying wipes this trial's progress.", "Time left: 2d 4h", "Reward: 500 coins, +60 reputation, and the rank", "",
+                "Finish every part, then click here");
+        GuildData.Trial t = new GuildData.Trial("trial", "Trial of the Deep", "active", 13, 30, "2d 4h");
+        BoardDetail.Detail d = BoardDetail.trial(t, board(0), rowLines, TEXT_W, SIX);
+        List<String> texts = texts(d);
+        assertEquals("Trial of the Deep", texts.get(0));
+        assertTrue(texts.contains("- Defeat 10 Skeletons: 10 / 10"));
+        assertTrue(texts.contains("- Mine 20 Gold Ore: 3 / 20"));
+        assertTrue(texts.contains("Time left: 2d 4h"));
+        assertFalse(texts.contains("Promotion Trial for B-Rank"), "the header line is not repeated");
+        assertEquals("", d.action());
+        BoardDetail.Detail ready = BoardDetail.trial(new GuildData.Trial("trial", "Trial of the Deep", "ready", 30, 30, "2d"), board(0), rowLines, TEXT_W, SIX);
+        assertEquals("Complete trial", ready.action());
+    }
+
+    @Test
+    void anAvailableTrialListsWhatItAsksAndOffersToBegin() {
+        List<String> rowLines = List.of("You have earned the right to attempt it.", "", "- Defeat the Warden", "- Without dying: a death wipes its progress",
+                "", "You get 7 days once you begin.", "", "!Click to begin");
+        BoardDetail.Detail d = BoardDetail.trial(new GuildData.Trial("trial", "Promotion Trial: Warden Hunt", "available", 0, 0, ""),
+                board(0), rowLines, TEXT_W, SIX);
+        assertTrue(texts(d).contains("- Defeat the Warden"));
+        assertTrue(texts(d).contains("You get 7 days once you begin."));
+        assertEquals("Begin trial", d.action());
+    }
+
+    @Test
+    void aLockedTrialSaysHowFarOffItIs() {
+        BoardDetail.Detail d = BoardDetail.trial(new GuildData.Trial("trial", "Next: B-Rank Adventurer", "locked", 0, 0, ""),
+                board(0), List.of(), TEXT_W, SIX);
+        assertTrue(texts(d).contains("Reputation: 612 / 1,000"));
+        assertTrue(texts(d).contains("Contracts: 31 / 45"));
+        assertEquals("", d.action());
+    }
+
+    @Test
+    void theExpandedHeightCountsEveryLineAndTheButton() {
+        BoardDetail.Detail plain = new BoardDetail.Detail(List.of(new BoardDetail.Line("a", BoardDetail.Tone.BODY),
+                new BoardDetail.Line("b", BoardDetail.Tone.BODY)), "");
+        BoardDetail.Detail withButton = new BoardDetail.Detail(plain.lines(), "Claim");
+        assertEquals(BoardDetail.PAD_TOP + 2 * BoardDetail.LINE_H + BoardDetail.PAD_BOTTOM, plain.height());
+        assertEquals(plain.height() + BoardDetail.ACTION_GAP + BoardDetail.ACTION_H, withButton.height());
+    }
+
+    @Test
+    void theActionButtonSitsInsideTheBottomOfTheOpenCardBelowTheLastLine() {
+        GuildData.Board b = board(0);
+        GuildData.Entry e = entry("Mine 24 Coal Ore", "ready", 24, 24);
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.BOUNTY, e, b, TEXT_W, SIX);
+        BoardLayout.Cell closed = new BoardLayout.Cell(BoardLayout.Kind.BOUNTY, 0, "bounty", 100, 50, 168, BoardLayout.BIG_H);
+        BoardLayout.Cell open = new BoardLayout.Cell(BoardLayout.Kind.BOUNTY, 0, "bounty", 100, 50, 168, BoardLayout.BIG_H + d.height());
+        BoardDetail.Rect r = BoardDetail.actionRect(open);
+        assertTrue(r.x() >= open.x() && r.x() + r.w() <= open.x() + open.w());
+        assertTrue(r.y() + r.h() <= open.y() + open.h());
+        int bodyTextEnd = closed.y() + closed.h() + BoardDetail.PAD_TOP + d.lines().size() * BoardDetail.LINE_H;
+        assertTrue(r.y() >= bodyTextEnd, "the button does not cover the text");
+        assertTrue(r.contains(r.x() + 1, r.y() + 1));
+        assertFalse(r.contains(r.x() + r.w(), r.y()));
+    }
+
+    // ---- wrap ----
+
+    @Test
+    void wrapBreaksAtSpacesAndKeepsEveryWord() {
+        List<String> lines = BoardDetail.wrap("aaa bbb ccc ddd", 7 * 6, SIX);
+        assertEquals(List.of("aaa bbb", "ccc ddd"), lines);
+    }
+
+    @Test
+    void wrapSplitsAWordWiderThanTheLineInsteadOfOverflowing() {
+        List<String> lines = BoardDetail.wrap("supercalifragilistic", 8 * 6, SIX);
+        assertTrue(lines.size() >= 3);
+        for (String l : lines) assertTrue(SIX.applyAsInt(l) <= 8 * 6, l);
+        assertEquals("supercalifragilistic", String.join("", lines));
+    }
+
+    @Test
+    void wrapOfNothingIsNoLines() {
+        assertTrue(BoardDetail.wrap("", 100, SIX).isEmpty());
+        assertTrue(BoardDetail.wrap(null, 100, SIX).isEmpty());
+        assertEquals(List.of("one line"), BoardDetail.wrap("one line", 100, SIX));
+    }
+}

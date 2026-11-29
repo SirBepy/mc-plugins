@@ -1,0 +1,220 @@
+package dev.sirbepy.mc.treemod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
+
+/**
+ * What a clicked card on the wide board opens into: the quest's full text first (wrapped, never clipped),
+ * then only the essentials (progress, reward, what to do next) and, when the click would do something on the
+ * server, one action button. Free of Minecraft types like {@link BoardLayout}, which gives the expanded card
+ * its extra height; {@link GuildBoardScreen} only draws the lines. Every number and title comes from the
+ * snapshot's board object; only the trial's multi-part objectives are read from the flat row's lines, since
+ * the board object does not carry them.
+ */
+final class BoardDetail {
+
+    static final int LINE_H = 10, PAD_TOP = 5, PAD_BOTTOM = 5, TEXT_PAD = 7, ACTION_H = 14, ACTION_GAP = 3;
+
+    /** How the screen colours a line: the quest text, plain facts, secondary hints, good news. */
+    enum Tone { TITLE, BODY, DIM, GOOD }
+
+    record Line(String text, Tone tone) {
+    }
+
+    /** {@code action} is the button label, empty when the card has nothing to send. */
+    record Detail(List<Line> lines, String action) {
+        boolean hasAction() {
+            return !action.isEmpty();
+        }
+
+        /** Pixels the card grows by when open. */
+        int height() {
+            return PAD_TOP + lines.size() * LINE_H + (hasAction() ? ACTION_GAP + ACTION_H : 0) + PAD_BOTTOM;
+        }
+    }
+
+    /** A hit box in the board's local coordinates. */
+    record Rect(int x, int y, int w, int h) {
+        boolean contains(double px, double py) {
+            return px >= x && px < x + w && py >= y && py < y + h;
+        }
+    }
+
+    private BoardDetail() {
+    }
+
+    /** The action button's box inside an expanded card: along its bottom edge, inside the text margins. */
+    static Rect actionRect(BoardLayout.Cell c) {
+        return new Rect(c.x() + TEXT_PAD, c.y() + c.h() - PAD_BOTTOM - ACTION_H, c.w() - 2 * TEXT_PAD, ACTION_H);
+    }
+
+    /** The width the card's text may use. */
+    static int textWidth(int cardWidth) {
+        return cardWidth - 2 * TEXT_PAD;
+    }
+
+    // ---- the cards ----
+
+    /** A daily, weekly, bounty or featured commission; {@code kind} says which. */
+    static Detail contract(BoardLayout.Kind kind, GuildData.Entry e, GuildData.Board b, int textW, ToIntFunction<String> width) {
+        List<Line> out = new ArrayList<>();
+        title(out, e.title(), textW, width);
+        String state = e.state();
+        boolean contract = kind == BoardLayout.Kind.DAILY || kind == BoardLayout.Kind.WEEKLY;
+        String action = "";
+        if ("locked".equals(state)) {
+            out.add(new Line(kind == BoardLayout.Kind.BOUNTY ? "Open to " + e.rank() + "-Rank and up." : "Not open to you.", Tone.DIM));
+        } else if ("done".equals(state)) {
+            out.add(new Line(kind == BoardLayout.Kind.BOUNTY ? "Claimed by " + e.claimedBy() + "." : "Completed. The Guild thanks you.", Tone.DIM));
+        } else {
+            out.add(new Line(e.visit() ? "Status: " + BoardLayout.progressText(e) : "Progress: " + BoardLayout.progressText(e), Tone.BODY));
+            out.add(new Line(rewardLine(e.coins(), e.repReward(), e.levels(), e.bundle()), Tone.BODY));
+            if ("ready".equals(state)) {
+                if (contract) {
+                    wrap(out, "Done. Hand it in at the Guild Hall: " + b.warp(), Tone.GOOD, textW, width);
+                    action = "Claim reward";
+                } else {
+                    out.add(new Line("Done. Ready to claim.", Tone.GOOD));
+                    action = "Claim reward";
+                }
+            } else if (kind == BoardLayout.Kind.BOUNTY) {
+                wrap(out, "First to finish and claim it wins." + (e.endsIn().isEmpty() ? "" : " Ends in " + e.endsIn() + "."),
+                        Tone.DIM, textW, width);
+            } else if (kind == BoardLayout.Kind.FEATURED) {
+                out.add(new Line("Claim it here when you are done.", Tone.DIM));
+            } else {
+                wrap(out, "Then hand it in at the Guild Hall: " + b.warp(), Tone.DIM, textW, width);
+                if (kind == BoardLayout.Kind.DAILY && b.rerolls() > 0) {
+                    wrap(out, "Right-click at the desk for a different one (" + b.rerolls() + " rerolls left).", Tone.DIM, textW, width);
+                }
+            }
+        }
+        return new Detail(List.copyOf(out), action);
+    }
+
+    static Detail grand(GuildData.Grand q, int textW, ToIntFunction<String> width) {
+        List<Line> out = new ArrayList<>();
+        title(out, q.title(), textW, width);
+        out.add(new Line("Together: " + BoardLayout.number(q.total()) + " / " + BoardLayout.number(q.goal()), Tone.BODY));
+        out.add(new Line("Yours: " + BoardLayout.number(q.mine()) + " (" + BoardLayout.number(q.threshold()) + " earns a share)",
+                q.mine() >= q.threshold() ? Tone.GOOD : Tone.BODY));
+        out.add(new Line("Share: " + rewardLine(q.coins(), q.repReward(), q.levels(), false).substring("Reward: ".length()), Tone.BODY));
+        String action = "";
+        if ("done".equals(q.state())) {
+            out.add(new Line("Your share is claimed.", Tone.DIM));
+        } else if ("ready".equals(q.state())) {
+            out.add(new Line("Goal reached. Claim your share.", Tone.GOOD));
+            action = "Claim share";
+        } else {
+            wrap(out, "Everyone adds to it; reach " + BoardLayout.number(q.threshold()) + " yourself to earn a share.", Tone.DIM, textW, width);
+        }
+        return new Detail(List.copyOf(out), action);
+    }
+
+    /**
+     * The promotion card. {@code rowLines} are the flat row's tooltip lines, where the server lists a trial's
+     * parts ("- Defeat 10 Skeletons: 3 / 10") and the time left; they are picked by shape, never shown whole.
+     */
+    static Detail trial(GuildData.Trial t, GuildData.Board b, List<String> rowLines, int textW, ToIntFunction<String> width) {
+        List<Line> out = new ArrayList<>();
+        title(out, t.label(), textW, width);
+        String action = "";
+        switch (t.state()) {
+            case "max" -> out.add(new Line("You stand at the summit of the Guild.", Tone.DIM));
+            case "locked" -> {
+                out.add(new Line("Reputation: " + BoardLayout.number(b.rep()) + " / " + BoardLayout.number(b.repNext()), Tone.BODY));
+                out.add(new Line("Contracts: " + b.contracts() + " / " + b.contractsNext(), Tone.BODY));
+                wrap(out, "Then the examiner sets you a Promotion Trial.", Tone.DIM, textW, width);
+            }
+            case "cooldown" -> wrap(out, "The examiner will see you again later.", Tone.DIM, textW, width);
+            case "available" -> {
+                parts(out, rowLines, textW, width);
+                pick(out, rowLines, "You get ", Tone.BODY, textW, width);
+                action = "Begin trial";
+            }
+            default -> {
+                parts(out, rowLines, textW, width);
+                pick(out, rowLines, "Dying wipes", Tone.DIM, textW, width);
+                out.add(new Line("Progress: " + t.progress() + "/" + t.goal(), Tone.BODY));
+                pick(out, rowLines, "Time left", Tone.BODY, textW, width);
+                pick(out, rowLines, "Reward", Tone.BODY, textW, width);
+                if ("ready".equals(t.state())) {
+                    out.add(new Line("Every part is done. Complete the trial.", Tone.GOOD));
+                    action = "Complete trial";
+                } else {
+                    out.add(new Line("Finish every part, then come back.", Tone.DIM));
+                }
+            }
+        }
+        return new Detail(List.copyOf(out), action);
+    }
+
+    // ---- helpers ----
+
+    private static void title(List<Line> out, String text, int textW, ToIntFunction<String> width) {
+        wrap(out, text, Tone.TITLE, textW, width);
+    }
+
+    /** The trial's "- part" lines, each wrapped, a leading "!" (the server's done marker) turning one green. */
+    private static void parts(List<Line> out, List<String> rowLines, int textW, ToIntFunction<String> width) {
+        for (String raw : rowLines) {
+            boolean done = raw.startsWith("!");
+            String line = done ? raw.substring(1) : raw;
+            if (line.startsWith("- ")) wrap(out, line, done ? Tone.GOOD : Tone.BODY, textW, width);
+        }
+    }
+
+    /** The first row line starting with {@code prefix}, if any, with the server's "!" marker dropped. */
+    private static void pick(List<Line> out, List<String> rowLines, String prefix, Tone tone, int textW, ToIntFunction<String> width) {
+        for (String raw : rowLines) {
+            String line = raw.startsWith("!") ? raw.substring(1) : raw;
+            if (line.startsWith(prefix)) {
+                wrap(out, line, tone, textW, width);
+                return;
+            }
+        }
+    }
+
+    /** "Reward: 35 coins, +14 reputation, +1 level, a supply bundle", only the parts that exist. */
+    static String rewardLine(int coins, int rep, int levels, boolean bundle) {
+        List<String> parts = new ArrayList<>();
+        if (coins > 0) parts.add(BoardLayout.number(coins) + (coins == 1 ? " coin" : " coins"));
+        if (rep > 0) parts.add("+" + rep + " reputation");
+        if (levels > 0) parts.add("+" + levels + (levels == 1 ? " level" : " levels"));
+        if (bundle) parts.add("a supply bundle");
+        return "Reward: " + (parts.isEmpty() ? "none" : String.join(", ", parts));
+    }
+
+    private static void wrap(List<Line> out, String text, Tone tone, int maxWidth, ToIntFunction<String> width) {
+        for (String line : wrap(text, maxWidth, width)) out.add(new Line(line, tone));
+    }
+
+    /**
+     * {@code text} broken at spaces into lines at most {@code maxWidth} wide by {@code width}'s measure; a single
+     * word wider than the line is split mid-word rather than overflowing. Empty text gives no lines.
+     */
+    static List<String> wrap(String text, int maxWidth, ToIntFunction<String> width) {
+        List<String> lines = new ArrayList<>();
+        if (text == null || text.isBlank()) return lines;
+        StringBuilder line = new StringBuilder();
+        for (String word : text.trim().split("\\s+")) {
+            String candidate = line.isEmpty() ? word : line + " " + word;
+            if (width.applyAsInt(candidate) <= maxWidth) {
+                line = new StringBuilder(candidate);
+                continue;
+            }
+            if (!line.isEmpty()) lines.add(line.toString());
+            line = new StringBuilder();
+            while (width.applyAsInt(word) > maxWidth && word.length() > 1) {
+                int cut = word.length() - 1;
+                while (cut > 1 && width.applyAsInt(word.substring(0, cut)) > maxWidth) cut--;
+                lines.add(word.substring(0, cut));
+                word = word.substring(cut);
+            }
+            line.append(word);
+        }
+        if (!line.isEmpty()) lines.add(line.toString());
+        return lines;
+    }
+}
