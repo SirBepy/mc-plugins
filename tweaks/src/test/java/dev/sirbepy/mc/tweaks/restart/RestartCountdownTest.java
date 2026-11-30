@@ -72,6 +72,34 @@ class RestartCountdownTest {
     }
 
     @Test
+    void aHoldStopsTheCountdownAtOnceWithNoWarningsAndNoGo() {
+        countdown.start("tok1", "jar update");
+        for (int i = 0; i < 30; i++) countdown.tick(); // running, 90s left
+        countdown.delay(ALICE);
+
+        assertEquals(List.of(new RestartCountdown.Event(RestartCountdown.EventType.DELAYED, 90)), countdown.tick());
+        assertTrue(countdown.isWaitingOnDelays());
+        for (int i = 0; i < 500; i++) {
+            assertTrue(countdown.tick().isEmpty(), "no warning, title or GO while held");
+        }
+        assertEquals(90, countdown.remainingSeconds(), "frozen, not counting down");
+        assertTrue(countdown.isRunning());
+    }
+
+    @Test
+    void releasingAHoldStartsAFreshCountdownWithWarnings() {
+        countdown.start("tok1", "jar update");
+        for (int i = 0; i < 30; i++) countdown.tick();
+        countdown.delay(ALICE);
+        countdown.tick();
+        now += HOUR;
+        assertEquals(List.of(
+                new RestartCountdown.Event(RestartCountdown.EventType.REARMED, 120),
+                new RestartCountdown.Event(RestartCountdown.EventType.WARNING, 120)), countdown.tick());
+        assertEquals(120, countdown.remainingSeconds());
+    }
+
+    @Test
     void delayExpiringAfterAnHourLetsTheHeldRestartReArm() {
         countdown.start("tok1", "jar update");
         countdown.delay(ALICE);

@@ -11,10 +11,10 @@ import java.util.function.LongSupplier;
 /**
  * Pure timing/state machine behind the restart-ASAP countdown: no Bukkit types, driven by a caller
  * calling {@link #tick()} once per second and reacting to the returned events. A {@code /dont-restart}
- * delay only matters at the instant the countdown would reach zero: registering one mid-countdown
- * doesn't pause the numbers, it just blocks the {@code GO} event until every active delay has
- * cleared (by its own 1h timeout or that player's {@link #clearDelay}), at which point the countdown
- * re-arms at a fresh {@link #START_SECONDS} so players get warned again.
+ * delay stops the countdown at the next tick (one {@code DELAYED} event, then silence, no
+ * warnings and no {@code GO}) until every active delay has cleared (by its own 1h timeout or that
+ * player's {@link #clearDelay}), at which point the countdown re-arms at a fresh
+ * {@link #START_SECONDS} so players get warned again.
  */
 public final class RestartCountdown {
 
@@ -27,7 +27,7 @@ public final class RestartCountdown {
         WARNING,
         /** No active delays and the countdown hit zero: run save-all flush and log the go marker. */
         GO,
-        /** The countdown hit zero but at least one delay is still active; it is holding. */
+        /** At least one delay is active, so the countdown stopped and is holding (emitted once per hold). */
         DELAYED,
         /** The last delay cleared while holding at zero; the countdown restarted at {@link #START_SECONDS}. */
         REARMED,
@@ -125,6 +125,13 @@ public final class RestartCountdown {
                 events.add(new Event(EventType.REARMED, remainingSeconds));
                 events.add(new Event(EventType.WARNING, remainingSeconds));
             }
+            return events;
+        }
+        if (!delayUntilMillis.isEmpty()) {
+            // A hold stops the countdown on the spot: no more warnings or titles while someone is
+            // delaying, and a fresh 120s countdown (with its warnings) starts once every hold clears.
+            waitingOnDelays = true;
+            events.add(new Event(EventType.DELAYED, remainingSeconds));
             return events;
         }
         remainingSeconds--;

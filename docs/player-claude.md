@@ -80,7 +80,9 @@ Player agents talk and look things up. Anything that changes live or needs a dec
     "<reason>"` - don't hold off for an empty server and don't ask Joe about timing, that older
     pattern no longer applies. The Tweaks plugin's own 120s countdown (warnings at
     120/60/30/10/5/1s) warns players, and any online player can run `/dont-restart` to push it back
-    up to an hour or until they disconnect - see `tweaks/src/main/java/dev/sirbepy/mc/tweaks/restart/`
+    up to an hour or until they disconnect. A hold stops the countdown at the next tick (one "holding"
+    message, no more warnings or titles, no restart); once every hold clears a fresh 120s countdown
+    starts with its warnings - see `tweaks/src/main/java/dev/sirbepy/mc/tweaks/restart/`
     and `server/deploy/KINETIC.md`'s `restart` subcommand section for the full mechanics.
 - After every live restart, a `/changelog` entry: add the restart's player-safe lines (short, about
   19 characters a book line) as the newest entry in live `/plugins/Tweaks/changelog.yml` (read fresh
