@@ -39,7 +39,7 @@ public final class ClassesPlugin extends JavaPlugin {
         store.load();
         Classes classes = new Classes(store, System::currentTimeMillis, zone,
                 Math.max(1, getConfig().getInt("daily-xp-cap", 300)),
-                Duration.ofDays(Math.max(1, getConfig().getInt("change-days", 7))));
+                Duration.ofDays(Math.max(0, getConfig().getInt("change-days", 7))));
         ClassDisplay display = new ClassDisplay(classes);
         classes.setFeedback(display);
         classes.setDualClassGrants(dualClassGrants());

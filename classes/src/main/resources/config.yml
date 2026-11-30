@@ -9,8 +9,8 @@ daily-xp-cap: 300
 zone: Europe/Zagreb
 
 # Real days between class changes. The first pick is free, and so is going back to the class you
-# last left with /class leave.
-change-days: 7
+# last left with /class leave. 0 removes the lock (SirBepy's call, 2026-11-30).
+change-days: 0
 
 # Dual-classing wish grant (Sivra21, 9366f4f8-b61e-4612-8644-f626a9a378bb, Overworld Shenron
 # 2026-10-11): these players may pick ONE permanent secondary class with /class secondary <class>,

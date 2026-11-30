@@ -75,6 +75,15 @@ class ClassesTest {
     }
 
     @Test
+    void aZeroDayLockLetsAPlayerSwitchStraightAway() {
+        Classes open = new Classes(store, () -> now, ZoneId.of("Europe/Zagreb"), 300, Duration.ZERO);
+        assertEquals(Classes.Choice.CHOSEN, open.choose(gut, RpgClass.WARRIOR));
+        assertEquals(Classes.Choice.CHOSEN, open.choose(gut, RpgClass.RANGER));
+        assertEquals(Classes.Choice.CHOSEN, open.choose(gut, RpgClass.WARRIOR));
+        assertEquals(0, open.lockedUntil(gut, RpgClass.RANGER));
+    }
+
+    @Test
     void leavingIsFreeAndSoIsGoingBackToTheSameClass() {
         classes.choose(gut, RpgClass.ARCANIST);
         assertTrue(classes.leave(gut));
