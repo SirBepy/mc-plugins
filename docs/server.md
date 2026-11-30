@@ -209,6 +209,24 @@ data on the live server, not in the repo: `/warp guild` (set by ImMijo, 2026-10-
 live got the two nodes from the console (`lp group default permission set huskhomes.command.warp true`,
 same for `warplist`).
 
+## Towny never reverts an unclaim (Joe, 2026-11-30)
+
+Towny's revert-on-unclaim is off for good ("i definitely dont want it"). With it on, `/town delete` or
+`/town unclaim all` slowly rebuilt every plot to its pre-claim snapshot, block by block and with no
+drops, which wiped StormieTown's build and chests on 2026-10-13. Two places hold the switch:
+
+- `server/config/plugins/Towny/settings/config.yml`, `revert_on_unclaim.enabled: 'false'`. This is only
+  the default for newly detected worlds, so it matters on a fresh server or a new dimension.
+- Each world's own flag, `usingPlotManagementRevert` in `plugins/Towny/data/worlds/<world>.txt`, which
+  is what Towny really checks. Toggle it with `townyworld <world> toggle revertunclaim` (world name
+  between the two words). On 2026-11-30 live had it true in `world_nether` and `world_the_end` (false in
+  `world`); both were toggled off from the console and all three read `Unclaim Revert: OFF`.
+
+Live's config.yml got the one-line change through `kinetic.mjs replace` (no restart, no reload needed:
+the per-world flags above are what count). It is not a copy of the repo file: live also lists
+`TNT,TNT_MINECART` in the explosion-revert entities and the repo does not. Never set the flag back to
+true; any plot Towny reverts is rebuilt from an old snapshot and the current build is lost.
+
 ## Anti-xray (2026-10-09)
 
 Paper's built-in anti-xray, no plugin, engine-mode 3 (Joe's pick: fake ores like mode 2, at about
