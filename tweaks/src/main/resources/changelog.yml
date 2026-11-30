@@ -6,6 +6,12 @@
 # The live server's plugins/Tweaks/changelog.yml is the copy players see, read fresh on every
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
+  - date: 2026-11-30
+    title: No class cooldown
+    lines:
+      - Switch classes any
+      - time with /class
+      - The 7 day wait is gone
   - date: 2026-10-22
     title: Almanac
     lines:
