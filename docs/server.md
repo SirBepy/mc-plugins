@@ -18,8 +18,8 @@ later), as opposed to `testserver`, which only runs local dev/e2e servers.
   `server.properties`, `server/config/config/paper-global.yml` -> `config/paper-global.yml`, etc).
 - **Seed** (`server/seed/`): files copied in only if the target doesn't already exist, for data the
   live server owns afterwards (e.g. future LuckPerms seed data). Empty today.
-- **Secrets** (`server/secrets.properties`, gitignored): optional `discordsrv.token`. Currently a
-  no-op hook in the assemble task since DiscordSRV's config isn't committed yet.
+- **Secrets** (`server/secrets.properties`, gitignored): `discordbot.token`, the discordbot
+  plugin's bot token. `injectSecrets` writes it into the assembled `plugins/DiscordBot/config.yml`.
 
 Pinned download URLs (third-party plugins, Stardust datapacks, Paper itself, and the real-server
 extras) live in one place: `buildSrc/src/main/kotlin/ServerArtifacts.kt`.
@@ -78,10 +78,11 @@ that file's header).
 ## Secrets
 
 `server/secrets.properties` (gitignored; copy `server/secrets.properties.example` to start) can
-hold `discordsrv.token`. `injectSecrets` in `server/build.gradle.kts` writes it into the
-**assembled** `plugins/DiscordSRV/config.yml` only (never into `server/config/`), so the real token
-never reaches git. Without a token, DiscordSRV logs an error and stays disabled; everything else
-works normally.
+hold `discordbot.token`. `injectSecrets` in `server/build.gradle.kts` writes it into the
+**assembled** `plugins/DiscordBot/config.yml` only (never into `server/config/`), so the real token
+never reaches git. On a brand-new install the plugin's data folder doesn't exist yet, so
+`injectSecrets` extracts the bundled default `config.yml` from the plugin's own jar first. Without
+a token, DiscordBot logs a warning and stays disabled; everything else works normally.
 
 ## First boot on the real server
 
