@@ -10,21 +10,20 @@ import dev.sirbepy.mc.guild.events.EventPools;
 import dev.sirbepy.mc.guild.events.FirstDragon;
 import dev.sirbepy.mc.guild.events.ServerEvents;
 import dev.sirbepy.mc.guild.fame.Titles;
-import dev.sirbepy.mc.guild.rank.Rank;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import java.util.function.ToIntFunction;
 
 /**
  * The server-wide side of the Guild: the bounty, Grand Quest and activity icons on the board, the Hall
@@ -155,37 +154,37 @@ final class FameMenus {
 
     Menu hallOfFame(Player player, BiConsumer<Menu, GuildMenus.Screen> go) {
         Menu menu = new Menu(6, Component.text("Hall of Fame", NamedTextColor.GOLD));
-        GuildStore store = guild.store();
         menu.set(4, Icons.icon(Material.GOLDEN_HELMET, "The Hall of Fame", NamedTextColor.GOLD,
                 "Kept by Pip Quillfeather, archivist.",
                 "Firsts never change hands; records do."));
-        int slot = 10;
-        for (Rank rank : Rank.values()) {
-            if (rank == Rank.E) {
-                continue;
-            }
-            GuildStore.First first = store.firsts().get("first-rank-" + rank.name());
-            menu.set(slot++, first == null
-                    ? Icons.icon(Material.GRAY_DYE, "First " + rank.title(), NamedTextColor.GRAY, "Unclaimed. Yet.")
-                    : Icons.icon(Material.NAME_TAG, "First " + rank.title(), rank.color(),
-                    first.name(), "on " + Text.dateTime(first.time(), guild.config().zone())));
+        menu.set(9, Icons.icon(Material.OAK_SIGN, "Firsts", NamedTextColor.GOLD, "Never change hands."));
+        menu.set(27, Icons.icon(Material.OAK_SIGN, "Records", NamedTextColor.GOLD, "Change hands, whoever leads today."));
+        int firsts = 10, records = 28;
+        for (HallEntries.Card card : new HallEntries(guild).cards()) {
+            ItemStack icon = card.kind() == HallEntries.Kind.DRAGON ? firstDragon(guild.store()) : hallIcon(card);
+            menu.set(card.section().equals(HallEntries.FIRSTS) ? firsts++ : records++, icon);
         }
-        GuildStore.First firstContract = store.firsts().get("first-contract");
-        menu.set(16, Icons.icon(Material.PAPER, "The First Contract", Chat.BRONZE,
-                firstContract == null ? "Unclaimed." : firstContract.name(),
-                firstContract == null ? "" : "on " + Text.dateTime(firstContract.time(), guild.config().zone())));
-        menu.set(22, firstDragon(store));
-        menu.set(28, leaderboard(Material.WRITABLE_BOOK, "Most contracts", Member::contractsDone));
-        menu.set(30, leaderboard(Material.EXPERIENCE_BOTTLE, "Most reputation", Member::reputation));
-        menu.set(32, leaderboard(Material.CLOCK, "Longest daily streak", m -> m.stat("best-streak")));
-        menu.set(34, leaderboard(Material.CROSSBOW, "Most bounties", m -> m.stat("bounties")));
-        menu.set(38, leaderboard(Material.BELL, "Most commissions", m -> m.stat("commissions-done")));
-        menu.set(40, leaderboard(Material.COMPASS, "Most places explored", m -> m.structuresSeen().size()));
-        menu.set(42, leaderboard(Material.NAME_TAG, "Most titles", m -> m.titles().size()));
         menu.set(45, Icons.icon(Material.OAK_DOOR, "Back to the board", Chat.PARCHMENT),
                 (shown, click) -> go.accept(shown, GuildMenus.Screen.MAIN));
         menu.frame(Material.YELLOW_STAINED_GLASS_PANE);
         return menu;
+    }
+
+    /** A first or a record: the holder's own head (a gray dye while nobody holds it), their name and the value or date. */
+    private static ItemStack hallIcon(HallEntries.Card card) {
+        if (card.state() != HallEntries.State.HELD) {
+            return Icons.icon(Material.GRAY_DYE, card.title(), NamedTextColor.GRAY, "Unclaimed. Yet.");
+        }
+        HallEntries.Holder holder = card.holders().getFirst();
+        List<String> lore = new ArrayList<>();
+        lore.add(holder.name());
+        if (!card.value().isEmpty()) lore.add(card.value());
+        if (!card.when().isEmpty()) lore.add("on " + card.when());
+        if (!card.table().isEmpty()) {
+            lore.add("");
+            lore.addAll(card.table());
+        }
+        return Icons.icon(Icons.head(Bukkit.getOfflinePlayer(holder.id())), card.title(), TextColor.color(card.color()), lore);
     }
 
     /** The party that brought down the server's first Ender Dragon, set once by {@link FirstDragon}. */
@@ -202,24 +201,6 @@ final class FameMenus {
         lore.addAll(party.isEmpty() ? List.of("no Guild adventurer fought it") : party.values());
         lore.add("on " + Text.dateTime(FirstDragon.time(store), guild.config().zone()));
         return Icons.icon(Material.DRAGON_HEAD, "The First Dragon", NamedTextColor.LIGHT_PURPLE, lore);
-    }
-
-    private ItemStack leaderboard(Material icon, String name, ToIntFunction<Member> score) {
-        List<Member> members = new ArrayList<>(guild.store().members());
-        members.sort(Comparator.comparingInt(score).reversed());
-        List<String> lore = new ArrayList<>();
-        int place = 1;
-        for (Member m : members) {
-            int value = score.applyAsInt(m);
-            if (value <= 0 || place > 5) {
-                break;
-            }
-            lore.add(place++ + ". " + m.name() + ": " + value);
-        }
-        if (lore.isEmpty()) {
-            lore.add("Nobody yet.");
-        }
-        return Icons.icon(icon, name, Chat.BRONZE, lore);
     }
 
     // ---- titles ----

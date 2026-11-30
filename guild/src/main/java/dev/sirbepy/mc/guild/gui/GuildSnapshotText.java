@@ -437,17 +437,7 @@ final class GuildSnapshotText {
     }
 
     List<String> leaderboardLines(ToIntFunction<Member> score) {
-        List<Member> members = new ArrayList<>(guild.store().members());
-        members.sort(Comparator.comparingInt(score).reversed());
-        List<String> lore = new ArrayList<>();
-        int place = 1;
-        for (Member m : members) {
-            int value = score.applyAsInt(m);
-            if (value <= 0 || place > 5) {
-                break;
-            }
-            lore.add(place++ + ". " + m.name() + ": " + value);
-        }
+        List<String> lore = new ArrayList<>(HallEntries.top(guild.store().members(), score));
         if (lore.isEmpty()) {
             lore.add("Nobody yet.");
         }

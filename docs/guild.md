@@ -473,6 +473,21 @@ board without `objectives` (an older plugin) keeps the title-first card. The fla
 carry the same line as "Task: ..." (single-objective contracts, bounty, Grand Quest). 1.0.7 and older
 drew the reward line past the card; 1.0.8 wraps it.
 
+**The Hall of Fame as a trophy hall (treemod 1.1.0).** The Hall of Fame was 14 identical text buttons. A `v:2`
+client now gets a `hall` object on that screen (`GuildSnapshots`, built from `HallEntries`, the one place that
+reads the store for who holds what): a FIRSTS and a RECORDS section of cards, each with `id` (its flat row's id),
+`kind` (first, dragon, record), `title`, `icon`, `color` (the rank's RGB), `state` (held, unclaimed, earlier),
+`holders` (uuid and name), `value` ("212 contracts"), `when` and the record's top-five `table`. `HallScreen`
+draws two columns of cards: the holder's skin face (looked up by uuid through the client's skin manager, the
+card's item while nobody holds it), the title, the holder and the date or value, a rank-coloured stripe and
+letter badge on the firsts, a small gold trophy on a held record or dragon, and a dim "Unclaimed" state. A
+left-click opens a card full width with what the closed card clipped (a record's top places, the whole dragon
+party); a hall taller than the window at 0.75 scale scrolls with the mouse wheel. Placement, hit-testing,
+scroll and text are `HallLayout` (pure, unit-tested). A treemod older than 1.1.0 ignores `hall` and draws the
+same flat rows as before. The chest menu (modless and Bedrock players) shows each first and record as the
+holder's own player head with their name, the value or date and the top places in the lore (a gray dye while
+unclaimed), in two rows of seven under "Firsts" and "Records".
+
 The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
 guild screen, and the main one for a server or snapshot without a board) and the chest menus are
 unchanged: a chest item already carries the full title as its name.

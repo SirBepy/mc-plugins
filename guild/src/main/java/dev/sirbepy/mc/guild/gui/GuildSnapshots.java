@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.guild.gui;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.sirbepy.mc.guild.Guild;
 import dev.sirbepy.mc.guild.contract.ContractDef;
@@ -17,6 +18,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Every JSON shape {@link GuildChannel} sends to the tree mod: one object per screen, every row's
@@ -61,7 +63,7 @@ final class GuildSnapshots {
             case MEMBERS -> membersSnapshot(page);
             case LEDGER -> ledgerSnapshot(page);
             case TITLES -> titlesSnapshot(member);
-            case HALL_OF_FAME -> hallOfFameSnapshot();
+            case HALL_OF_FAME -> hallOfFameSnapshot(withBoard);
         };
     }
 
@@ -261,7 +263,7 @@ final class GuildSnapshots {
         return snap;
     }
 
-    private JsonObject hallOfFameSnapshot() {
+    private JsonObject hallOfFameSnapshot(boolean withBoard) {
         JsonObject snap = base("hallOfFame", "The Hall of Fame", List.of(
                 "Kept by Pip Quillfeather, archivist.", "Firsts never change hands; records do."));
         GuildStore store = guild.store();
@@ -285,6 +287,61 @@ final class GuildSnapshots {
         row(snap, "mostExplored", "Most places explored", false, text.leaderboardLines(m -> m.structuresSeen().size()));
         row(snap, "mostTitles", "Most titles", false, text.leaderboardLines(m -> m.titles().size()));
         backRow(snap, GuildMenus.Screen.HALL_OF_FAME);
+        // Additive like the board: a mod that predates the hall screen ignores the key and draws the rows above.
+        if (withBoard) snap.add("hall", hall());
         return snap;
+    }
+
+    /**
+     * The Hall of Fame as sections of cards with each holder's uuid and name, for the mod's trophy-hall screen.
+     * A card's {@code id} is its flat row's id (a first-rank card is {@code first:D}), so the data and the rows agree.
+     */
+    private JsonObject hall() {
+        JsonArray sections = new JsonArray();
+        sections.add(hallSection(HallEntries.FIRSTS, "FIRSTS", "never change hands"));
+        sections.add(hallSection(HallEntries.RECORDS, "RECORDS", "change hands"));
+        List<HallEntries.Card> cards = new HallEntries(guild).cards();
+        for (JsonElement s : sections) {
+            JsonObject section = s.getAsJsonObject();
+            for (HallEntries.Card card : cards) {
+                if (card.section().equals(section.get("id").getAsString())) section.getAsJsonArray("cards").add(hallCard(card));
+            }
+        }
+        JsonObject hall = new JsonObject();
+        hall.add("sections", sections);
+        return hall;
+    }
+
+    private static JsonObject hallSection(String id, String title, String note) {
+        JsonObject s = new JsonObject();
+        s.addProperty("id", id);
+        s.addProperty("title", title);
+        s.addProperty("note", note);
+        s.add("cards", new JsonArray());
+        return s;
+    }
+
+    private static JsonObject hallCard(HallEntries.Card card) {
+        JsonObject o = new JsonObject();
+        o.addProperty("id", card.id());
+        o.addProperty("kind", card.kind().name().toLowerCase(Locale.ROOT));
+        o.addProperty("title", card.title());
+        o.addProperty("icon", "minecraft:" + card.icon().name().toLowerCase(Locale.ROOT));
+        o.addProperty("color", card.color());
+        o.addProperty("state", card.state().name().toLowerCase(Locale.ROOT));
+        JsonArray holders = new JsonArray();
+        for (HallEntries.Holder h : card.holders()) {
+            JsonObject holder = new JsonObject();
+            holder.addProperty("id", h.id().toString());
+            holder.addProperty("name", h.name());
+            holders.add(holder);
+        }
+        o.add("holders", holders);
+        o.addProperty("value", card.value());
+        o.addProperty("when", card.when());
+        JsonArray table = new JsonArray();
+        card.table().forEach(table::add);
+        o.add("table", table);
+        return o;
     }
 }

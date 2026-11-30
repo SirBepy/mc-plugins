@@ -140,6 +140,59 @@ class GuildDataTest {
         assertEquals("", data.board().next());
     }
 
+    /** What the Guild plugin's hall object carries on the Hall of Fame screen for a client that said hello with v2. */
+    static final String HALL_SNAPSHOT = """
+            {"type":"guild","v":1,"screen":"hallOfFame","title":"The Hall of Fame","subtitle":["Kept by Pip."],
+             "hall":{"sections":[
+               {"id":"firsts","title":"FIRSTS","note":"never change hands","cards":[
+                 {"id":"first:D","kind":"first","title":"First D-Rank Adventurer","icon":"minecraft:name_tag","color":5635925,
+                  "state":"held","holders":[{"id":"234a3756-c98e-4122-9289-a1dcceb2a0b8","name":"Žana"}],
+                  "value":"","when":"2026-10-08 12:00","table":[]},
+                 {"id":"first:S","kind":"first","title":"First S-Rank Adventurer","icon":"minecraft:name_tag","color":16755200,
+                  "state":"unclaimed","holders":[],"value":"","when":"","table":[]}]},
+               {"id":"records","title":"RECORDS","note":"change hands","cards":[
+                 {"id":"mostContracts","kind":"record","title":"Most contracts","icon":"minecraft:writable_book","color":13111610,
+                  "state":"held","holders":[{"id":"234a3756-c98e-4122-9289-a1dcceb2a0b8","name":"Žana"}],
+                  "value":"212 contracts","when":"","table":["1. Žana: 212","2. Alice: 40"]}]}]},
+             "rows":[{"id":"firstDragon","label":"The First Dragon","clickable":false,"lines":["Unclaimed. Yet."]}]}
+            """;
+
+    @Test
+    void readsTheHallSectionsCardsAndHolders() {
+        GuildData.Hall hall = parse(HALL_SNAPSHOT).hall();
+        assertEquals(2, hall.sections().size());
+        assertEquals("FIRSTS", hall.sections().get(0).title());
+        GuildData.Card first = hall.sections().get(0).cards().get(0);
+        assertEquals("first:D", first.id());
+        assertEquals("held", first.state());
+        assertEquals("234a3756-c98e-4122-9289-a1dcceb2a0b8", first.holders().get(0).id());
+        assertEquals("Žana", first.holders().get(0).name());
+        assertEquals("2026-10-08 12:00", first.when());
+        assertEquals(0xFF000000 | 5635925, first.color());
+        GuildData.Card record = hall.sections().get(1).cards().get(0);
+        assertEquals("212 contracts", record.value());
+        assertEquals(java.util.List.of("1. Žana: 212", "2. Alice: 40"), record.table());
+        assertEquals("unclaimed", hall.sections().get(0).cards().get(1).state());
+        assertTrue(hall.sections().get(0).cards().get(1).holders().isEmpty());
+    }
+
+    @Test
+    void anOlderServersHallOfFameHasNoHallAndKeepsItsRows() {
+        GuildData data = parse("{\"type\":\"guild\",\"v\":1,\"screen\":\"hallOfFame\",\"title\":\"The Hall of Fame\",\"subtitle\":[],"
+                + "\"rows\":[{\"id\":\"firstDragon\",\"label\":\"The First Dragon\",\"clickable\":false,\"lines\":[\"Unclaimed. Yet.\"]}]}");
+        assertNull(data.hall());
+        assertEquals("firstDragon", data.rows().get(0).id());
+    }
+
+    @Test
+    void aHallCardWithMissingFieldsStillParsesAsUnclaimed() {
+        GuildData data = parse("{\"type\":\"guild\",\"v\":1,\"screen\":\"hallOfFame\",\"hall\":{\"sections\":[{\"cards\":[{\"id\":\"x\"}]}]}}");
+        GuildData.Card card = data.hall().sections().get(0).cards().get(0);
+        assertEquals("unclaimed", card.state());
+        assertTrue(card.holders().isEmpty());
+        assertEquals("", card.value());
+    }
+
     @Test
     void unknownMessagesAndVersionsAreIgnored() {
         assertNull(parse(SNAPSHOT.replace("\"v\":1", "\"v\":2")));

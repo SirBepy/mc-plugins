@@ -175,6 +175,10 @@ public final class TreeMod implements ClientModInitializer {
         if (data == null) return;
         // The board only ever rides on the main screen; every other screen, and a server without a board, stays the flat list.
         boolean board = data.board() != null && "main".equals(data.screen());
+        if (data.hall() != null && "hallOfFame".equals(data.screen())) {
+            client.gui.setScreen(new HallScreen(data));
+            return;
+        }
         client.gui.setScreen(board ? new GuildBoardScreen(data) : new GuildScreen(data));
     }
 
