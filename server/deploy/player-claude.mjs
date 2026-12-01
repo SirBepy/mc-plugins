@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Wakes the Player Claude hub chat only when something happens on live: a /shenron message, a
-// Dragon Balls wish, or a Market cosmetic token request. Nothing here polls the panel. The daemon
+// Wakes the Player Claude hub chat only when something happens on live: a /shenron or /claude
+// message (the inbox entry's mode says which; printed as SHENRON or CLAUDE), a Dragon Balls wish, or a Market cosmetic token request. Nothing here polls the panel. The daemon
 // holds the panel's console websocket open (Pterodactyl-style: a token from /servers/{id}/websocket, re-sent when Wings says it is
 // expiring), and a ClaudeBridge console line is just the doorbell: the message itself is read
 // from plugins/ClaudeBridge/inbox.jsonl, which only the plugin writes, so the player name and UUID
@@ -206,7 +206,7 @@ async function daemon() {
   setInterval(() => {
     heartbeat();
     // Player-invisible console heartbeat (claudebridge's new HeartbeatCommand, console-only) so
-    // /shenron on live can tell a player up front whether this daemon (and so Joe's PC) is
+    // /shenron and /claude on live can tell a player up front whether this daemon (and so Joe's PC) is
     // actually running, instead of a blind "sent!" that might land nowhere for hours.
     cmdConsole("claudebridge heartbeat").catch((err) => log(`heartbeat push failed: ${err.message}`));
     if (ws && Date.now() - state.lastFrameAt > SILENT_SOCKET_MS) {

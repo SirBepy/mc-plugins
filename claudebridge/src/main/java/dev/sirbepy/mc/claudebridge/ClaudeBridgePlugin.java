@@ -5,6 +5,7 @@ import dev.sirbepy.mc.claudebridge.command.CommandRegistrar;
 import dev.sirbepy.mc.claudebridge.command.HeartbeatCommand;
 import dev.sirbepy.mc.claudebridge.config.ClaudeBridgeConfig;
 import dev.sirbepy.mc.claudebridge.cooldown.CooldownTracker;
+import dev.sirbepy.mc.claudebridge.data.TalkMode;
 import dev.sirbepy.mc.claudebridge.heartbeat.HeartbeatTracker;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -21,9 +22,12 @@ public final class ClaudeBridgePlugin extends JavaPlugin {
         HeartbeatTracker heartbeat = new HeartbeatTracker(System::currentTimeMillis);
         File inboxFile = new File(getDataFolder(), "inbox.jsonl");
 
-        ClaudeCommand claudeCommand = new ClaudeCommand(this, config, cooldown, inboxFile, heartbeat);
+        // One cooldown per command: a player who just used /shenron can still use /claude.
+        ClaudeCommand shenronCommand = new ClaudeCommand(this, config, cooldown, inboxFile, heartbeat, TalkMode.SHENRON);
+        ClaudeCommand claudeCommand = new ClaudeCommand(this, config, new CooldownTracker(System::currentTimeMillis),
+                inboxFile, heartbeat, TalkMode.CLAUDE);
         HeartbeatCommand heartbeatCommand = new HeartbeatCommand(heartbeat);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                CommandRegistrar.register(event.registrar(), claudeCommand, heartbeatCommand));
+                CommandRegistrar.register(event.registrar(), shenronCommand, claudeCommand, heartbeatCommand));
     }
 }

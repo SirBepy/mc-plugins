@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   appendEvents, cosmeticFromConsole, cosmeticFromLogLine, daemonHealth, ensureStateDir, formatEvent,
-  freshWishes, isClaudeDoorbell, newInboxEntries, parseConsoleLine, readJson, readJsonOrNull, takeNewEvents,
+  freshWishes, inboxMode, isClaudeDoorbell, newInboxEntries, parseConsoleLine, readJson, readJsonOrNull, takeNewEvents,
   wishFromConsole, wishFromLogLine, writeJson,
 } from "./player-claude-events.mjs";
 
@@ -151,7 +151,28 @@ test("first inbox read only seeds the cursor", () => {
 test("later reads return only the lines past the cursor", () => {
   const r = newInboxEntries(inboxLine("ImMijo", "a") + inboxLine("Rannia", "b"), 1);
   assert.equal(r.cursor, 2);
-  assert.deepEqual(r.entries, [{ type: "claude", time: "2026-10-10T12:00:00Z", player: "Rannia", uuid: UUID, message: "b" }]);
+  assert.deepEqual(r.entries, [{ type: "claude", time: "2026-10-10T12:00:00Z", player: "Rannia", uuid: UUID, mode: "shenron", message: "b" }]);
+});
+
+const modeLine = (mode, message) =>
+  JSON.stringify({ time: "2026-10-10T12:00:00Z", player: "SirBepy", uuid: UUID, mode, message }) + "\n";
+
+test("an inbox line's mode decides the persona; no mode (an old line) is shenron", () => {
+  const r = newInboxEntries(modeLine("claude", "a") + modeLine("shenron", "b") + inboxLine("Rannia", "c"), 0);
+  assert.deepEqual(r.entries.map((e) => e.mode), ["claude", "shenron", "shenron"]);
+});
+
+test("an unknown or garbled mode never opens the owners-only claude mode", () => {
+  const r = newInboxEntries(modeLine("CLAUDE", "a") + modeLine("admin", "b") + modeLine(null, "c"), 0);
+  assert.deepEqual(r.entries.map((e) => e.mode), ["shenron", "shenron", "shenron"]);
+  assert.equal(inboxMode(undefined), "shenron");
+  assert.equal(inboxMode("claude"), "claude");
+});
+
+test("the hub line names the mode: SHENRON for /shenron (and old events), CLAUDE for /claude", () => {
+  assert.equal(formatEvent({ type: "claude", time: "t", player: "SirBepy", uuid: UUID, mode: "claude", message: "ship it" }), `CLAUDE [t] SirBepy (${UUID}): ship it`);
+  assert.equal(formatEvent({ type: "claude", time: "t", player: "Rannia", uuid: UUID, mode: "shenron", message: "hi" }), `SHENRON [t] Rannia (${UUID}): hi`);
+  assert.equal(formatEvent({ type: "claude", time: "t", player: "ImMijo", uuid: UUID, message: "old" }), `SHENRON [t] ImMijo (${UUID}): old`);
 });
 
 test("a half-written last line waits for the next read", () => {
@@ -178,7 +199,6 @@ test("seen wish keys are skipped and the list is capped", () => {
 });
 
 test("events are formatted one line each for the hub", () => {
-  assert.equal(formatEvent({ type: "claude", time: "t", player: "ImMijo", uuid: UUID, message: "hi" }), `CLAUDE [t] ImMijo (${UUID}): hi`);
   assert.equal(formatEvent({ type: "wish", time: "12:00:00", kind: "WISH", text: "x" }), "DRAGONBALLS WISH [12:00:00] x");
   assert.equal(formatEvent({ type: "cosmetic", id: 2, player: "dvolic21", uuid: UUID, material: "diamond_sword", idea: "golden wings" }), `COSMETIC #2 dvolic21 (${UUID}): diamond_sword - golden wings`);
   assert.equal(formatEvent({ type: "daemon", text: "down" }), "DAEMON down");

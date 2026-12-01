@@ -3,7 +3,10 @@ main: dev.sirbepy.mc.claudebridge.ClaudeBridgePlugin
 version: ${version}
 api-version: "26.2"
 
+# /shenron and /claude are registered in code through Paper's command lifecycle (CommandRegistrar),
+# so neither needs a commands: entry; both show up in tab completion. /claude is further gated by
+# config.yml's claude-allowed-uuids, not by a permission node.
 permissions:
   claudebridge.use:
-    description: Lets a player send a message to Claude via /shenron.
+    description: Lets a player use /shenron (and /claude, if their UUID is in claude-allowed-uuids).
     default: true

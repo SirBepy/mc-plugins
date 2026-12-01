@@ -1,19 +1,39 @@
-# ClaudeBridge: lets a player send a message to a Claude session from in game via /shenron.
+# ClaudeBridge: two in-game chat commands that reach a Claude session on the host's PC.
+#   /shenron <message>  open to every player; answered fully in character as Shenron, who can talk
+#                       about wishes and advice but never grants anything from this chat
+#   /claude <message>   only the players below; answered as plain Claude, who does what they ask
 
-# Minimum seconds a player must wait between /shenron uses. Only charged against an otherwise
-# valid message (see CooldownTracker), so a rejected empty/too-long attempt doesn't burn it.
+# Who may use /claude, by Minecraft UUID (names can change, UUIDs can't). Edit this list and
+# run a restart to change it; everybody else gets "claude-denied" below. Comments after a UUID are
+# only for humans. `claude-allowed-uuids: []` locks /claude for everyone; deleting the key falls
+# back to the three UUIDs below.
+claude-allowed-uuids:
+  - a6f30e22-f8d5-4ae8-a69c-2f81662b1950 # SirBepy
+  - 7dca8f8e-2981-4925-a7d7-128395ca11b9 # CoffiebagSupreme
+  - 8c0c13b9-057a-4ac8-aacf-7b6c77f8742b # ImMijo
+
+# Minimum seconds a player must wait between uses of the same command (/shenron and /claude each
+# have their own clock). Only charged against an otherwise valid message (see CooldownTracker), so
+# a rejected empty/too-long attempt doesn't burn it.
 cooldown-seconds: 20
 
 # How stale the daemon's last console heartbeat (server/deploy/player-claude.mjs, pushed roughly
-# every 15s) can be before /shenron tells a player Shenron is offline. Comfortably above 3x the
-# push interval so one missed beat doesn't flip the reply.
+# every 15s) can be before the commands tell a player nobody is listening right now. Comfortably
+# above 3x the push interval so one missed beat doesn't flip the reply.
 shenron-online-threshold-seconds: 45
 
 messages:
   no-permission: "<red>You don't have permission to do that.</red>"
   player-only: "<red>Only a player can run that command.</red>"
-  message-blank: "<red>Usage: /shenron <message></red>"
+  shenron-message-blank: "<red>Usage: /shenron <message></red>"
+  claude-message-blank: "<red>Usage: /claude <message></red>"
   message-too-long: "<red>That message is too long (max 256 characters).</red>"
-  cooldown: "<red>Please wait <seconds>s before messaging Claude again.</red>"
-  sent: "<gray>Sent to Claude. The answer will show up in chat (usually within a minute).</gray>"
+  cooldown: "<red>Please wait <seconds>s before sending another message.</red>"
+  # <message> is the player's own text and is never parsed as formatting.
+  shenron-spoken: "<dark_green><bold>You speak to Shenron:</bold></dark_green> <green><message></green>"
+  claude-spoken: "<light_purple><bold>You tell Claude:</bold></light_purple> <white><message></white>"
+  shenron-sent: "<gray>Shenron is considering your words. His answer will show up in chat (usually within a minute).</gray>"
+  claude-sent: "<gray>Sent. Claude's answer will show up in chat (usually within a minute).</gray>"
   shenron-offline: "<gray>Shenron is napping right now - I've got your message, he'll reply once he's back.</gray>"
+  claude-offline: "<gray>Claude isn't listening right now - your message is saved and gets answered once it's back.</gray>"
+  claude-denied: "<red>/claude is only for the server owners.</red> <gray>To talk to Shenron, use <white>/shenron <message></white>.</gray>"

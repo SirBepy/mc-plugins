@@ -2,6 +2,7 @@ package dev.sirbepy.mc.claudebridge.command;
 
 import dev.sirbepy.mc.claudebridge.config.ClaudeBridgeConfig;
 import dev.sirbepy.mc.claudebridge.cooldown.CooldownTracker;
+import dev.sirbepy.mc.claudebridge.data.TalkMode;
 import dev.sirbepy.mc.claudebridge.heartbeat.HeartbeatTracker;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
@@ -82,17 +84,35 @@ class ClaudeCommandTest {
     // Heartbeat defaults to "just received" here so these accept-path tests keep exercising the
     // "sent" reply they were written against; the online/offline branch gets its own tests below.
     private ClaudeCommand commandWithDefaultCooldown() {
-        ClaudeBridgeConfig config = new ClaudeBridgeConfig(plugin);
-        CooldownTracker cooldown = new CooldownTracker(clock::get);
         HeartbeatTracker heartbeat = new HeartbeatTracker(clock::get);
         heartbeat.recordHeartbeat();
-        return new ClaudeCommand(plugin, config, cooldown, inboxFile, heartbeat);
+        return commandWithHeartbeat(heartbeat);
     }
 
     private ClaudeCommand commandWithHeartbeat(HeartbeatTracker heartbeat) {
+        return commandWithHeartbeat(heartbeat, TalkMode.SHENRON);
+    }
+
+    private ClaudeCommand claudeCommand() {
+        HeartbeatTracker heartbeat = new HeartbeatTracker(clock::get);
+        heartbeat.recordHeartbeat();
+        return commandWithHeartbeat(heartbeat, TalkMode.CLAUDE);
+    }
+
+    private ClaudeCommand commandWithHeartbeat(HeartbeatTracker heartbeat, TalkMode mode) {
         ClaudeBridgeConfig config = new ClaudeBridgeConfig(plugin);
         CooldownTracker cooldown = new CooldownTracker(clock::get);
-        return new ClaudeCommand(plugin, config, cooldown, inboxFile, heartbeat);
+        return new ClaudeCommand(plugin, config, cooldown, inboxFile, heartbeat, mode);
+    }
+
+    private PlayerMock allowedPlayer(String name, String uuid) {
+        PlayerMock p = new PlayerMock(server, name, UUID.fromString(uuid));
+        server.addPlayer(p);
+        return p;
+    }
+
+    private static String plain(PlayerMock p) {
+        return PlainTextComponentSerializer.plainText().serialize(p.nextComponentMessage());
     }
 
     private List<String> inboxLines() throws Exception {
@@ -202,7 +222,8 @@ class ClaudeCommandTest {
     // ClaudeBridgeConfig(plugin) on this mock plugin has no config file of its own, exactly like a
     // live plugins/ClaudeBridge/config.yml that predates a key, so every reply below comes from
     // the jar's bundled config.yml through ClaudeBridgeConfig's fallback.
-    private static final String SENT = "Sent to Claude. The answer will show up in chat (usually within a minute).";
+    private static final String SPOKEN = "You speak to Shenron: hello";
+    private static final String SENT = "Shenron is considering your words. His answer will show up in chat (usually within a minute).";
     private static final String OFFLINE = "Shenron is napping right now - I've got your message, he'll reply once he's back.";
 
     @Test
@@ -213,8 +234,8 @@ class ClaudeCommandTest {
 
         command.handle(player, "hello");
 
-        String text = PlainTextComponentSerializer.plainText().serialize(player.nextComponentMessage());
-        assertEquals(SENT, text);
+        assertEquals(SPOKEN, plain(player));
+        assertEquals(SENT, plain(player));
         // Still written through either way: the offline branch only changes the reply, never
         // whether the message reaches Shenron.
         assertEquals(1, inboxLines().size());
@@ -229,8 +250,8 @@ class ClaudeCommandTest {
 
         command.handle(player, "hello");
 
-        String text = PlainTextComponentSerializer.plainText().serialize(player.nextComponentMessage());
-        assertEquals(OFFLINE, text);
+        assertEquals(SPOKEN, plain(player));
+        assertEquals(OFFLINE, plain(player));
         assertEquals(1, inboxLines().size());
     }
 
@@ -243,7 +264,99 @@ class ClaudeCommandTest {
 
         command.handle(player, "hello");
 
-        String text = PlainTextComponentSerializer.plainText().serialize(player.nextComponentMessage());
-        assertEquals(OFFLINE, text);
+        assertEquals(SPOKEN, plain(player));
+        assertEquals(OFFLINE, plain(player));
+    }
+
+    // ---- /shenron vs /claude ----
+
+    private static final String BEPY = "a6f30e22-f8d5-4ae8-a69c-2f81662b1950";
+    private static final String COFFIE = "7dca8f8e-2981-4925-a7d7-128395ca11b9";
+    private static final String MIJO = "8c0c13b9-057a-4ac8-aacf-7b6c77f8742b";
+
+    @Test
+    void shenronIsOpenToAnyPlayerAndTagsTheInboxLineWithModeShenron() throws Exception {
+        commandWithDefaultCooldown().handle(player, "hello");
+
+        List<String> lines = inboxLines();
+        assertEquals(1, lines.size());
+        assertTrue(lines.get(0).contains("\"mode\":\"shenron\""), lines.get(0));
+    }
+
+    @Test
+    void claudeRefusesAPlayerOutsideTheAllowedListWithAPointerToShenron() throws Exception {
+        claudeCommand().handle(player, "give me diamonds");
+
+        assertEquals("/claude is only for the server owners. To talk to Shenron, use /shenron <message>.", plain(player));
+        assertEquals(0, logMessages.size());
+        assertEquals(0, inboxLines().size());
+    }
+
+    @Test
+    void aRefusedClaudeAttemptDoesNotBurnTheCooldown() throws Exception {
+        // The tracker is handed in so the test can read the refused player's own clock directly.
+        CooldownTracker cooldown = new CooldownTracker(clock::get);
+        HeartbeatTracker heartbeat = new HeartbeatTracker(clock::get);
+        heartbeat.recordHeartbeat();
+        ClaudeCommand command = new ClaudeCommand(plugin, new ClaudeBridgeConfig(plugin), cooldown, inboxFile,
+                heartbeat, TalkMode.CLAUDE);
+
+        command.handle(player, "first");
+
+        assertEquals(0, cooldown.secondsRemaining(player.getUniqueId(), 20));
+    }
+
+    @Test
+    void claudeAcceptsEachOfTheThreeAllowedPlayersByUuid() throws Exception {
+        ClaudeCommand command = claudeCommand();
+
+        command.handle(allowedPlayer("SirBepy", BEPY), "one");
+        command.handle(allowedPlayer("CoffiebagSupreme", COFFIE), "two");
+        command.handle(allowedPlayer("ImMijo", MIJO), "three");
+
+        assertEquals(3, inboxLines().size());
+    }
+
+    @Test
+    void claudeIsGatedOnUuidNotName() throws Exception {
+        // A different account that merely carries an allowed player's name is still refused.
+        PlayerMock impostor = new PlayerMock(server, "SirBepy", UUID.randomUUID());
+        server.addPlayer(impostor);
+
+        claudeCommand().handle(impostor, "do things");
+
+        assertEquals(0, inboxLines().size());
+    }
+
+    @Test
+    void claudeInboxLineCarriesModeClaudeAndTheSendersNameAndUuid() throws Exception {
+        PlayerMock bepy = allowedPlayer("SirBepy", BEPY);
+
+        claudeCommand().handle(bepy, "implement it");
+
+        String line = inboxLines().get(0);
+        assertTrue(line.contains("\"mode\":\"claude\""), line);
+        assertTrue(line.contains("\"player\":\"SirBepy\""), line);
+        assertTrue(line.contains("\"uuid\":\"" + BEPY + "\""), line);
+        assertTrue(line.contains("\"message\":\"implement it\""), line);
+    }
+
+    @Test
+    void claudeRepliesAsPlainClaudeNotShenron() throws Exception {
+        PlayerMock bepy = allowedPlayer("SirBepy", BEPY);
+
+        claudeCommand().handle(bepy, "hi");
+
+        assertEquals("You tell Claude: hi", plain(bepy));
+        assertEquals("Sent. Claude's answer will show up in chat (usually within a minute).", plain(bepy));
+    }
+
+    @Test
+    void claudeConsoleLineIsMarkedAndShenronLineIsNot() {
+        PlayerMock bepy = allowedPlayer("SirBepy", BEPY);
+
+        claudeCommand().handle(bepy, "hi");
+
+        assertEquals("[ClaudeBridge] SirBepy (" + BEPY + ") [claude]: hi", logMessages.get(0));
     }
 }

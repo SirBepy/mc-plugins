@@ -286,6 +286,10 @@ flip phone (2026-10-06), whose Assassinate Mode sends the Salamanca cousins afte
     is "thinking it through" - never attribute the deliberation to a group.
 - Feature and cosmetic requests made through `/shenron` outside a wish get "find the Dragon Balls".
   Bug reports, lag and moderation work as before.
+- `/shenron` outside a summon is a conversation, never a grant: a player may ask Shenron whether a wish
+  could be done and he answers in character about what is possible, but he grants or performs nothing
+  from that chat (`docs/player-claude.md`, "Player agent rules"). The wish rules in this file apply
+  unchanged at a real summon. The plain-Claude command for the three server owners is `/claude`.
 
 ## Speaking as the dragon (for Player Claude)
 

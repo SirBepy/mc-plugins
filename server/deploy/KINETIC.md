@@ -15,9 +15,13 @@ deletes the oldest backup once all 15 slots are full is not verified yet. Check 
 
 ## claude-reply.mjs
 
-`node server/deploy/claude-reply.mjs <player> <message...>` sends one ClaudeBridge reply into
-chat, as a single `tellraw` built with `JSON.stringify` only (no click events or formatting from
-the input). It imports `cmdConsole` from `kinetic.mjs` (exported for this) rather than
+`node server/deploy/claude-reply.mjs [--mode shenron|claude] <player> <message...>` sends one
+ClaudeBridge reply into chat, as a single `tellraw` built with `JSON.stringify` only (no click
+events or formatting from the input). `--mode` is the persona of the inbox entry being answered:
+`shenron` (the default, and what an entry with no mode means) shows "Shenron tells you: ..." in the
+Dragon Balls dragon's dark green/green; `claude` shows a plain "Claude: ..." (see
+`docs/player-claude.md`). The argument parsing and tellraw text live in
+`player-claude-reply-format.mjs` so they are unit-tested without the panel secrets. It imports `cmdConsole` from `kinetic.mjs` (exported for this) rather than
 reimplementing the panel console call, so it goes through the same auth/error handling as
 `kinetic.mjs cmd`. `<player>` must match `/^\.?[A-Za-z0-9_]{1,17}$/` (a Floodgate/Bedrock name
 starts with `.`); `<message...>` is 1-400 characters. `--all` targets `@a` instead and drops the

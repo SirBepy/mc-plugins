@@ -61,7 +61,7 @@ modpack, the server assembly and deploy tooling, and the bot-driven end-to-end t
 | 🐑 | **[Carry](carry/)** | Sneak + right-click to pick up a mob and carry it on your head, no mods needed, Java and Bedrock alike. | sneak + click |
 | 🔐 | **[SafeChests](safechests/)** | Chests lock to whoever placed them. Others knock, and the owner taps Allow or Deny in chat. | `/safe-chests-pending` |
 | 🎨 | **[Names](names/)** | Name colors and gradients, nicknames, and the tag marker over IT's head. | `/color` |
-| 💬 | **[ClaudeBridge](claudebridge/)** | Talk to Claude from in-game chat and get an answer back. | `/shenron <message>` |
+| 💬 | **[ClaudeBridge](claudebridge/)** | Talk to Shenron from in-game chat (everyone, in character, advice only), or to plain Claude (the server owners). | `/shenron <message>`, `/claude <message>` |
 | 🔧 | **[Tweaks](tweaks/)** | Small fixes that add up: tridents come home, restart countdowns you can push back, spawn protection that still lets signs work. | `/changelog` |
 
 <details>

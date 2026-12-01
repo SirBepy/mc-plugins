@@ -95,6 +95,15 @@ export function wishFromLogLine(line) {
   return m ? wishFromMessage(m[1], m[2]) : null;
 }
 
+/**
+ * Which persona an inbox entry is for. Only the literal "claude" opens the owners-only mode;
+ * a missing or unknown value (every line written before /claude existed) is Shenron, the
+ * restricted one, so a garbled mode can never grant more power.
+ */
+export function inboxMode(raw) {
+  return raw === "claude" ? "claude" : "shenron";
+}
+
 /** The lines of an append-only file that end in "\n"; a trailing partial line is still being written. */
 function completeLines(text) {
   const end = text.lastIndexOf("\n");
@@ -114,7 +123,7 @@ export function newInboxEntries(text, cursor) {
   const entries = lines.slice(cursor).map((line) => {
     try {
       const e = JSON.parse(line);
-      return { type: "claude", time: e.time, player: e.player, uuid: e.uuid, message: e.message };
+      return { type: "claude", time: e.time, player: e.player, uuid: e.uuid, mode: inboxMode(e.mode), message: e.message };
     } catch {
       return { type: "daemon", text: `unreadable inbox.jsonl line: ${line.slice(0, 200)}` };
     }
@@ -138,7 +147,9 @@ export function freshWishes(wishes, seenKeys, cap = 500) {
 export function formatEvent(e) {
   switch (e.type) {
     case "claude":
-      return `CLAUDE [${e.time}] ${e.player} (${e.uuid}): ${e.message}`;
+      // SHENRON = /shenron (anyone, in character, never acts); CLAUDE = /claude (owners only, acts).
+      // An event stored before modes existed has none and is a /shenron message.
+      return `${inboxMode(e.mode) === "claude" ? "CLAUDE" : "SHENRON"} [${e.time}] ${e.player} (${e.uuid}): ${e.message}`;
     case "wish":
       return `DRAGONBALLS ${e.kind} [${e.time}] ${e.text}`;
     case "cosmetic":
