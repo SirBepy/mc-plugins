@@ -16,6 +16,11 @@ built and its jar copied into overrides/mods/ (treemod/, the Classes talent-tree
 -PpackVersion, which stamps it into the jar, so the mod can tell the server which pack it shipped in
 (the Tweaks plugin's outdated-modpack notice).
 
+Then manifest.py copies those jars into the site repo's site/downloads/ and writes
+site/updater/manifest.json (the mod-updater tray app reads it), failing the build if the two
+disagree. The site repo is $MC_SITE_REPO or ~/Desktop/Projects/sirbepys-minecraft-server; with
+neither present the step is skipped.
+
 Run from anywhere: python client/mrpack/build.py
 """
 
@@ -28,6 +33,8 @@ import sys
 import urllib.request
 import zipfile
 from pathlib import Path
+
+import manifest
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE / "modrinth.index.json"
@@ -95,6 +102,14 @@ def build_own_mods(pack_version):
         print(f"built {mods / jar} from {project}/")
 
 
+def publish_updater(pack_version):
+    site = manifest.site_repo()
+    if not (site / "site" / "downloads").is_dir():
+        print(f"updater manifest skipped: no site repo at {site} (set MC_SITE_REPO)")
+        return
+    manifest.publish(site, pack_version, OVERRIDES / "mods", [archive for _, archive in OWN_MODS])
+
+
 def verify(entry):
     req = urllib.request.Request(entry["downloads"][0], headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req) as resp:
@@ -121,6 +136,7 @@ def main():
         sys.exit(1)
     build_resourcepack_zips()
     build_own_mods(index["versionId"])
+    publish_updater(index["versionId"])
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(INDEX, "modrinth.index.json")
         if OVERRIDES.is_dir():
