@@ -7,6 +7,14 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-02
+    title: Farm and fish
+    lines:
+      - Farmer stall pays
+      - 25% more
+      - Farming XP x1.5
+      - Rare enchant books
+      - from open water
+  - date: 2026-12-02
     title: Arenas
     lines:
       - No mobs spawn in
