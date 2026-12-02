@@ -77,12 +77,13 @@ test('market items are twice their stall base and hand-gathered items stay deare
 });
 
 test('food from the Farmer and Fishmonger stalls pays double (cod and salmon excepted), and what is made from it follows', () => {
-  assert.equal(items.wheat, 0.2);
-  assert.equal(items.pumpkin, 0.4);
-  assert.equal(items.melon_slice, 0.08);
+  // Farmer prices carry a further 25% (2026-12-02).
+  assert.equal(items.wheat, 0.25);
+  assert.equal(items.pumpkin, 0.5);
+  assert.equal(items.melon_slice, 0.1);
   assert.equal(items.cod, 0.25, 'cod and salmon came back down to $8 a stack (2026-10-09)');
   assert.equal(items.pufferfish, 2);
-  assert.equal(items.sugar_cane, 0.04, 'sugar cane is not food and keeps its price');
+  assert.equal(items.sugar_cane, 0.05, 'sugar cane is not food and was never doubled');
   assert.equal(items.ink_sac, 0.2, 'ink sacs are not food and keep their price');
   assert.ok(Math.abs(items.bread - 3 * items.wheat) < 1e-4, 'bread is three wheat');
   assert.ok(Math.abs(items.hay_block - 9 * items.wheat) < 1e-4, 'a hay bale is nine wheat');

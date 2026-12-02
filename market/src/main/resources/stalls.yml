@@ -26,21 +26,21 @@ stalls:
       - {x: 422, y: 116, z: -882, facing: south}
       - {x: 421, y: 117, z: -882, facing: south}
     buys:
-      - {item: wheat, amount: 64, price: 6.4}
-      - {item: carrot, amount: 64, price: 6.4}
-      - {item: potato, amount: 64, price: 6.4}
-      - {item: beetroot, amount: 64, price: 6.4}
-      - {item: pumpkin, amount: 64, price: 12.8}
-      - {item: sugar_cane, amount: 64, price: 1.28}
-      - {item: melon_slice, amount: 64, price: 2.56}
-      - {item: cactus, amount: 64, price: 0.64}
-      - {item: bamboo, amount: 64, price: 0.64}
-      - {item: wheat_seeds, amount: 64, price: 1}
-      - {item: beetroot_seeds, amount: 64, price: 1}
-      - {item: melon_seeds, amount: 64, price: 1}
-      - {item: pumpkin_seeds, amount: 64, price: 1}
-      - {item: torchseeds, amount: 16, price: 16}
-      - {item: pitcher_pod, amount: 16, price: 16}
+      - {item: wheat, amount: 64, price: 8}
+      - {item: carrot, amount: 64, price: 8}
+      - {item: potato, amount: 64, price: 8}
+      - {item: beetroot, amount: 64, price: 8}
+      - {item: pumpkin, amount: 64, price: 16}
+      - {item: sugar_cane, amount: 64, price: 1.6}
+      - {item: melon_slice, amount: 64, price: 3.2}
+      - {item: cactus, amount: 64, price: 0.8}
+      - {item: bamboo, amount: 64, price: 0.8}
+      - {item: wheat_seeds, amount: 64, price: 1.25}
+      - {item: beetroot_seeds, amount: 64, price: 1.25}
+      - {item: melon_seeds, amount: 64, price: 1.25}
+      - {item: pumpkin_seeds, amount: 64, price: 1.25}
+      - {item: torchseeds, amount: 16, price: 20}
+      - {item: pitcher_pod, amount: 16, price: 20}
   lumberjack:
     name: Lumberjack
     color: brown

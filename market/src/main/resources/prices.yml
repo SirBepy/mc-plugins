@@ -6,8 +6,8 @@ items:
   acacia_button: 0.225
   acacia_chest_boat: 1.845
   acacia_door: 0.45
-  acacia_fence: 0.3267
-  acacia_fence_gate: 0.61
+  acacia_fence: 0.33
+  acacia_fence_gate: 0.63
   acacia_hanging_sign: 1.4666
   acacia_leaves: 0.02
   acacia_log: 0.9
@@ -15,12 +15,12 @@ items:
   acacia_pressure_plate: 0.45
   acacia_sapling: 0.1
   acacia_shelf: 0.9
-  acacia_sign: 0.4633
+  acacia_sign: 0.465
   acacia_slab: 0.1125
   acacia_stairs: 0.3375
   acacia_trapdoor: 0.675
   acacia_wood: 1.2
-  activator_rail: 1.4315
+  activator_rail: 1.434
   allium: 0.05
   amethyst_block: 0.8
   amethyst_cluster: 0.5
@@ -35,21 +35,21 @@ items:
   apple: 0.1
   archer_pottery_sherd: 2
   armadillo_scute: 0.5
-  armor_stand: 0.2606
+  armor_stand: 0.2906
   arms_up_pottery_sherd: 2
-  arrow: 0.0475
+  arrow: 0.0488
   axolotl_bucket: 9.1719
   azalea: 0.2
   azalea_leaves: 0.03
   azure_bluet: 0.05
-  baked_potato: 0.2
-  bamboo: 0.02
-  bamboo_block: 0.18
+  baked_potato: 0.25
+  bamboo: 0.025
+  bamboo_block: 0.225
   bamboo_button: 0.09
   bamboo_chest_raft: 1.17
   bamboo_door: 0.18
-  bamboo_fence: 0.1467
-  bamboo_fence_gate: 0.34
+  bamboo_fence: 0.15
+  bamboo_fence_gate: 0.36
   bamboo_hanging_sign: 0.7466
   bamboo_mosaic: 0.09
   bamboo_mosaic_slab: 0.045
@@ -58,7 +58,7 @@ items:
   bamboo_pressure_plate: 0.18
   bamboo_raft: 0.45
   bamboo_shelf: 0.18
-  bamboo_sign: 0.1933
+  bamboo_sign: 0.195
   bamboo_slab: 0.045
   bamboo_stairs: 0.135
   bamboo_trapdoor: 0.27
@@ -68,17 +68,17 @@ items:
   bee_nest: 2
   beef: 0.1
   beehive: 1.14
-  beetroot: 0.2
-  beetroot_seeds: 0.0313
-  beetroot_soup: 1.2675
+  beetroot: 0.25
+  beetroot_seeds: 0.0391
+  beetroot_soup: 1.5675
   bell: 5
   big_dripleaf: 0.2
   birch_boat: 1.125
   birch_button: 0.225
   birch_chest_boat: 1.845
   birch_door: 0.45
-  birch_fence: 0.3267
-  birch_fence_gate: 0.61
+  birch_fence: 0.33
+  birch_fence_gate: 0.63
   birch_hanging_sign: 1.4666
   birch_leaves: 0.02
   birch_log: 0.9
@@ -86,12 +86,12 @@ items:
   birch_pressure_plate: 0.45
   birch_sapling: 0.1
   birch_shelf: 0.9
-  birch_sign: 0.4633
+  birch_sign: 0.465
   birch_slab: 0.1125
   birch_stairs: 0.3375
   birch_trapdoor: 0.675
   birch_wood: 1.2
-  black_banner: 2.74
+  black_banner: 2.745
   black_bed: 1.52
   black_bundle: 1.15
   black_candle: 0.35
@@ -119,7 +119,7 @@ items:
   blast_furnace: 7.1569
   blaze_powder: 1
   blaze_rod: 2
-  blue_banner: 2.74
+  blue_banner: 2.745
   blue_bed: 1.52
   blue_bundle: 1.15
   blue_candle: 0.35
@@ -146,15 +146,15 @@ items:
   bone: 0.1
   bone_block: 0.27
   bone_meal: 0.03
-  book: 1.12
-  bookshelf: 3.9
-  bordure_indented_banner_pattern: 0.05
-  bow: 0.42
+  book: 1.15
+  bookshelf: 3.99
+  bordure_indented_banner_pattern: 0.06
+  bow: 0.435
   bowl: 0.0675
   brain_coral: 0.2
   brain_coral_block: 0.2
   brain_coral_fan: 0.2
-  bread: 0.6
+  bread: 0.75
   breeze_rod: 4
   brewer_pottery_sherd: 2
   brewing_stand: 2.03
@@ -163,7 +163,7 @@ items:
   brick_stairs: 0.2625
   brick_wall: 0.2625
   bricks: 0.2625
-  brown_banner: 2.74
+  brown_banner: 2.745
   brown_bed: 1.52
   brown_bundle: 1.15
   brown_candle: 0.35
@@ -186,7 +186,7 @@ items:
   brown_wool: 0.45
   brown_wool_slab: 0.225
   brown_wool_stairs: 0.65
-  brush: 0.5956
+  brush: 0.6006
   bubble_coral: 0.2
   bubble_coral_block: 0.2
   bubble_coral_fan: 0.2
@@ -198,17 +198,17 @@ items:
   buried_trial_chambers_map: 3
   burn_pottery_sherd: 2
   bush: 0.01
-  cactus: 0.02
+  cactus: 0.025
   cactus_flower: 0.05
-  cake: 13.5156
+  cake: 13.6856
   calcite: 0.05
   calibrated_sculk_sensor: 4
-  campfire: 1.6075
+  campfire: 1.6225
   candle: 0.3
-  carrot: 0.2
-  carrot_on_a_stick: 0.52
-  cartography_table: 0.44
-  carved_pumpkin: 0.4
+  carrot: 0.25
+  carrot_on_a_stick: 0.585
+  cartography_table: 0.46
+  carved_pumpkin: 0.5
   cauldron: 9.7344
   chainmail_boots: 2
   chainmail_chestplate: 5
@@ -219,8 +219,8 @@ items:
   cherry_button: 0.225
   cherry_chest_boat: 1.845
   cherry_door: 0.45
-  cherry_fence: 0.3267
-  cherry_fence_gate: 0.61
+  cherry_fence: 0.33
+  cherry_fence_gate: 0.63
   cherry_hanging_sign: 1.4666
   cherry_leaves: 0.02
   cherry_log: 0.9
@@ -228,7 +228,7 @@ items:
   cherry_pressure_plate: 0.45
   cherry_sapling: 0.1
   cherry_shelf: 0.9
-  cherry_sign: 0.4633
+  cherry_sign: 0.465
   cherry_slab: 0.1125
   cherry_stairs: 0.3375
   cherry_trapdoor: 0.675
@@ -282,7 +282,7 @@ items:
   cocoa_beans: 0.05
   cod: 0.25
   cod_bucket: 4.4219
-  comparator: 0.8219
+  comparator: 0.8369
   compass: 5.6875
   composter: 0.315
   conduit: 54
@@ -293,8 +293,8 @@ items:
   cooked_porkchop: 0.1
   cooked_rabbit: 0.1
   cooked_salmon: 0.25
-  cookie: 0.0563
-  copper_axe: 1.4469
+  cookie: 0.0688
+  copper_axe: 1.4569
   copper_bars: 0.1709
   copper_block: 4.1006
   copper_boots: 1.8225
@@ -306,19 +306,19 @@ items:
   copper_golem_statue: 2
   copper_grate: 1.0252
   copper_helmet: 2.2781
-  copper_hoe: 0.9913
+  copper_hoe: 1.0012
   copper_horse_armor: 2
   copper_ingot: 0.4556
-  copper_lantern: 0.462
+  copper_lantern: 0.4633
   copper_leggings: 3.1894
   copper_nautilus_armor: 2
   copper_nugget: 0.0506
   copper_ore: 0.8
-  copper_pickaxe: 1.4469
-  copper_shovel: 0.5356
-  copper_spear: 0.5356
-  copper_sword: 0.9513
-  copper_torch: 0.057
+  copper_pickaxe: 1.4569
+  copper_shovel: 0.5456
+  copper_spear: 0.5456
+  copper_sword: 0.9563
+  copper_torch: 0.0583
   copper_trapdoor: 1.8225
   cornflower: 0.05
   cracked_deepslate_bricks: 0.0256
@@ -329,12 +329,12 @@ items:
   crafter: 7.7581
   crafting_table: 0.36
   creaking_heart: 3
-  creeper_banner_pattern: 20.04
+  creeper_banner_pattern: 20.05
   creeper_head: 20
   crimson_button: 0.27
   crimson_door: 0.54
-  crimson_fence: 0.3867
-  crimson_fence_gate: 0.7
+  crimson_fence: 0.39
+  crimson_fence_gate: 0.72
   crimson_fungus: 0.1
   crimson_hanging_sign: 1.6466
   crimson_hyphae: 1.44
@@ -343,12 +343,12 @@ items:
   crimson_pressure_plate: 0.54
   crimson_roots: 0.01
   crimson_shelf: 1.08
-  crimson_sign: 0.5533
+  crimson_sign: 0.555
   crimson_slab: 0.135
   crimson_stairs: 0.405
   crimson_stem: 1.08
   crimson_trapdoor: 0.81
-  crossbow: 2.4709
+  crossbow: 2.4884
   crying_obsidian: 1
   cut_copper: 1.0252
   cut_copper_slab: 0.5126
@@ -357,26 +357,26 @@ items:
   cut_red_sandstone_slab: 0.06
   cut_sandstone: 0.08
   cut_sandstone_slab: 0.04
-  cyan_banner: 2.6969
-  cyan_bed: 1.5128
-  cyan_bundle: 1.1428
-  cyan_candle: 0.3428
-  cyan_carpet: 0.2952
-  cyan_concrete: 0.0254
-  cyan_concrete_powder: 0.0254
-  cyan_concrete_slab: 0.0127
-  cyan_concrete_stairs: 0.0254
-  cyan_cushion: 0.6428
-  cyan_dye: 0.0428
-  cyan_glazed_terracotta: 0.2366
-  cyan_harness: 3.5141
-  cyan_shulker_box: 10.7628
-  cyan_stained_glass: 0.041
-  cyan_stained_glass_pane: 0.0154
-  cyan_terracotta: 0.221
-  cyan_wool: 0.4428
-  cyan_wool_slab: 0.2214
-  cyan_wool_stairs: 0.6428
+  cyan_banner: 2.7169
+  cyan_bed: 1.5153
+  cyan_bundle: 1.1453
+  cyan_candle: 0.3453
+  cyan_carpet: 0.2969
+  cyan_concrete: 0.0257
+  cyan_concrete_powder: 0.0257
+  cyan_concrete_slab: 0.0128
+  cyan_concrete_stairs: 0.0257
+  cyan_cushion: 0.6453
+  cyan_dye: 0.0453
+  cyan_glazed_terracotta: 0.2369
+  cyan_harness: 3.5166
+  cyan_shulker_box: 10.7653
+  cyan_stained_glass: 0.0413
+  cyan_stained_glass_pane: 0.0155
+  cyan_terracotta: 0.2213
+  cyan_wool: 0.4453
+  cyan_wool_slab: 0.2227
+  cyan_wool_stairs: 0.6453
   damaged_anvil: 5
   dandelion: 0.05
   danger_pottery_sherd: 2
@@ -384,8 +384,8 @@ items:
   dark_oak_button: 0.1125
   dark_oak_chest_boat: 1.2825
   dark_oak_door: 0.225
-  dark_oak_fence: 0.1767
-  dark_oak_fence_gate: 0.385
+  dark_oak_fence: 0.18
+  dark_oak_fence_gate: 0.405
   dark_oak_hanging_sign: 1.0166
   dark_oak_leaves: 0.02
   dark_oak_log: 0.45
@@ -393,7 +393,7 @@ items:
   dark_oak_pressure_plate: 0.225
   dark_oak_sapling: 0.1
   dark_oak_shelf: 0.45
-  dark_oak_sign: 0.2383
+  dark_oak_sign: 0.24
   dark_oak_slab: 0.0563
   dark_oak_stairs: 0.1688
   dark_oak_trapdoor: 0.3375
@@ -440,27 +440,27 @@ items:
   desert_village_map: 3
   detector_rail: 1.42
   diamond: 22
-  diamond_axe: 66.08
+  diamond_axe: 66.09
   diamond_block: 198
   diamond_boots: 88
   diamond_chestplate: 176
   diamond_helmet: 110
-  diamond_hoe: 44.08
+  diamond_hoe: 44.09
   diamond_horse_armor: 10
   diamond_leggings: 154
   diamond_nautilus_armor: 10
   diamond_ore: 22
-  diamond_pickaxe: 66.08
-  diamond_shovel: 22.08
-  diamond_spear: 22.08
-  diamond_sword: 44.04
+  diamond_pickaxe: 66.09
+  diamond_shovel: 22.09
+  diamond_spear: 22.09
+  diamond_sword: 44.045
   diorite: 0.01
   diorite_slab: 0.005
   diorite_stairs: 0.01
   diorite_wall: 0.01
   dirt: 0.01
   disc_fragment_5: 2
-  dispenser: 0.615
+  dispenser: 0.63
   dragon_breath: 2
   dragon_egg: 500
   dragon_head: 200
@@ -478,7 +478,7 @@ items:
   emerald_ore: 5
   enchanted_book: 0.5
   enchanted_golden_apple: 50
-  enchanting_table: 47.12
+  enchanting_table: 47.15
   end_crystal: 21.7494
   end_rod: 0.5289
   end_stone: 0.05
@@ -500,7 +500,7 @@ items:
   exposed_copper_door: 0.9113
   exposed_copper_golem_statue: 2
   exposed_copper_grate: 1.0252
-  exposed_copper_lantern: 0.462
+  exposed_copper_lantern: 0.4633
   exposed_copper_trapdoor: 1.8225
   exposed_cut_copper: 1.0252
   exposed_cut_copper_slab: 0.5126
@@ -508,9 +508,9 @@ items:
   exposed_lightning_rod: 1.3669
   eye_armor_trim_smithing_template: 10
   feather: 0.1
-  fermented_spider_eye: 0.59
+  fermented_spider_eye: 0.6
   fern: 0.01
-  field_masoned_banner_pattern: 0.3025
+  field_masoned_banner_pattern: 0.3125
   filled_map: 1
   fire_charge: 0.4458
   fire_coral: 0.2
@@ -519,14 +519,14 @@ items:
   firefly_bush: 0.2
   firework_rocket: 0.05
   firework_star: 0.05
-  fishing_rod: 0.32
+  fishing_rod: 0.335
   fletching_table: 0.46
   flint: 0.05
   flint_and_steel: 1.4406
   flow_armor_trim_smithing_template: 10
   flow_banner_pattern: 5
   flow_pottery_sherd: 2
-  flower_banner_pattern: 0.09
+  flower_banner_pattern: 0.1
   flower_pot: 0.1969
   flowering_azalea: 0.3
   flowering_azalea_leaves: 0.03
@@ -538,11 +538,11 @@ items:
   glass: 0.0356
   glass_bottle: 0.0356
   glass_pane: 0.0134
-  glistering_melon_slice: 0.6272
+  glistering_melon_slice: 0.6472
   globe_banner_pattern: 3
   glow_berries: 0.05
   glow_ink_sac: 0.3
-  glow_item_frame: 1.62
+  glow_item_frame: 1.66
   glow_lichen: 0.05
   glowstone: 0.6
   glowstone_dust: 0.15
@@ -552,27 +552,27 @@ items:
   gold_nugget: 0.0684
   gold_ore: 2.75
   golden_apple: 5.025
-  golden_axe: 1.9269
+  golden_axe: 1.9369
   golden_boots: 2.4625
-  golden_carrot: 0.7472
+  golden_carrot: 0.7972
   golden_chestplate: 4.925
   golden_dandelion: 0.05
   golden_helmet: 3.0781
-  golden_hoe: 1.3113
+  golden_hoe: 1.3212
   golden_horse_armor: 5
   golden_leggings: 4.3094
   golden_nautilus_armor: 5
-  golden_pickaxe: 1.9269
-  golden_shovel: 0.6956
-  golden_spear: 0.6956
-  golden_sword: 1.2712
+  golden_pickaxe: 1.9369
+  golden_shovel: 0.7056
+  golden_spear: 0.7056
+  golden_sword: 1.2762
   granite: 0.01
   granite_slab: 0.005
   granite_stairs: 0.01
   granite_wall: 0.01
   grass_block: 0.05
   gravel: 0.02
-  gray_banner: 2.68
+  gray_banner: 2.685
   gray_bed: 1.51
   gray_bundle: 1.14
   gray_candle: 0.34
@@ -592,32 +592,32 @@ items:
   gray_wool: 0.44
   gray_wool_slab: 0.22
   gray_wool_stairs: 0.64
-  green_banner: 2.6538
-  green_bed: 1.5056
-  green_bundle: 1.1356
-  green_candle: 0.3356
-  green_carpet: 0.2904
-  green_concrete: 0.0245
-  green_concrete_powder: 0.0245
-  green_concrete_slab: 0.0122
-  green_concrete_stairs: 0.0245
-  green_cushion: 0.6356
-  green_dye: 0.0356
-  green_glazed_terracotta: 0.2357
-  green_harness: 3.5069
-  green_shulker_box: 10.7556
-  green_stained_glass: 0.0401
-  green_stained_glass_pane: 0.015
-  green_terracotta: 0.2201
-  green_wool: 0.4356
-  green_wool_slab: 0.2178
-  green_wool_stairs: 0.6356
-  grindstone: 0.2728
+  green_banner: 2.6887
+  green_bed: 1.5106
+  green_bundle: 1.1406
+  green_candle: 0.3406
+  green_carpet: 0.2938
+  green_concrete: 0.0251
+  green_concrete_powder: 0.0251
+  green_concrete_slab: 0.0125
+  green_concrete_stairs: 0.0251
+  green_cushion: 0.6406
+  green_dye: 0.0406
+  green_glazed_terracotta: 0.2363
+  green_harness: 3.5119
+  green_shulker_box: 10.7606
+  green_stained_glass: 0.0407
+  green_stained_glass_pane: 0.0153
+  green_terracotta: 0.2207
+  green_wool: 0.4406
+  green_wool_slab: 0.2203
+  green_wool_stairs: 0.6406
+  grindstone: 0.2828
   gunpowder: 0.2
   guster_banner_pattern: 5
   guster_pottery_sherd: 2
   hanging_roots: 0.01
-  hay_block: 1.8
+  hay_block: 2.25
   heart_of_the_sea: 30
   heart_pottery_sherd: 2
   heartbreak_pottery_sherd: 2
@@ -636,7 +636,7 @@ items:
   howl_pottery_sherd: 2
   ice: 0.05
   ink_sac: 0.2
-  iron_axe: 4.2519
+  iron_axe: 4.2619
   iron_bars: 0.5215
   iron_block: 12.5156
   iron_boots: 5.5625
@@ -644,27 +644,27 @@ items:
   iron_chestplate: 11.125
   iron_door: 2.7813
   iron_helmet: 6.9531
-  iron_hoe: 2.8613
+  iron_hoe: 2.8712
   iron_horse_armor: 3
   iron_ingot: 1.3906
   iron_leggings: 9.7344
   iron_nautilus_armor: 3
   iron_nugget: 0.1545
   iron_ore: 1.5
-  iron_pickaxe: 4.2519
-  iron_shovel: 1.4706
-  iron_spear: 1.4706
-  iron_sword: 2.8213
+  iron_pickaxe: 4.2619
+  iron_shovel: 1.4806
+  iron_spear: 1.4806
+  iron_sword: 2.8262
   iron_trapdoor: 5.5625
-  item_frame: 1.32
-  jack_o_lantern: 0.4444
+  item_frame: 1.36
+  jack_o_lantern: 0.5456
   jukebox: 22.72
   jungle_boat: 0.5625
   jungle_button: 0.1125
   jungle_chest_boat: 1.2825
   jungle_door: 0.225
-  jungle_fence: 0.1767
-  jungle_fence_gate: 0.385
+  jungle_fence: 0.18
+  jungle_fence_gate: 0.405
   jungle_hanging_sign: 1.0166
   jungle_leaves: 0.02
   jungle_log: 0.45
@@ -673,14 +673,14 @@ items:
   jungle_pyramid_map: 3
   jungle_sapling: 0.1
   jungle_shelf: 0.45
-  jungle_sign: 0.2383
+  jungle_sign: 0.24
   jungle_slab: 0.0563
   jungle_stairs: 0.1688
   jungle_trapdoor: 0.3375
   jungle_wood: 0.6
   kelp: 0.01
-  ladder: 0.0933
-  lantern: 1.2805
+  ladder: 0.105
+  lantern: 1.2817
   lapis_block: 2.25
   lapis_lazuli: 0.25
   lapis_ore: 1.9
@@ -695,9 +695,9 @@ items:
   leather_helmet: 5
   leather_horse_armor: 7
   leather_leggings: 7
-  lectern: 4.08
-  lever: 0.05
-  light_blue_banner: 2.68
+  lectern: 4.17
+  lever: 0.055
+  light_blue_banner: 2.685
   light_blue_bed: 1.51
   light_blue_bundle: 1.14
   light_blue_candle: 0.34
@@ -717,7 +717,7 @@ items:
   light_blue_wool: 0.44
   light_blue_wool_slab: 0.22
   light_blue_wool_stairs: 0.64
-  light_gray_banner: 2.65
+  light_gray_banner: 2.655
   light_gray_bed: 1.505
   light_gray_bundle: 1.135
   light_gray_candle: 0.335
@@ -742,31 +742,31 @@ items:
   lilac: 0.1
   lily_of_the_valley: 0.05
   lily_pad: 0.05
-  lime_banner: 2.6369
-  lime_bed: 1.5028
-  lime_bundle: 1.1328
-  lime_candle: 0.3328
-  lime_carpet: 0.2885
-  lime_concrete: 0.0241
-  lime_concrete_powder: 0.0241
-  lime_concrete_slab: 0.0121
-  lime_concrete_stairs: 0.0241
-  lime_cushion: 0.6328
-  lime_dye: 0.0328
-  lime_glazed_terracotta: 0.2354
-  lime_harness: 3.5041
-  lime_shulker_box: 10.7528
-  lime_stained_glass: 0.0397
-  lime_stained_glass_pane: 0.0149
-  lime_terracotta: 0.2197
-  lime_wool: 0.4328
-  lime_wool_slab: 0.2164
-  lime_wool_stairs: 0.6328
+  lime_banner: 2.6569
+  lime_bed: 1.5053
+  lime_bundle: 1.1353
+  lime_candle: 0.3353
+  lime_carpet: 0.2902
+  lime_concrete: 0.0244
+  lime_concrete_powder: 0.0244
+  lime_concrete_slab: 0.0122
+  lime_concrete_stairs: 0.0244
+  lime_cushion: 0.6353
+  lime_dye: 0.0353
+  lime_glazed_terracotta: 0.2357
+  lime_harness: 3.5066
+  lime_shulker_box: 10.7553
+  lime_stained_glass: 0.04
+  lime_stained_glass_pane: 0.015
+  lime_terracotta: 0.22
+  lime_wool: 0.4353
+  lime_wool_slab: 0.2177
+  lime_wool_stairs: 0.6353
   lingering_potion: 0.5
   lodestone: 1.5956
   loom: 0.38
   mace: 34
-  magenta_banner: 2.71
+  magenta_banner: 2.715
   magenta_bed: 1.515
   magenta_bundle: 1.145
   magenta_candle: 0.345
@@ -792,8 +792,8 @@ items:
   mangrove_button: 0.225
   mangrove_chest_boat: 1.845
   mangrove_door: 0.45
-  mangrove_fence: 0.3267
-  mangrove_fence_gate: 0.61
+  mangrove_fence: 0.33
+  mangrove_fence_gate: 0.63
   mangrove_hanging_sign: 1.4666
   mangrove_leaves: 0.02
   mangrove_log: 0.9
@@ -802,20 +802,20 @@ items:
   mangrove_propagule: 0.1
   mangrove_roots: 0.1
   mangrove_shelf: 0.9
-  mangrove_sign: 0.4633
+  mangrove_sign: 0.465
   mangrove_slab: 0.1125
   mangrove_stairs: 0.3375
   mangrove_trapdoor: 0.675
   mangrove_wood: 1.2
-  map: 6.0075
+  map: 6.0875
   medium_amethyst_bud: 0.15
-  melon: 0.72
-  melon_seeds: 0.0313
-  melon_slice: 0.08
+  melon: 0.9
+  melon_seeds: 0.0391
+  melon_slice: 0.1
   milk_bucket: 4.2719
   minecart: 6.9531
   miner_pottery_sherd: 2
-  mojang_banner_pattern: 50.04
+  mojang_banner_pattern: 50.05
   moss_block: 0.05
   moss_carpet: 0.0333
   mossy_cobblestone: 0.02
@@ -828,10 +828,10 @@ items:
   mossy_stone_bricks: 0.0356
   mourner_pottery_sherd: 2
   mud: 0.02
-  mud_brick_slab: 0.11
-  mud_brick_stairs: 0.22
-  mud_brick_wall: 0.22
-  mud_bricks: 0.22
+  mud_brick_slab: 0.135
+  mud_brick_stairs: 0.27
+  mud_brick_wall: 0.27
+  mud_bricks: 0.27
   muddy_mangrove_roots: 0.12
   mushroom_stem: 0.05
   mushroom_stew: 0.1675
@@ -873,21 +873,21 @@ items:
   nether_star: 100
   nether_wart: 0.1
   nether_wart_block: 0.9
-  netherite_axe: 361.3425
+  netherite_axe: 361.3525
   netherite_block: 2477.3625
   netherite_boots: 383.2625
   netherite_chestplate: 471.2625
   netherite_helmet: 405.2625
-  netherite_hoe: 339.3425
+  netherite_hoe: 339.3525
   netherite_horse_armor: 60
   netherite_ingot: 275.2625
   netherite_leggings: 449.2625
   netherite_nautilus_armor: 60
-  netherite_pickaxe: 361.3425
+  netherite_pickaxe: 361.3525
   netherite_scrap: 68.2
-  netherite_shovel: 317.3425
-  netherite_spear: 317.3425
-  netherite_sword: 339.3025
+  netherite_shovel: 317.3525
+  netherite_spear: 317.3525
+  netherite_sword: 339.3075
   netherite_upgrade_smithing_template: 20
   netherrack: 0.01
   note_block: 0.845
@@ -895,8 +895,8 @@ items:
   oak_button: 0.225
   oak_chest_boat: 1.845
   oak_door: 0.45
-  oak_fence: 0.3267
-  oak_fence_gate: 0.61
+  oak_fence: 0.33
+  oak_fence_gate: 0.63
   oak_hanging_sign: 1.4666
   oak_leaves: 0.02
   oak_log: 0.9
@@ -904,7 +904,7 @@ items:
   oak_pressure_plate: 0.45
   oak_sapling: 0.1
   oak_shelf: 0.9
-  oak_sign: 0.4633
+  oak_sign: 0.465
   oak_slab: 0.1125
   oak_stairs: 0.3375
   oak_trapdoor: 0.675
@@ -916,7 +916,7 @@ items:
   ominous_bottle: 3
   ominous_trial_key: 8
   open_eyeblossom: 0.05
-  orange_banner: 2.74
+  orange_banner: 2.745
   orange_bed: 1.52
   orange_bundle: 1.15
   orange_candle: 0.35
@@ -948,15 +948,15 @@ items:
   oxidized_copper_door: 0.9113
   oxidized_copper_golem_statue: 2
   oxidized_copper_grate: 1.0252
-  oxidized_copper_lantern: 0.462
+  oxidized_copper_lantern: 0.4633
   oxidized_copper_trapdoor: 1.8225
   oxidized_cut_copper: 1.0252
   oxidized_cut_copper_slab: 0.5126
   oxidized_cut_copper_stairs: 1.0252
   oxidized_lightning_rod: 1.3669
   packed_ice: 0.45
-  packed_mud: 0.22
-  painting: 0.72
+  packed_mud: 0.27
+  painting: 0.76
   pale_hanging_moss: 0.05
   pale_moss_block: 0.05
   pale_moss_carpet: 0.0333
@@ -964,8 +964,8 @@ items:
   pale_oak_button: 0.1125
   pale_oak_chest_boat: 1.2825
   pale_oak_door: 0.225
-  pale_oak_fence: 0.1767
-  pale_oak_fence_gate: 0.385
+  pale_oak_fence: 0.18
+  pale_oak_fence_gate: 0.405
   pale_oak_hanging_sign: 1.0166
   pale_oak_leaves: 0.02
   pale_oak_log: 0.45
@@ -973,18 +973,18 @@ items:
   pale_oak_pressure_plate: 0.225
   pale_oak_sapling: 0.1
   pale_oak_shelf: 0.45
-  pale_oak_sign: 0.2383
+  pale_oak_sign: 0.24
   pale_oak_slab: 0.0563
   pale_oak_stairs: 0.1688
   pale_oak_trapdoor: 0.3375
   pale_oak_wood: 0.6
-  paper: 0.04
+  paper: 0.05
   pearlescent_froglight: 0.5
   peony: 0.1
   phantom_membrane: 4
   piglin_banner_pattern: 5
   piglin_head: 20
-  pink_banner: 2.68
+  pink_banner: 2.685
   pink_bed: 1.51
   pink_bundle: 1.14
   pink_candle: 0.34
@@ -1008,7 +1008,7 @@ items:
   pink_wool_stairs: 0.64
   piston: 1.8256
   pitcher_plant: 2
-  pitcher_pod: 2
+  pitcher_pod: 2.5
   plains_village_map: 3
   plenty_pottery_sherd: 2
   podzol: 0.05
@@ -1054,15 +1054,15 @@ items:
   poplar_button: 0.225
   poplar_chest_boat: 1.845
   poplar_door: 0.45
-  poplar_fence: 0.3267
-  poplar_fence_gate: 0.61
+  poplar_fence: 0.33
+  poplar_fence_gate: 0.63
   poplar_hanging_sign: 1.4666
   poplar_log: 0.9
   poplar_planks: 0.225
   poplar_pressure_plate: 0.45
   poplar_sapling: 0.1
   poplar_shelf: 0.9
-  poplar_sign: 0.4633
+  poplar_sign: 0.465
   poplar_slab: 0.1125
   poplar_stairs: 0.3375
   poplar_trapdoor: 0.675
@@ -1070,11 +1070,11 @@ items:
   popped_chorus_fruit: 0.1156
   poppy: 0.05
   porkchop: 0.1
-  potato: 0.2
+  potato: 0.25
   potent_sulfur: 0.5
   potion: 0.05
   powder_snow_bucket: 4.2719
-  powered_rail: 0.6431
+  powered_rail: 0.644
   prismarine: 0.8
   prismarine_brick_slab: 0.9
   prismarine_brick_stairs: 1.8
@@ -1087,10 +1087,10 @@ items:
   prize_pottery_sherd: 2
   pufferfish: 2
   pufferfish_bucket: 6.1719
-  pumpkin: 0.4
-  pumpkin_pie: 0.46
-  pumpkin_seeds: 0.0313
-  purple_banner: 2.74
+  pumpkin: 0.5
+  pumpkin_pie: 0.57
+  pumpkin_seeds: 0.0391
+  purple_banner: 2.745
   purple_bed: 1.52
   purple_bundle: 1.15
   purple_candle: 0.35
@@ -1123,8 +1123,8 @@ items:
   rabbit: 0.1
   rabbit_foot: 1
   rabbit_hide: 1
-  rabbit_stew: 0.6175
-  rail: 0.524
+  rabbit_stew: 0.7175
+  rail: 0.5243
   raiser_armor_trim_smithing_template: 10
   raw_copper: 0.44
   raw_copper_block: 3.96
@@ -1133,7 +1133,7 @@ items:
   raw_iron: 1.375
   raw_iron_block: 12.375
   recovery_compass: 45.6875
-  red_banner: 2.74
+  red_banner: 2.745
   red_bed: 1.52
   red_bundle: 1.15
   red_candle: 0.35
@@ -1171,8 +1171,8 @@ items:
   redstone_block: 1.125
   redstone_lamp: 1.1
   redstone_ore: 1.25
-  redstone_torch: 0.165
-  repeater: 0.5319
+  redstone_torch: 0.17
+  repeater: 0.5419
   resin_block: 1.8
   resin_brick: 0.2156
   resin_brick_slab: 0.4313
@@ -1194,7 +1194,7 @@ items:
   sandstone_stairs: 0.08
   sandstone_wall: 0.08
   savanna_village_map: 3
-  scaffolding: 0.0367
+  scaffolding: 0.0417
   scrape_pottery_sherd: 2
   sculk: 0.2
   sculk_catalyst: 5
@@ -1218,7 +1218,7 @@ items:
   shulker_shell: 5
   silence_armor_trim_smithing_template: 10
   skeleton_skull: 20
-  skull_banner_pattern: 40.04
+  skull_banner_pattern: 40.05
   skull_pottery_sherd: 2
   slime_ball: 0.5
   slime_block: 4.5
@@ -1245,12 +1245,12 @@ items:
   snow_block: 0.04
   snowball: 0.01
   snowy_village_map: 3
-  soul_campfire: 1.52
-  soul_lantern: 1.293
+  soul_campfire: 1.535
+  soul_lantern: 1.2942
   soul_sand: 0.05
   soul_soil: 0.05
-  soul_torch: 0.0569
-  spectral_arrow: 0.3237
+  soul_torch: 0.0581
+  spectral_arrow: 0.3244
   spider_eye: 0.5
   spire_armor_trim_smithing_template: 10
   splash_potion: 0.2
@@ -1260,8 +1260,8 @@ items:
   spruce_button: 0.1125
   spruce_chest_boat: 1.2825
   spruce_door: 0.225
-  spruce_fence: 0.1767
-  spruce_fence_gate: 0.385
+  spruce_fence: 0.18
+  spruce_fence_gate: 0.405
   spruce_hanging_sign: 1.0166
   spruce_leaves: 0.02
   spruce_log: 0.45
@@ -1269,31 +1269,31 @@ items:
   spruce_pressure_plate: 0.225
   spruce_sapling: 0.1
   spruce_shelf: 0.45
-  spruce_sign: 0.2383
+  spruce_sign: 0.24
   spruce_slab: 0.0563
   spruce_stairs: 0.1688
   spruce_trapdoor: 0.3375
   spruce_wood: 0.6
   spyglass: 1.1113
-  stick: 0.04
+  stick: 0.045
   sticky_piston: 2.3256
   stone: 0.0256
-  stone_axe: 0.11
+  stone_axe: 0.12
   stone_brick_slab: 0.0128
   stone_brick_stairs: 0.0256
   stone_brick_wall: 0.0256
   stone_bricks: 0.0256
   stone_button: 0.0256
-  stone_hoe: 0.1
-  stone_pickaxe: 0.11
+  stone_hoe: 0.11
+  stone_pickaxe: 0.12
   stone_pressure_plate: 0.0513
-  stone_shovel: 0.09
+  stone_shovel: 0.1
   stone_slab: 0.0128
-  stone_spear: 0.09
+  stone_spear: 0.1
   stone_stairs: 0.0256
-  stone_sword: 0.06
+  stone_sword: 0.065
   stonecutter: 1.4675
-  straw_bed: 1.35
+  straw_bed: 1.6875
   string: 0.1
   stripped_acacia_log: 0.9
   stripped_acacia_wood: 1.2
@@ -1320,8 +1320,8 @@ items:
   stripped_spruce_wood: 0.6
   stripped_warped_hyphae: 1.44
   stripped_warped_stem: 1.08
-  sugar: 0.04
-  sugar_cane: 0.04
+  sugar: 0.05
+  sugar_cane: 0.05
   sulfur: 0.02
   sulfur_brick_slab: 0.01
   sulfur_brick_stairs: 0.02
@@ -1340,21 +1340,21 @@ items:
   taiga_village_map: 3
   tall_dry_grass: 0.01
   tall_grass: 0.01
-  target: 2.3
+  target: 2.75
   terracotta: 0.2156
   tide_armor_trim_smithing_template: 10
   tinted_glass: 0.4178
   tipped_arrow: 0.3
   tnt: 1.08
   tnt_minecart: 8.0331
-  torch: 0.0444
+  torch: 0.0456
   torchflower: 2
-  torchflower_seeds: 2
+  torchflower_seeds: 2.5
   totem_of_undying: 5
-  trapped_chest: 1.4803
+  trapped_chest: 1.4828
   trial_key: 2
   trident: 30
-  tripwire_hook: 0.7603
+  tripwire_hook: 0.7628
   tropical_fish: 2
   tropical_fish_bucket: 6.1719
   tube_coral: 0.2
@@ -1379,10 +1379,10 @@ items:
   warm_ocean_ruins_map: 3
   warped_button: 0.27
   warped_door: 0.54
-  warped_fence: 0.3867
-  warped_fence_gate: 0.7
+  warped_fence: 0.39
+  warped_fence_gate: 0.72
   warped_fungus: 0.1
-  warped_fungus_on_a_stick: 0.42
+  warped_fungus_on_a_stick: 0.435
   warped_hanging_sign: 1.6466
   warped_hyphae: 1.44
   warped_nylium: 0.05
@@ -1390,7 +1390,7 @@ items:
   warped_pressure_plate: 0.54
   warped_roots: 0.01
   warped_shelf: 1.08
-  warped_sign: 0.5533
+  warped_sign: 0.555
   warped_slab: 0.135
   warped_stairs: 0.405
   warped_stem: 1.08
@@ -1406,7 +1406,7 @@ items:
   waxed_copper_door: 1.1113
   waxed_copper_golem_statue: 2.2
   waxed_copper_grate: 1.0752
-  waxed_copper_lantern: 0.662
+  waxed_copper_lantern: 0.6633
   waxed_copper_trapdoor: 2.0225
   waxed_cut_copper: 1.0752
   waxed_cut_copper_slab: 0.5376
@@ -1420,7 +1420,7 @@ items:
   waxed_exposed_copper_door: 1.1113
   waxed_exposed_copper_golem_statue: 2.2
   waxed_exposed_copper_grate: 1.0752
-  waxed_exposed_copper_lantern: 0.662
+  waxed_exposed_copper_lantern: 0.6633
   waxed_exposed_copper_trapdoor: 2.0225
   waxed_exposed_cut_copper: 1.0752
   waxed_exposed_cut_copper_slab: 0.5376
@@ -1436,7 +1436,7 @@ items:
   waxed_oxidized_copper_door: 1.1113
   waxed_oxidized_copper_golem_statue: 2.2
   waxed_oxidized_copper_grate: 1.0752
-  waxed_oxidized_copper_lantern: 0.662
+  waxed_oxidized_copper_lantern: 0.6633
   waxed_oxidized_copper_trapdoor: 2.0225
   waxed_oxidized_cut_copper: 1.0752
   waxed_oxidized_cut_copper_slab: 0.5376
@@ -1451,7 +1451,7 @@ items:
   waxed_weathered_copper_door: 1.1113
   waxed_weathered_copper_golem_statue: 2.2
   waxed_weathered_copper_grate: 1.0752
-  waxed_weathered_copper_lantern: 0.662
+  waxed_weathered_copper_lantern: 0.6633
   waxed_weathered_copper_trapdoor: 2.0225
   waxed_weathered_cut_copper: 1.0752
   waxed_weathered_cut_copper_slab: 0.5376
@@ -1467,7 +1467,7 @@ items:
   weathered_copper_door: 0.9113
   weathered_copper_golem_statue: 2
   weathered_copper_grate: 1.0252
-  weathered_copper_lantern: 0.462
+  weathered_copper_lantern: 0.4633
   weathered_copper_trapdoor: 1.8225
   weathered_cut_copper: 1.0252
   weathered_cut_copper_slab: 0.5126
@@ -1475,9 +1475,9 @@ items:
   weathered_lightning_rod: 1.3669
   weeping_vines: 0.05
   wet_sponge: 3
-  wheat: 0.2
-  wheat_seeds: 0.0313
-  white_banner: 2.44
+  wheat: 0.25
+  wheat_seeds: 0.0391
+  white_banner: 2.445
   white_bed: 1.47
   white_bundle: 1.13
   white_candle: 0.33
@@ -1504,16 +1504,16 @@ items:
   wither_rose: 0.05
   wither_skeleton_skull: 40
   wolf_armor: 3
-  wooden_axe: 0.35
-  wooden_hoe: 0.26
-  wooden_pickaxe: 0.35
-  wooden_shovel: 0.17
-  wooden_spear: 0.17
-  wooden_sword: 0.22
+  wooden_axe: 0.36
+  wooden_hoe: 0.27
+  wooden_pickaxe: 0.36
+  wooden_shovel: 0.18
+  wooden_spear: 0.18
+  wooden_sword: 0.225
   woodland_mansion_map: 3
-  writable_book: 1.42
+  writable_book: 1.45
   written_book: 0.5
-  yellow_banner: 2.74
+  yellow_banner: 2.745
   yellow_bed: 1.52
   yellow_bundle: 1.15
   yellow_candle: 0.35

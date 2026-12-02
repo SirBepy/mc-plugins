@@ -198,6 +198,15 @@ voice chat bound 25604, all 16 datapacks + vanilla + paper loaded with no errors
 Overworld/Nether pregen (`chunky`, square, center 0 0, radius 5000/1250) started via console
 commands; nether finished in 8:40 (25,281 chunks), overworld left running.
 
+## Farming XP and fishing books (CoffiebagSupreme, 2026-12-02)
+
+- Farming XP is +50% for everyone through the LuckPerms `default` node
+  `auraskills.multiplier.farming.50` (seed group file; live got it from the console).
+- `server/config/plugins/AuraSkills/loot/fishing.yml` is AuraSkills' own table plus a
+  `custom_enchants` pool: 0.25% base chance, open water only, rolled before epic and rare, giving a
+  datapack enchanted book (`dke`, `incendium`, `nova_structures`) through a console `give`. Every
+  enchantment has total weight 30 and higher levels are rarer.
+
 ## Warps (2026-10-09)
 
 Players have HuskHomes `/warp <name>` and `/warplist` (Joe's call, 2026-10-09): the default group

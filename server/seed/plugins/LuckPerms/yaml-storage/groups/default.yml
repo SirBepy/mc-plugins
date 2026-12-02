@@ -14,6 +14,8 @@ permissions:
     value: false
 - quickshop.tag.tagged.teleport:
     value: false
+# Farming XP +50% (CoffiebagSupreme, 2026-12-02).
+- auraskills.multiplier.farming.50
 - essentials.balance
 - essentials.balancetop
 - essentials.pay

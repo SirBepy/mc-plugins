@@ -1,0 +1,434 @@
+type: fishing
+pools:
+  rare:
+    base_chance: 2
+    selection_priority: 1
+    loot:
+      - type: item
+        material: iron_ingot
+        weight: 15
+        amount: 1
+      - type: item
+        material: gold_nugget
+        weight: 10
+        amount: 1-4
+      - type: item
+        material: coal
+        weight: 10
+        amount: 1-2
+      - type: item
+        material: bone
+        weight: 15
+        amount: 1-3
+      - type: item
+        material: prismarine_shard
+        weight: 10
+        amount: 1-4
+      - type: item
+        material: prismarine_crystals
+        weight: 10
+        amount: 1-4
+      - type: item
+        material: slime_ball
+        weight: 10
+        amount: 1-3
+  epic:
+    base_chance: 0.5
+    selection_priority: 2
+    loot:
+      - type: item
+        material: diamond
+        weight: 10
+        amount: 1
+      - type: item
+        material: gold_ingot
+        weight: 10
+        amount: 1-3
+      - type: item
+        material: coal_block
+        weight: 10
+        amount: 1
+      - type: item
+        material: bone_block
+        weight: 10
+        amount: 1-2
+      - type: item
+        material: prismarine_shard
+        weight: 7
+        amount: 3-7
+      - type: item
+        material: prismarine_crystals
+        weight: 7
+        amount: 3-7
+      - type: item
+        material: slime_block
+        weight: 7
+        amount: 1-2
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: weakness
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: slowness
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: turtle_master
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: water_breathing
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: poison
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: instant_damage
+      - type: item
+        material: tipped_arrow
+        weight: 1
+        amount: 2-5
+        potion_data:
+          type: regen
+      - type: item
+        material: spectral_arrow
+        weight: 2
+        amount: 2-5
+  # Enchanted books from the datapacks. Every enchantment totals weight 30; higher levels are rarer.
+  custom_enchants:
+    base_chance: 0.25
+    selection_priority: 3
+    require_open_water: true
+    loot:
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:altitude":1}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:clear_skies":1}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:deterioration_curse":1}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragon_lungs":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragon_lungs":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragon_lungs":3}]'
+      - type: command
+        executor: console
+        weight: 12
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonbane":1}]'
+      - type: command
+        executor: console
+        weight: 9
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonbane":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonbane":3}]'
+      - type: command
+        executor: console
+        weight: 3
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonbane":4}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonhearted":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonhearted":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonhearted":3}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonsight":1}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonyield":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonyield":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:dragonyield":3}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:exhalation":1}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:kickback":1}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:pillaring":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:pillaring":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:pillaring":3}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:voidwalk":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:wingspan":1}]'
+      - type: command
+        executor: console
+        weight: 8
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:wingspan":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:wingspan":3}]'
+      - type: command
+        executor: console
+        weight: 4
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:wingspan":4}]'
+      - type: command
+        executor: console
+        weight: 2
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"dke:wingspan":5}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"incendium:poison_protection":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:aerials_bane":1}]'
+      - type: command
+        executor: console
+        weight: 8
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:aerials_bane":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:aerials_bane":3}]'
+      - type: command
+        executor: console
+        weight: 4
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:aerials_bane":4}]'
+      - type: command
+        executor: console
+        weight: 2
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:aerials_bane":5}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:antidote":1}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:conductivity_curse":1}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:ghasted":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:ghasted":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:ghasted":3}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:gravity":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:gravity":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:gravity":3}]'
+      - type: command
+        executor: console
+        weight: 12
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:hydro_veil":1}]'
+      - type: command
+        executor: console
+        weight: 9
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:hydro_veil":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:hydro_veil":3}]'
+      - type: command
+        executor: console
+        weight: 3
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:hydro_veil":4}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:illagers_bane":1}]'
+      - type: command
+        executor: console
+        weight: 8
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:illagers_bane":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:illagers_bane":3}]'
+      - type: command
+        executor: console
+        weight: 4
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:illagers_bane":4}]'
+      - type: command
+        executor: console
+        weight: 2
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:illagers_bane":5}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:multishot":1}]'
+      - type: command
+        executor: console
+        weight: 12
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:outreach":1}]'
+      - type: command
+        executor: console
+        weight: 9
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:outreach":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:outreach":3}]'
+      - type: command
+        executor: console
+        weight: 3
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:outreach":4}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:photosynthesis":1}]'
+      - type: command
+        executor: console
+        weight: 12
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:piercing":1}]'
+      - type: command
+        executor: console
+        weight: 9
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:piercing":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:piercing":3}]'
+      - type: command
+        executor: console
+        weight: 3
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:piercing":4}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:power":1}]'
+      - type: command
+        executor: console
+        weight: 8
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:power":2}]'
+      - type: command
+        executor: console
+        weight: 6
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:power":3}]'
+      - type: command
+        executor: console
+        weight: 4
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:power":4}]'
+      - type: command
+        executor: console
+        weight: 2
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:power":5}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:spiteful":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:spiteful":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:spiteful":3}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:swift_soar":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:swift_soar":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:swift_soar":3}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:traveler":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:traveler":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:traveler":3}]'
+      - type: command
+        executor: console
+        weight: 30
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:wax_wings":1}]'
+      - type: command
+        executor: console
+        weight: 15
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:wither_coated":1}]'
+      - type: command
+        executor: console
+        weight: 10
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:wither_coated":2}]'
+      - type: command
+        executor: console
+        weight: 5
+        command: 'minecraft:give {player} minecraft:enchanted_book[minecraft:stored_enchantments={"nova_structures:wither_coated":3}]'

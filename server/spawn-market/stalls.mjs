@@ -63,18 +63,18 @@ export function buildStalls(model, { GUIDES, lecternState }) {
   const STALLS = [
     {
       id: 'farmer', side: 'north', a0: -8, name: 'Farmer', wool: 'yellow', extraSlot: true,
-      // Food pays double the 2026-10-05 table (Joe, 2026-10-09); sugar cane, cactus and bamboo aren't
-      // food and keep their price.
-      buys: [buy(64, 'wheat', 0.1), buy(64, 'carrot', 0.1), buy(64, 'potato', 0.1), buy(64, 'beetroot', 0.1),
-        buy(64, 'pumpkin', 0.2), buy(64, 'sugar_cane', 0.02), buy(64, 'melon_slice', 0.04), buy(64, 'cactus', 0.01),
-        buy(64, 'bamboo', 0.01),
+      // Food pays double the 2026-10-05 table (Joe, 2026-10-09), sugar cane, cactus and bamboo don't;
+      // on top of that every Farmer price is up 25% (CoffiebagSupreme, 2026-12-02).
+      buys: [buy(64, 'wheat', 0.125), buy(64, 'carrot', 0.125), buy(64, 'potato', 0.125), buy(64, 'beetroot', 0.125),
+        buy(64, 'pumpkin', 0.25), buy(64, 'sugar_cane', 0.025), buy(64, 'melon_slice', 0.05), buy(64, 'cactus', 0.0125),
+        buy(64, 'bamboo', 0.0125),
         // Seeds occasionally sell too (Joe, 2026-10-09): every harvest drops more seeds than
         // replanting needs, so any real price makes an auto-farm print money. Sniffer-only seeds
         // (no farm, just the mob) are the exception and keep a real price.
         // 'torchseeds' is Essentials' alias for torchflower_seeds, whose 17 characters overflow a
         // sign line (checked against server/local/plugins/Essentials/items.json).
-        buy(64, 'wheat_seeds', 1 / 64), buy(64, 'beetroot_seeds', 1 / 64), buy(64, 'melon_seeds', 1 / 64),
-        buy(64, 'pumpkin_seeds', 1 / 64), buy(16, 'torchseeds', 1), buy(16, 'pitcher_pod', 1)],
+        buy(64, 'wheat_seeds', 1.25 / 64), buy(64, 'beetroot_seeds', 1.25 / 64), buy(64, 'melon_seeds', 1.25 / 64),
+        buy(64, 'pumpkin_seeds', 1.25 / 64), buy(16, 'torchseeds', 1.25), buy(16, 'pitcher_pod', 1.25)],
       props: [['hay_block[axis=y]', -1, 1], ['hay_block[axis=AXIS]', -1, 2], ['composter', 5, 1], ['pumpkin', 5, 2],
         ['carved_pumpkin[facing=INWARD]', 5, 2, 1]],
     },
