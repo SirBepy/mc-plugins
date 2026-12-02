@@ -8,6 +8,10 @@
 //   wish-seen.json     recent Dragon Balls line keys, so a reconnect's log scan doesn't repeat one
 //   hub-events.jsonl   every event for the hub chat, appended by the daemon
 //   hub-events.read    how many of those lines `wait` already printed
+//   waiter.json        the heartbeat of the armed `wait`
+//   waiter-owner.json  the pid of the one `wait` allowed to consume events
+//   watchdog.json/.log what player-claude-watchdog.mjs remembers between runs, and what it did
+//   watchdog.off       if this file exists, the watchdog does nothing
 //   players/<uuid>.md  one notes file per player, the player agents' memory between hub sessions
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -171,6 +175,47 @@ export function daemonHealth(daemonState, now) {
   return { ok: true, connected: daemonState.connected };
 }
 
+// A healthy listener's `wait` beats every few seconds. The gap it must survive is the hub handling
+// a batch of events between two `wait` calls.
+export const LISTENER_STALE_MS = 15 * 60 * 1000;
+
+/** Whether a listener chat is armed, judged by the heartbeat its `wait` leaves in waiter.json. */
+export function listenerHealth(waiter, now) {
+  if (!waiter) return { ok: false, reason: "no listener has armed `wait` yet (no waiter.json)" };
+  if (!(now - Date.parse(waiter.heartbeatAt) <= LISTENER_STALE_MS)) {
+    return { ok: false, reason: `no listener armed since ${waiter.heartbeatAt}` };
+  }
+  return { ok: true };
+}
+
+/**
+ * Only one `wait` may consume events: two (a respawned hub plus its predecessor's leftover, or two
+ * listener chats) would each get half. Each writes waiter-owner.json once, as it starts, and never
+ * again, so the file always names the latest starter and an older one cannot win it back.
+ */
+export function replacedByNewerWait(owner, pid) {
+  return Boolean(owner) && owner.pid !== pid;
+}
+
+// The watchdog cannot arm a listener itself, so it notifies only once the listener has had its
+// chance to come back: the last heartbeat is older than the hub's Conductor nudge (135 minutes,
+// docs/player-claude.md) plus a margin, and an earlier pass at least this long ago saw it missing
+// too (after the PC was off the heartbeat is old before the nudge has had time to act).
+export const LISTENER_NUDGE_PASSED_MS = 150 * 60 * 1000;
+export const LISTENER_GRACE_MS = 30 * 60 * 1000;
+// The watchdog runs hourly, so a longer silence means the PC was off or asleep and what it saw
+// before says nothing about how long the listener has been missing now.
+export const WATCHDOG_GAP_MS = 90 * 60 * 1000;
+
+/** One watchdog pass over the listener: what it remembered + waiter.json -> new memory + notify? */
+export function listenerAlertStep(previous, now, waiter) {
+  if (listenerHealth(waiter, now).ok) return { next: { lastRunAt: now }, notify: false };
+  const gap = !previous || now - previous.lastRunAt > WATCHDOG_GAP_MS;
+  const downSince = gap ? now : previous.downSince ?? now;
+  const nudgePassed = !(now - Date.parse(waiter?.heartbeatAt) < LISTENER_NUDGE_PASSED_MS);
+  return { next: { lastRunAt: now, downSince }, notify: nudgePassed && now - downSince >= LISTENER_GRACE_MS };
+}
+
 // A reader can catch a file mid-write: `wait` died on "Unexpected end of JSON input" reading
 // daemon.json during a heartbeat (2026-10-10 19:09 UTC). Writes go through a rename, and a reader
 // still retries briefly for a daemon that predates that.
@@ -204,12 +249,15 @@ export function writeJson(file, value) {
 }
 
 function writeAtomic(file, text) {
-  writeFileSync(file + ".tmp", text);
+  // Per process: two `wait`s handing over write the same files, and a shared temp name would let
+  // one rename the other's away.
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
   // On Windows a rename onto a file another process has open (the `wait` poller reads daemon.json
   // every second) fails with EPERM/EBUSY; that crashed the daemon on 2026-11-28, so retry briefly.
   for (let attempt = 0; ; attempt++) {
     try {
-      renameSync(file + ".tmp", file);
+      renameSync(tmp, file);
       return;
     } catch (err) {
       if (attempt >= 10 || (err.code !== "EPERM" && err.code !== "EBUSY")) throw err;

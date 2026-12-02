@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 import { PANEL, api, serverIdentifier, filesContents, cmdConsole, wait as sleep } from "./kinetic.mjs";
 import {
   appendEvents, cosmeticFromConsole, cosmeticFromLogLine, daemonHealth, ensureStateDir, formatEvent,
-  freshWishes, isClaudeDoorbell, newInboxEntries, parseConsoleLine, readJsonOrNull, takeNewEvents,
-  wishFromConsole, wishFromLogLine, writeJson,
+  freshWishes, isClaudeDoorbell, listenerHealth, newInboxEntries, parseConsoleLine, readJsonOrNull,
+  replacedByNewerWait, takeNewEvents, wishFromConsole, wishFromLogLine, writeJson,
 } from "./player-claude-events.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -30,6 +30,8 @@ const files = {
   cursor: join(STATE, "inbox-cursor.json"),
   wishSeen: join(STATE, "wish-seen.json"),
   cosmeticSeen: join(STATE, "cosmetic-seen.json"),
+  waiter: join(STATE, "waiter.json"),
+  waiterOwner: join(STATE, "waiter-owner.json"),
 };
 
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -204,6 +206,13 @@ async function daemon() {
   }
 
   setInterval(() => {
+    // The watchdog starts a second daemon beside a hung one it cannot kill, and two starts can race
+    // before either has beaten. Whoever no longer owns daemon.json leaves, so events are not doubled.
+    const owner = readJsonOrNull(files.daemon);
+    if (owner && owner.pid !== process.pid) {
+      log(`daemon pid ${owner.pid} took over; exiting`);
+      process.exit(0);
+    }
     heartbeat();
     // Player-invisible console heartbeat (claudebridge's new HeartbeatCommand, console-only) so
     // /shenron and /claude on live can tell a player up front whether this daemon (and so Joe's PC) is
@@ -231,9 +240,22 @@ function isAlive(pid) {
   }
 }
 
+const WAITER_BEAT_MS = 5_000;
+
 async function wait() {
   ensureStateDir(STATE);
+  writeJson(files.waiterOwner, { pid: process.pid });
+  let beatAt = 0;
   for (;;) {
+    // Checked before reading events, so a replaced wait never consumes one.
+    if (replacedByNewerWait(readJsonOrNull(files.waiterOwner), process.pid)) {
+      console.log("REPLACED a newer wait took over. If this chat did not just start that one, another chat is the listener now: do not re-arm.");
+      return;
+    }
+    if (Date.now() - beatAt >= WAITER_BEAT_MS) {
+      beatAt = Date.now();
+      writeJson(files.waiter, { pid: process.pid, heartbeatAt: new Date(beatAt).toISOString() });
+    }
     const events = takeNewEvents(STATE);
     if (events.length) {
       for (const e of events) console.log(formatEvent(e));
@@ -256,6 +278,8 @@ function status() {
   console.log(`state dir: ${STATE}`);
   console.log(health.ok ? `daemon: pid ${d.pid}, socket ${health.connected ? "connected" : "DOWN"}, up since ${d.since}` : `daemon: ${health.reason}`);
   console.log(`inbox cursor: ${readJsonOrNull(files.cursor)?.lines ?? "not seeded"} lines`);
+  const listener = listenerHealth(readJsonOrNull(files.waiter), Date.now());
+  console.log(`listener: ${listener.ok ? "armed" : listener.reason}`);
 }
 
 const sub = process.argv[2];

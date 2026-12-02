@@ -7,9 +7,47 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   appendEvents, cosmeticFromConsole, cosmeticFromLogLine, daemonHealth, ensureStateDir, formatEvent,
-  freshWishes, inboxMode, isClaudeDoorbell, newInboxEntries, parseConsoleLine, readJson, readJsonOrNull, takeNewEvents,
-  wishFromConsole, wishFromLogLine, writeJson,
+  freshWishes, inboxMode, isClaudeDoorbell, listenerAlertStep, listenerHealth, newInboxEntries, parseConsoleLine,
+  readJson, readJsonOrNull, replacedByNewerWait, takeNewEvents, wishFromConsole, wishFromLogLine, writeJson,
 } from "./player-claude-events.mjs";
+
+test("listener health follows the wait heartbeat, with room for the hub to handle a batch", () => {
+  const now = Date.parse("2026-12-02T12:00:00Z");
+  assert.equal(listenerHealth(null, now).ok, false);
+  assert.equal(listenerHealth({ heartbeatAt: "2026-12-02T11:46:00Z" }, now).ok, true);
+  assert.equal(listenerHealth({ heartbeatAt: "2026-12-02T11:44:00Z" }, now).ok, false);
+  assert.equal(listenerHealth({ heartbeatAt: "garbage" }, now).ok, false);
+});
+
+test("only the wait named as owner keeps consuming events", () => {
+  assert.equal(replacedByNewerWait({ pid: 2 }, 1), true);
+  assert.equal(replacedByNewerWait({ pid: 2 }, 2), false);
+  assert.equal(replacedByNewerWait(null, 1), false);
+});
+
+test("a missing listener is notified on a later pass, not on the first sight or after the PC was off", () => {
+  const minute = 60_000;
+  const long = { heartbeatAt: new Date(-24 * 60 * minute).toISOString() };
+  const first = listenerAlertStep(null, 0, long);
+  assert.equal(first.notify, false);
+  assert.equal(listenerAlertStep(first.next, 10 * minute, long).notify, false);
+  const second = listenerAlertStep(first.next, 60 * minute, long);
+  assert.equal(second.notify, true);
+  assert.equal(listenerAlertStep(second.next, 10 * 60 * minute, long).notify, false);
+  const back = listenerAlertStep(second.next, 120 * minute, { heartbeatAt: new Date(120 * minute).toISOString() });
+  assert.equal(back.notify, false);
+  assert.equal(listenerAlertStep(back.next, 180 * minute, long).notify, false);
+  assert.equal(listenerAlertStep(listenerAlertStep(null, 0, null).next, 60 * minute, null).notify, true);
+});
+
+test("no notification while the hub's nudge can still bring the listener back", () => {
+  const minute = 60_000;
+  const waiter = { heartbeatAt: new Date(0).toISOString() };
+  const first = listenerAlertStep(null, 60 * minute, waiter);
+  const second = listenerAlertStep(first.next, 120 * minute, waiter);
+  assert.equal(second.notify, false);
+  assert.equal(listenerAlertStep(second.next, 180 * minute, waiter).notify, true);
+});
 
 test("state files are written whole through a rename, and a broken one still fails loudly", () => {
   const dir = mkdtempSync(join(tmpdir(), "pc-json-"));

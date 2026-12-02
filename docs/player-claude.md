@@ -39,8 +39,12 @@ first /shenron (not on join, since most players online never use /shenron), with
   events to `hub-events.jsonl` in the state dir and a heartbeat every 15 s.
 - **`player-claude.mjs wait`**: blocks on the local state dir until there are unread events, prints
   one line each (`SHENRON ...`, `CLAUDE ...`, `DRAGONBALLS WISH|DRAGON ...`, `COSMETIC #<n> ...`, `DAEMON ...`) and exits. It also exits
-  with a `DAEMON not running ...` line when the daemon's heartbeat is over 2 minutes old.
-- **`player-claude.mjs status`**: daemon health and inbox cursor.
+  with a `DAEMON not running ...` line when the daemon's heartbeat is over 2 minutes old. While it
+  blocks it leaves a heartbeat in `waiter.json`; only the `wait` that started last consumes events, and
+  an older one exits with a `REPLACED ...` line.
+- **`player-claude.mjs status`**: daemon health, inbox cursor and whether a listener is armed.
+- **`player-claude-watchdog.mjs`** (Windows scheduled task, installed by
+  `player-claude-autostart.ps1`): starts a dead daemon and notifies Joe, see "Staying on".
 - **`server/deploy/claude-reply.mjs [--mode shenron|claude] <player> <message>`**: the only way a reply reaches
   the game (one tellraw). `--mode` is the entry's mode: `shenron` (the default, also for an entry with no
   mode) shows "Shenron tells you: ..." in the dragon's dark green/green; `claude` shows a plain "Claude: ...".
@@ -58,9 +62,15 @@ counts the existing inbox lines as already handled and replays nothing.
    that copy dies with the chat. It refuses to start a second copy while one is alive.
    The hub chat itself runs on Sonnet (`model: sonnet`), same tier as the per-player agents below -
    Joe's standing call (2026-10-14), not just the usual subagent-cost default.
-2. **Arm.** Bash with `run_in_background: true`: `node server/deploy/player-claude.mjs wait`. Not
-   Monitor: Monitor expires every 30 minutes and wakes the hub for nothing. The completion
-   notification is the wake-up.
+2. **Arm.** Bash with `run_in_background: true` and `timeout: 7200000`:
+   `node server/deploy/player-claude.mjs wait`. Not Monitor: Monitor expires every 30 minutes and wakes
+   the hub for nothing. The completion notification is the wake-up.
+   **In the same response, move the listener nudge forward** (parallel calls, so it costs no extra API
+   call): `schedule` `cancel` for every pending "listener nudge" (a predecessor's too), and `schedule`
+   `add` with `target: "this_chat"`, `in_minutes: 135`, `name: "listener nudge"`, no `repeat`, no
+   `guard`, and the prompt `Listener nudge: no wait was armed for over two hours (restart or crash).
+   Re-arm per docs/player-claude.md "Hub loop", including a new nudge.` A healthy hub re-arms at least
+   every 2 hours (the Bash timeout), so the nudge never fires; after a restart it is what wakes the hub.
 3. **Handle every line**, then arm again:
    - `SHENRON [time] <player> (<uuid>): <message>`: a `/shenron` message, from anyone. Route it to that
      player's Shenron agent (below).
@@ -73,10 +83,64 @@ counts the existing inbox lines as already handled and replays nothing.
    - `COSMETIC #<n> <player> (<uuid>): <material> - <idea>`: the hub spawns a build chat for that
      look, per the Cosmetic token requests process (Joe OKs each render before `/cosmetic done <n>`;
      it ships with the next natural restart). No question to Joe about whether to start the build.
-   - `DAEMON ...`: restart the daemon if it says not running. Tell Joe only if it keeps failing.
+   - `DAEMON ...`: restart the daemon if it says not running (step 1, or
+     `node server/deploy/player-claude-watchdog.mjs`, which does it). Tell Joe only if it keeps failing.
+   - `REPLACED ...`: a newer `wait` took over. If this hub did not just start it, another chat is the
+     listener: do not re-arm, and cancel this chat's listener nudge.
 4. Nothing is lost while the hub is down or busy: events wait in `hub-events.jsonl` until the next `wait`.
    After a hub restart or /respawn, arm `wait` first.
 5. A quiet hub sends Joe nothing (no "no new messages" bubbles). On every start or respawn it runs `/auto-respawn` first, which opts the hub into Conductor's "Context cap" note (fires past 150k tokens). When that note arrives, it finishes the event in hand and respawns (the `respawn` tool, with a full handoff that starts by running `/auto-respawn` again). Never judge the size yourself: a percentage rule here was read both as used and as left.
+
+## Staying on
+
+Joe, 2026-12-02: the listener "should always be auto turned on". Three pieces, none needs Joe:
+
+| What breaks | What brings it back | How long it takes |
+| --- | --- | --- |
+| Daemon dies while the hub is armed | `wait` prints `DAEMON not running`, the hub restarts it | about 2 minutes |
+| Daemon dies with no armed hub | the scheduled task `ClaudeSMP Player Claude watchdog` (`server/deploy/player-claude-watchdog.mjs`) | its next run, at most 1 hour |
+| PC reboot | Server Supervisor and Conductor already start at logon; the task runs 2 minutes after logon and starts the daemon | daemon: about 2 minutes |
+| Hub's `wait` gone after a PC or Conductor restart | the hub's listener nudge (Hub loop step 2): Conductor delivers a one-shot `this_chat` item that went overdue while it was not running on its next start | at once if the nudge is already overdue, else when it comes due (at most 135 minutes) |
+| Hub context grows | `/auto-respawn` (step 5); the successor re-arms and replaces the nudge | at once |
+
+Conductor on its own only continues chats that were mid-turn or waiting on subagents when it stopped; a
+hub idle on a background `wait` is neither, which is why it stayed off after the 2026-12-02 reboot.
+
+**Notification.** A Windows notification that stays until dismissed appears when the watchdog cannot
+restart the daemon, or when no listener has been armed for over 150 minutes (past the nudge) and two
+hourly runs saw it missing: about 2.5 to 3.5 hours after it went missing, or about an hour after logon
+when the PC was off.
+
+**Task setup** (once per PC, from the main checkout):
+`pwsh server/deploy/player-claude-autostart.ps1 install` (`status`, `uninstall`). It runs hidden as the
+logged-on user, at logon and hourly (the interval is Joe's call), and logs to
+`.for_bepy/player-claude/watchdog.log`. It starts the daemon through Server Supervisor, or as a bare
+process when the supervisor is unreachable.
+
+**Cost on Joe's PC** (measured 2026-12-02): the idle daemon holds about 69 MB RAM (63 MB private) plus
+an 8 MB `cmd` wrapper. A healthy check is one `node` process of about 55 MB for under 0.1 s; a restart
+pass takes about 2 s and briefly adds a PowerShell of about 105 MB.
+
+**Still not covered:**
+
+- PC off, asleep or nobody logged in to Windows: nothing answers. Messages wait in the live
+  `inbox.jsonl` and are picked up when the daemon is back. An always-on answerer off this PC is not built.
+- The hub chat closed, deleted or put away (or its main chat put away): the nudge cannot reach it. The
+  notification is the only signal; someone has to open a listener chat.
+- The Claude account out of usage: the hub cannot take a turn until it resets.
+- Daemon up but hub down: players are still told their message was sent, since the live heartbeat comes
+  from the daemon.
+- A `wait` that outlived its chat (not seen so far) would look armed and swallow messages until the
+  nudge starts a new one.
+
+**Turning it off**, in this order:
+
+1. Tell the hub to stop listening: no re-arm, no new nudge, no daemon restart (otherwise it restarts
+   the daemon as soon as its `wait` reports it down).
+2. Cancel "listener nudge" in Conductor's Schedule panel.
+3. `pwsh server/deploy/player-claude-autostart.ps1 uninstall` (or create
+   `.for_bepy/player-claude/watchdog.off` to pause it).
+4. Stop the daemon in Server Supervisor.
 
 ## Routing to player agents
 
