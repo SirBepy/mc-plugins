@@ -29,11 +29,13 @@ BASE_URL = "https://mc.sirbepy.dev"
 DEFAULT_SITE = Path.home() / "Desktop" / "Projects" / "sirbepys-minecraft-server"
 USER_AGENT = "SirBepy/mc-plugins manifest-check"
 NAME = "Claude SMP"
+# With the Minecraft version, tells the updater which launcher instances can take the jars.
+LOADER = "fabric"
 # Globs the updater deletes from mods/ before it installs the listed jars: an older version of
 # our own mod left next to the new one would stop the game from starting.
 REMOVE_PATTERNS = {"classes-tree": "mods/classes-tree-*.jar"}
 FILE_KEYS = {"path", "url", "sha256", "size"}
-MANIFEST_KEYS = {"schema", "name", "version", "files", "remove"}
+MANIFEST_KEYS = {"schema", "name", "version", "minecraft", "loader", "files", "remove"}
 
 
 def site_repo(arg=None):
@@ -44,7 +46,7 @@ def sha256_of(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def build_manifest(version, jars, archives):
+def build_manifest(version, jars, archives, minecraft):
     files = []
     for jar in sorted(jars, key=lambda p: p.name):
         data = jar.read_bytes()
@@ -58,6 +60,8 @@ def build_manifest(version, jars, archives):
         "schema": 1,
         "name": NAME,
         "version": version,
+        "minecraft": minecraft,
+        "loader": LOADER,
         "files": files,
         "remove": [REMOVE_PATTERNS[a] for a in archives],
     }
@@ -74,7 +78,7 @@ def own_jars(mods_dir, archives):
     return jars
 
 
-def publish(site, version, mods_dir, archives):
+def publish(site, version, mods_dir, archives, minecraft):
     downloads = site / "site" / "downloads"
     updater = site / "site" / "updater"
     if not downloads.is_dir():
@@ -83,7 +87,7 @@ def publish(site, version, mods_dir, archives):
     jars = own_jars(mods_dir, archives)
     for jar in jars:
         shutil.copyfile(jar, downloads / jar.name)
-    manifest = build_manifest(version, jars, archives)
+    manifest = build_manifest(version, jars, archives, minecraft)
     path = updater / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {path}")

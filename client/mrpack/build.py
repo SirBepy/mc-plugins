@@ -102,12 +102,12 @@ def build_own_mods(pack_version):
         print(f"built {mods / jar} from {project}/")
 
 
-def publish_updater(pack_version):
+def publish_updater(pack_version, minecraft):
     site = manifest.site_repo()
     if not (site / "site" / "downloads").is_dir():
         print(f"updater manifest skipped: no site repo at {site} (set MC_SITE_REPO)")
         return
-    manifest.publish(site, pack_version, OVERRIDES / "mods", [archive for _, archive in OWN_MODS])
+    manifest.publish(site, pack_version, OVERRIDES / "mods", [archive for _, archive in OWN_MODS], minecraft)
 
 
 def verify(entry):
@@ -136,7 +136,7 @@ def main():
         sys.exit(1)
     build_resourcepack_zips()
     build_own_mods(index["versionId"])
-    publish_updater(index["versionId"])
+    publish_updater(index["versionId"], index["dependencies"]["minecraft"])
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(INDEX, "modrinth.index.json")
         if OVERRIDES.is_dir():

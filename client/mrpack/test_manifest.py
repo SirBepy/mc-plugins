@@ -19,7 +19,7 @@ class ManifestTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def publish(self):
-        manifest.publish(self.site, "1.9.7", self.mods, ["classes-tree"])
+        manifest.publish(self.site, "1.9.7", self.mods, ["classes-tree"], "26.3")
         return self.site / "site" / "updater" / "manifest.json"
 
     def test_manifest_matches_schema_one_exactly(self):
@@ -27,6 +27,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(data["schema"], 1)
         self.assertEqual(data["name"], "Claude SMP")
         self.assertEqual(data["version"], "1.9.7")
+        self.assertEqual((data["minecraft"], data["loader"]), ("26.3", "fabric"))
         self.assertEqual(data["remove"], ["mods/classes-tree-*.jar"])
         (entry,) = data["files"]
         self.assertEqual(set(entry), {"path", "url", "sha256", "size"})
