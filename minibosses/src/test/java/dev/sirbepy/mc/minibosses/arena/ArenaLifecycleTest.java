@@ -11,6 +11,7 @@ import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -99,6 +100,29 @@ class ArenaLifecycleTest {
 
     private PlayerRespawnEvent respawnOf(PlayerMock player) {
         return new PlayerRespawnEvent(player, at(100, 70, 100), false, false, false, PlayerRespawnEvent.RespawnReason.DEATH);
+    }
+
+    // --- Spawn-proofing ---
+
+    private boolean spawnBlocked(Location where, CreatureSpawnEvent.SpawnReason reason) {
+        CreatureSpawnEvent event = new CreatureSpawnEvent(boss(500, 65, 500), reason) {
+            @Override
+            public Location getLocation() {
+                return where;
+            }
+        };
+        server.getPluginManager().callEvent(event);
+        return event.isCancelled();
+    }
+
+    @Test
+    void dungeonMobsDoNotSpawnInsideARegisteredArenaButGuardiansStillDo() {
+        arena();
+
+        assertTrue(spawnBlocked(at(10, 65, 10), CreatureSpawnEvent.SpawnReason.NATURAL));
+        assertTrue(spawnBlocked(at(10, 65, 10), CreatureSpawnEvent.SpawnReason.SPAWNER));
+        assertFalse(spawnBlocked(at(10, 65, 10), CreatureSpawnEvent.SpawnReason.CUSTOM));
+        assertFalse(spawnBlocked(at(100, 65, 100), CreatureSpawnEvent.SpawnReason.NATURAL));
     }
 
     // --- A fighter's death and respawn ---

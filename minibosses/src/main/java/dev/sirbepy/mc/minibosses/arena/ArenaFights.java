@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
@@ -77,6 +78,25 @@ public final class ArenaFights implements Listener {
 
     public boolean isFighter(Player player) {
         return fightOf(player).isPresent();
+    }
+
+    /**
+     * Keeps the dungeon's own mobs out of every registered arena, fight or not (ImMijo, 2026-12-02).
+     * Plugin and command spawns pass, which is how the Guardians and their summons arrive.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCreatureSpawn(CreatureSpawnEvent event) {
+        // No MOUNT: cancelling a baby minion's jockey chicken discards the Tyrant's minion riding it.
+        switch (event.getSpawnReason()) {
+            case NATURAL, CHUNK_GEN, SPAWNER, TRIAL_SPAWNER, JOCKEY, PATROL, REINFORCEMENTS, NETHER_PORTAL,
+                    SLIME_SPLIT, SILVERFISH_BLOCK, RAID -> {
+                if (arenas.all().values().stream().anyMatch(arena -> arena.contains(event.getLocation()))) {
+                    event.setCancelled(true);
+                }
+            }
+            default -> {
+            }
+        }
     }
 
     /** Seals {@code arena} around {@code boss} and everyone already standing inside it. */
