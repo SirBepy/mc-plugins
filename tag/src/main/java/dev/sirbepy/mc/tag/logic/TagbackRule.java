@@ -19,4 +19,9 @@ public final class TagbackRule {
     public static long secondsLeft(long tagbackExpiryMillis, long nowMillis) {
         return Math.max(1, (tagbackExpiryMillis - nowMillis + 999) / 1000);
     }
+
+    /** "9m 5s" or "45s": a ten minute wait is unreadable as bare seconds. */
+    public static String timeText(long seconds) {
+        return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
+    }
 }

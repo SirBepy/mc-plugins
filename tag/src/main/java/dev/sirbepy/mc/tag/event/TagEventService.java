@@ -53,9 +53,11 @@ public final class TagEventService {
             return TagService.TagResult.AFK;
         }
         if (TagbackRule.isProtected(victim.getUniqueId(), lastTagger, tagbackExpiryMillis, now)) {
+            long left = TagbackRule.secondsLeft(tagbackExpiryMillis, now);
             maybeWarn(it, now, config, () -> config.logs.toPlayer(LogService.Event.TAGBACK_BLOCKED, it,
                     Placeholder.unparsed("player", victim.getName()),
-                    Placeholder.unparsed("seconds", String.valueOf(TagbackRule.secondsLeft(tagbackExpiryMillis, now)))));
+                    Placeholder.unparsed("time", TagbackRule.timeText(left)),
+                    Placeholder.unparsed("seconds", String.valueOf(left))));
             return TagService.TagResult.TAGBACK_BLOCKED;
         }
 

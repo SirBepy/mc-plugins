@@ -17,7 +17,16 @@ class TagConfigUpgradeTest {
         root.set(PATH, "<gray>You can't tag <player> back yet.</gray>");
 
         assertTrue(TagConfig.upgradeLegacyDefaults(root));
-        assertEquals("<gray>You can't tag <player> back for another <seconds>s.</gray>", root.getString(PATH));
+        assertEquals("<gray>You can't tag <player> back for another <time>.</gray>", root.getString(PATH));
+    }
+
+    @Test
+    void theSecondsOnlyDefaultTextBecomesMinutesAndSeconds() {
+        YamlConfiguration root = new YamlConfiguration();
+        root.set(PATH, "<gray>You can't tag <player> back for another <seconds>s.</gray>");
+
+        assertTrue(TagConfig.upgradeLegacyDefaults(root));
+        assertEquals("<gray>You can't tag <player> back for another <time>.</gray>", root.getString(PATH));
     }
 
     @Test

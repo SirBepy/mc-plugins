@@ -151,7 +151,7 @@ try {
   await step('no tagback: TagB cannot tag TagA right away, and is told how long is left', async () => {
     const mark = TagB.lines.length;
     await hit(TagB, TagA);
-    await waitForLine(TagB, /can't tag TagA back for another \d+s/, 5_000, mark);
+    await waitForLine(TagB, /can't tag TagA back for another (\d+m )?\d+s/, 5_000, mark);
     assert((await whoIsIt()).includes('TagB is IT'), 'TagB still IT');
   });
 

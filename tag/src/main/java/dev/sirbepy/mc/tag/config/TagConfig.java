@@ -34,8 +34,8 @@ public final class TagConfig {
 
     private TagConfig(FileConfiguration root, LogService logs) {
         this.allowProjectileTags = root.getBoolean("tag.allow-projectiles", false);
-        this.tagbackSeconds = root.getLong("tagback.seconds", 60);
-        this.tagbackMessageCooldownSeconds = root.getLong("tagback.message-cooldown-seconds", 3);
+        this.tagbackSeconds = root.getLong("tagback.seconds", 600);
+        this.tagbackMessageCooldownSeconds = root.getLong("tagback.message-cooldown-seconds", 1);
 
         this.pointsOnTag = root.getDouble("points.on-tag", 10.0);
         this.pointsBase = root.getDouble("points.base", 1.0);
@@ -59,15 +59,17 @@ public final class TagConfig {
 
     private static final String TAGBACK_FORMAT_PATH = "logs.tagback-blocked.format";
     private static final String LEGACY_TAGBACK_FORMAT = "<gray>You can't tag <player> back yet.</gray>";
-    private static final String TAGBACK_FORMAT = "<gray>You can't tag <player> back for another <seconds>s.</gray>";
+    private static final String SECONDS_TAGBACK_FORMAT = "<gray>You can't tag <player> back for another <seconds>s.</gray>";
+    private static final String TAGBACK_FORMAT = "<gray>You can't tag <player> back for another <time>.</gray>";
 
     /**
-     * A server's config.yml is never overwritten, so one written before {@code <seconds>} existed
-     * still carries the old default; swap that exact text, leaving an owner-customised format
+     * A server's config.yml is never overwritten, so one written with an earlier default format
+     * still carries it; swap those exact texts, leaving an owner-customised format
      * alone. Returns true when it changed something, so the caller saves.
      */
     public static boolean upgradeLegacyDefaults(FileConfiguration root) {
-        if (!LEGACY_TAGBACK_FORMAT.equals(root.getString(TAGBACK_FORMAT_PATH))) {
+        String current = root.getString(TAGBACK_FORMAT_PATH);
+        if (!LEGACY_TAGBACK_FORMAT.equals(current) && !SECONDS_TAGBACK_FORMAT.equals(current)) {
             return false;
         }
         root.set(TAGBACK_FORMAT_PATH, TAGBACK_FORMAT);

@@ -38,6 +38,13 @@ class TagbackRuleTest {
     }
 
     @Test
+    void timeTextShowsMinutesOnceThereIsOne() {
+        assertEquals("45s", TagbackRule.timeText(45));
+        assertEquals("1m 0s", TagbackRule.timeText(60));
+        assertEquals("9m 5s", TagbackRule.timeText(545));
+    }
+
+    @Test
     void noOpWhenThereWasNoLastTagger() {
         assertFalse(TagbackRule.isProtected(tagger, null, 1_000L, 500L));
     }

@@ -6,10 +6,10 @@ tag:
 
 tagback:
   # The new IT cannot immediately tag back whoever just tagged them.
-  seconds: 60
+  seconds: 600
   # How often the "tagback blocked" warning may repeat to the same IT player, so spam-hitting
   # the protected player doesn't spam chat.
-  message-cooldown-seconds: 3
+  message-cooldown-seconds: 1
 
 points:
   # Lowest total wins. Getting tagged costs you points (bad).
@@ -139,8 +139,8 @@ logs:
     enabled: true
     broadcast: false
     console: false
-    # <seconds>: time left on the tagback cooldown.
-    format: "<gray>You can't tag <player> back for another <seconds>s.</gray>"
+    # <time>: wait left on the tagback cooldown, e.g. "9m 5s". <seconds>: the same in seconds.
+    format: "<gray>You can't tag <player> back for another <time>.</gray>"
   it-set:
     enabled: true
     broadcast: true
