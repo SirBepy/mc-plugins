@@ -7,6 +7,12 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-03
+    title: Tag-back
+    lines:
+      - No tagging back
+      - your tagger for
+      - 10 minutes now
+  - date: 2026-12-03
     title: Guild and Ranger
     lines:
       - Contracts count
