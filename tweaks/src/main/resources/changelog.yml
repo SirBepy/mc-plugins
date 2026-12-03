@@ -7,6 +7,13 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-03
+    title: Guardian hunt
+    lines:
+      - The Chronicler
+      - tells you where
+      - your Guardian
+      - rises
+  - date: 2026-12-03
     title: The Chronicler
     lines:
       - Someone at the
