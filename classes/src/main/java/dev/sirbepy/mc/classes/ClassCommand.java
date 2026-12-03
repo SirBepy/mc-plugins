@@ -137,7 +137,8 @@ final class ClassCommand {
                             }
                             classes.unlock(id);
                             classes.choose(id, rpg);
-                            say(sender, "Class set to " + rpg.displayName() + " (7-day lock restarted).");
+                            say(sender, "Class set to " + rpg.displayName() + (classes.changeLock().isZero() ? "."
+                                    : " (" + classes.changeLock().toDays() + "-day lock restarted)."));
                         })))))
                 .then(Commands.literal("unlock").then(playerArg().executes(c -> target(c, (sender, id) -> {
                     classes.unlock(id);

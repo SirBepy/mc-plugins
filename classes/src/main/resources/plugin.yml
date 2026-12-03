@@ -6,5 +6,5 @@ author: sirbepy
 
 permissions:
   classes.admin:
-    description: Inspect and repair players' classes (set XP, lift the 7-day change lock, clear a class).
+    description: Inspect and repair players' classes (set XP, lift the class change lock, clear a class).
     default: op

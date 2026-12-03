@@ -8,7 +8,11 @@ import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.io.File;
+import java.time.Duration;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -40,6 +44,15 @@ class ClassMenuTest extends MockClassesTest {
         shown.click(slot(RpgClass.RANGER), ClickType.LEFT);
         assertEquals(RpgClass.RANGER, classes.active(gut.getUniqueId()));
         assertEquals("Your class", lore(shown.getInventory().getItem(slot(RpgClass.RANGER))).getLast());
+    }
+
+    @Test
+    void withNoChangeLockTheSecondClickWarnsOfNoWait() {
+        classes = new Classes(new ClassStore(new File(dir, "no-lock.yml"), Logger.getLogger("test")), () -> now,
+                ZoneId.of("Europe/Zagreb"), 300, Duration.ZERO);
+        PlayerMock gut = server.addPlayer("GutGr1nder");
+        Menu shown = menu().build(gut, RpgClass.RANGER);
+        assertEquals("Click again to become a Ranger", lore(shown.getInventory().getItem(slot(RpgClass.RANGER))).getLast());
     }
 
     @Test

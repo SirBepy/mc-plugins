@@ -24,8 +24,8 @@ import java.util.function.LongSupplier;
 
 /**
  * {@code /class}: a chest screen (Geyser shows chests to Bedrock players too) with the seven classes,
- * each with its numbers at the player's level. Picking takes two clicks, since a change locks the
- * class for 7 days.
+ * each with its numbers at the player's level. Picking takes two clicks, since a change can lock
+ * the class for the configured {@code change-days}.
  */
 public final class ClassMenu {
 
@@ -94,7 +94,8 @@ public final class ClassMenu {
             return "You can change class in " + Durations.format(Duration.ofMillis(locked - now.getAsLong()));
         }
         if (confirming == c) return "!Click again to become " + c.withArticle()
-                + (c == p.lastPicked ? "" : ". Then no other class for " + classes.changeLock().toDays() + " days.");
+                + (c == p.lastPicked || classes.changeLock().isZero() ? ""
+                : ". Then no other class for " + classes.changeLock().toDays() + " days.");
         return "Click to choose";
     }
 
