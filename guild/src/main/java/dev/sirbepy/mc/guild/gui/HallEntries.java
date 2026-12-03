@@ -18,10 +18,10 @@ import java.util.UUID;
 import java.util.function.ToIntFunction;
 
 /**
- * Who holds what in the Hall of Fame, as plain data: the one place that reads the store for it. The mod
- * screen's {@code "hall"} object ({@link GuildSnapshots}) and the chest menu ({@link FameMenus}) both draw
- * from these cards, so a record can never show a different holder in one than in the other. Firsts never
- * change hands; a record's holder is whoever leads its table today.
+ * Who holds what in the Hall of Fame, as plain data. The mod screen's {@code "hall"} object
+ * ({@link GuildSnapshots}) and the chest menu ({@link FameMenus}) both draw from these cards, so a record
+ * can never show a different holder in one than in the other; the flat fallback rows read the store on
+ * their own. Firsts never change hands; a record's holder is whoever leads its table today.
  */
 final class HallEntries {
 

@@ -50,7 +50,8 @@ final class GuildSnapshots {
 
     // ---- snapshot building: one JSON object per screen, every row's text precomputed here ----
 
-    /** {@code withBoard}: the client understands the main screen's structured {@code "board"} (see {@link GuildBoard}). */
+    /** {@code withBoard}: the client understands the structured {@code "board"} of the main screen (see
+     * {@link GuildBoard}) and {@code "hall"} of the Hall of Fame (see {@link HallEntries}). */
     JsonObject snapshot(Player player, GuildMenus.Screen screen, int page, boolean withBoard) {
         Member member = guild.member(player);
         if (member == null && screen != GuildMenus.Screen.OFFICE) {

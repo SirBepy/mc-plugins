@@ -16,8 +16,9 @@ import java.util.List;
  * everything", Joe 2026-10-16) - closer to {@link HubScreen}'s shape than the full talent tree, since
  * every Guild screen is already a flat list in its chest menu too. The panel's height follows the row
  * count and {@link #place()} shrinks the whole thing to fit, same as every other screen this mod draws,
- * so a long screen (the Hall of Fame) simply renders smaller rather than scrolling. The main board is
- * drawn by {@link GuildBoardScreen} when the server sent a board; this flat list is the fallback for it.
+ * so a long screen simply renders smaller rather than scrolling. This flat list is the fallback for the
+ * main board ({@link GuildBoardScreen}) and the Hall of Fame ({@link HallScreen}) when the server sent
+ * no structured object for them.
  */
 public final class GuildScreen extends ScaledRowScreen {
 

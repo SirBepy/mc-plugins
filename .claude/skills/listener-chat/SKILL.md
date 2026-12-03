@@ -60,7 +60,7 @@ scoped to the domain's own routing and business rules.
 
 Conductor only auto-continues chats that were mid-turn or waiting on subagents when it stopped. A
 listener idle on a background `wait` is neither, so after a PC or Conductor restart nothing wakes it
-(2026-12-02: off from a 12:45 reboot until Joe complained). Keep one one-shot `this_chat` schedule
+(2026-12-02: off from a 12:45 reboot until the dev complained). Keep one one-shot `this_chat` schedule
 pending, set a little past the wait's own timeout, and replace it on every re-arm in the same response:
 while healthy it never fires, and Conductor delivers it on the next start if it went overdue while the
 app was down. `docs/player-claude.md` "Staying on" is the worked example.

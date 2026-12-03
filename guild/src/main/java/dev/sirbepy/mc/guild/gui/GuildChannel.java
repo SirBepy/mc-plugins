@@ -48,8 +48,9 @@ import java.util.logging.Logger;
  * than shared, the same tolerance {@code TreeChannel} takes for its own "respec" feedback.
  *
  * <p>A client that says {@code hello} with {@code v >= 2} also gets a {@code "board"} object on the main
- * screen (see {@link GuildBoard}), drawn as the wide board; a client without it, or one that never said
- * hello, gets only the flat rows, and a player without the mod gets the chest menu as before.
+ * screen (see {@link GuildBoard}), drawn as the wide board, and a {@code "hall"} object on the Hall of
+ * Fame; a client without it, or one that never said hello, gets only the flat rows, and a player without
+ * the mod gets the chest menu.
  */
 public final class GuildChannel implements PluginMessageListener {
 
@@ -64,7 +65,7 @@ public final class GuildChannel implements PluginMessageListener {
     private final BiConsumer<Player, byte[]> sender;
     private final int maxBytes;
     /** The "hello" version each connected client advertised: 1 (or none yet) gets the flat rows only, 2 or
-     * more also gets the main screen's structured {@link GuildBoard}. */
+     * more also gets the main screen's structured {@link GuildBoard} and the Hall of Fame's {@code "hall"}. */
     private final Map<UUID, Integer> clientVersions = new ConcurrentHashMap<>();
 
     /** {@code supports} and {@code sender} are the player's channel list and sendPluginMessage; tests pass fakes. */

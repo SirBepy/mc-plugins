@@ -29,7 +29,7 @@ public final class RestartCountdown {
         GO,
         /** At least one delay is active, so the countdown stopped and is holding (emitted once per hold). */
         DELAYED,
-        /** The last delay cleared while holding at zero; the countdown restarted at {@link #START_SECONDS}. */
+        /** The last delay cleared while holding; the countdown restarted at {@link #START_SECONDS}. */
         REARMED,
     }
 
