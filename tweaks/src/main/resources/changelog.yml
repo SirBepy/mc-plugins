@@ -7,6 +7,14 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-03
+    title: Tomatoes
+    lines:
+      - Auto-replant and
+      - sneak selling work
+      - on tomatoes
+      - The cookbook names
+      - its foods right
+  - date: 2026-12-03
     title: Guardian hunt
     lines:
       - The Chronicler
