@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,7 +35,6 @@ public final class GuildBoardScreen extends ScaledRowScreen {
     static final int REP_BLUE = 0xFF8FD4FF, COIN = 0xFFF6CC62, COIN_SHADE = 0xFFB8892E, HINT = 0xFF8F8268;
     static final int CLAIM_BG = 0xFF7CFC7C, CLAIM_TEXT = 0xFF14301A, DONE_BG = 0xFF3A342C;
     static final int ACTION_BG = 0xFF2D4A2B, ACTION_HOVER = 0xFF3A5E36, ACTION_DOWN = 0xFF223A21, ACTION_TEXT = 0xFFE8F5DF;
-    private static final int RIGHT_PAD = 4;
     /** True from a left press on the open card's action button until the mouse is released; drives its pressed look. */
     private boolean actionDown;
 
@@ -206,16 +206,20 @@ public final class GuildBoardScreen extends ScaledRowScreen {
 
     private BoardDetail.Detail detailFor(BoardLayout.Cell c) {
         int textW = BoardDetail.textWidth(c.w());
+        List<String> lines = rowLines(c.id());
         return switch (c.kind()) {
-            case DAILY -> BoardDetail.contract(c.kind(), board.dailies().get(c.index()), board, textW, font::width);
-            case WEEKLY -> BoardDetail.contract(c.kind(), board.weekly(), board, textW, font::width);
-            case BOUNTY -> BoardDetail.contract(c.kind(), board.bounty(), board, textW, font::width);
-            case FEATURED -> BoardDetail.contract(c.kind(), board.featured(), board, textW, font::width);
+            case DAILY -> BoardDetail.contract(c.kind(), board.dailies().get(c.index()), board, lines, textW, font::width);
+            case WEEKLY -> BoardDetail.contract(c.kind(), board.weekly(), board, lines, textW, font::width);
+            case BOUNTY -> BoardDetail.contract(c.kind(), board.bounty(), board, lines, textW, font::width);
+            case FEATURED -> BoardDetail.contract(c.kind(), board.featured(), board, lines, textW, font::width);
             case GRAND -> BoardDetail.grand(board.grand(), textW, font::width);
-            case TRIAL -> BoardDetail.trial(board.trial(), board,
-                    rows.containsKey(c.id()) ? rows.get(c.id()).lines() : java.util.List.of(), textW, font::width);
+            case TRIAL -> BoardDetail.trial(board.trial(), board, lines, textW, font::width);
             default -> throw new IllegalStateException("not expandable: " + c.kind());
         };
+    }
+
+    private List<String> rowLines(String id) {
+        return rows.containsKey(id) ? rows.get(id).lines() : List.of();
     }
 
     /** The open card's extra body under its normal content: the quest text, the essentials, then the action button. */
@@ -293,8 +297,12 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         card(g, c, accent, ready, hot);
         slot(g, c.x() + 6, c.y() + 3, e.icon());
 
-        int tx = c.x() + 27;
-        int titleMax = c.w() - 27 - 38;
+        int tx = c.x() + BoardLayout.ROW_TEXT_X;
+        int right = c.x() + c.w() - BoardLayout.ROW_PAD_R;
+        // The top-right corner: parts done for a multi-part contract, else the count; badges and visits need none.
+        String parts = BoardLayout.partsText(rowLines(c.id()));
+        String corner = ready || done ? "" : !parts.isEmpty() ? parts : e.visit() ? "" : BoardLayout.progressText(e);
+        int titleMax = right - Math.max(BoardLayout.ROW_CORNER_W, font.width(corner) + 4) - tx;
         int titleX = tx;
         if (rare) {
             int tw = font.width("RARE") + 4;
@@ -307,22 +315,22 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         g.text(font, title, titleX, c.y() + 3, done ? DONE_TEXT : rare ? 0xFFFFE08A : TreeScreen.TEXT, false);
         if (done) g.fill(titleX, c.y() + 7, titleX + font.width(title), c.y() + 8, DONE_TEXT);
 
-        int barW = c.w() - 27 - 38;
+        int barW = BoardLayout.compactBarWidth(c.w(), e.coins() > 0 ? font.width(String.valueOf(e.coins())) : 0,
+                font.width(BoardLayout.repText(e.repReward())));
         if (e.visit()) {
-            g.text(font, BoardLayout.progressText(e), tx, c.y() + 13, TreeScreen.TEXT_DIM, false);
+            g.text(font, BoardLayout.clip(BoardLayout.progressText(e), barW, font::width), tx, c.y() + 13, TreeScreen.TEXT_DIM, false);
         } else {
             bar(g, tx, c.y() + 15, barW, 4, BoardLayout.fill(e.progress(), e.goal(), barW - 2), done ? DONE_ACCENT : accent);
         }
 
-        int right = c.x() + c.w() - RIGHT_PAD;
         if (ready) {
             pill(g, "GO", right, c.y() + 2, CLAIM_BG, CLAIM_TEXT);
         } else if (done) {
             pill(g, "DONE", right, c.y() + 2, DONE_BG, DONE_TEXT);
-        } else if (!e.visit()) {
-            rightText(g, BoardLayout.progressText(e), right, c.y() + 3, TreeScreen.TEXT);
+        } else if (!corner.isEmpty()) {
+            rightText(g, corner, right, c.y() + 3, TreeScreen.TEXT);
         }
-        if (e.coins() > 0) coins(g, e.coins(), right, c.y() + 13, done ? DONE_TEXT : COIN);
+        reward(g, e, right, c.y() + 13, done ? DONE_TEXT : REP_BLUE, done ? DONE_TEXT : COIN);
     }
 
     // ---- big cards (right column) ----
@@ -443,13 +451,18 @@ public final class GuildBoardScreen extends ScaledRowScreen {
         if (ready) {
             used = right - pill(g, "CLAIM", right, by - 1, CLAIM_BG, CLAIM_TEXT);
         } else if (reward != null) {
-            String rep = reward.repReward() > 0 ? "+" + reward.repReward() + " rep" : "";
-            int px = right;
-            if (!rep.isEmpty()) px = rightText(g, rep, px, by, REP_BLUE) - 5;
-            if (reward.coins() > 0) px = coins(g, reward.coins(), px, by, COIN);
-            used = right - px;
+            used = right - reward(g, reward, right, by, REP_BLUE, COIN);
         }
         g.text(font, BoardLayout.clip(left, c.w() - 14 - used - 4, font::width), c.x() + 7, by, TreeScreen.TEXT_DIM, false);
+    }
+
+    /** The reputation, then the coins to its left, ending at {@code rightX}; returns the left edge. */
+    private int reward(GuiGraphicsExtractor g, GuildData.Entry e, int rightX, int y, int repColor, int coinColor) {
+        String rep = BoardLayout.repText(e.repReward());
+        int x = rightX;
+        if (!rep.isEmpty()) x = rightText(g, rep, x, y, repColor);
+        if (e.coins() > 0) x = coins(g, e.coins(), rep.isEmpty() ? x : x - BoardLayout.REWARD_GAP, y, coinColor);
+        return x;
     }
 
     // ---- footer ----

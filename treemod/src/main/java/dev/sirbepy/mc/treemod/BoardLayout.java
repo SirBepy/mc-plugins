@@ -21,6 +21,10 @@ final class BoardLayout {
     static final int RIGHT_X = LEFT_X + LEFT_W + COL_GAP, RIGHT_W = W - PAD - RIGHT_X;
     static final int SECTION_H = 13, SECTION_GAP = 2, SECTION_SPACE = 4;
     static final int ROW_H = 24, ROW_GAP = 2;
+    /** Inside a compact row: where its text starts, its right margin and the least room the top-right corner keeps. */
+    static final int ROW_TEXT_X = 27, ROW_PAD_R = 4, ROW_CORNER_W = 34;
+    /** The coin drawn after an amount takes this much; the gap separates the bar, the coins and the reputation. */
+    static final int COIN_ICON_W = 8, REWARD_GAP = 5;
     static final int BIG_H = 46, BIG_GAP = 3;
     static final int NOTE_H = 14;
     static final int FOOTER_GAP = 6, BUTTON_H = 20, BUTTON_GAP = 4, BOTTOM_PAD = 10;
@@ -194,6 +198,46 @@ final class BoardLayout {
     static String progressText(GuildData.Entry e) {
         if (e.visit()) return e.progress() >= e.goal() ? "found" : "not found yet";
         return e.progress() + "/" + e.goal();
+    }
+
+    record Parts(int done, int total) {
+        boolean multi() {
+            return total > 1;
+        }
+    }
+
+    /**
+     * A contract's parts, counted from the "- part" lines of its flat row (a leading "!" marks a met one).
+     * A multi-part card counts these because the combined number ("8/9") hides which part is still open.
+     */
+    static Parts parts(List<String> rowLines) {
+        int done = 0, total = 0;
+        for (String line : rowLines) {
+            if (line.startsWith("!- ")) done++;
+            if (line.startsWith("!- ") || line.startsWith("- ")) total++;
+        }
+        return new Parts(done, total);
+    }
+
+    /** "1/2 done" for a multi-part contract's closed row, empty for a single task. */
+    static String partsText(List<String> rowLines) {
+        Parts p = parts(rowLines);
+        return p.multi() ? p.done() + "/" + p.total() + " done" : "";
+    }
+
+    static String repText(int reputation) {
+        return reputation > 0 ? "+" + number(reputation) + " rep" : "";
+    }
+
+    /**
+     * The width of a compact row's bar (or visit text): what the reward on the same line leaves it, never
+     * more than the room under the title. A text width of 0 means that part of the reward is absent.
+     */
+    static int compactBarWidth(int cardW, int coinsTextW, int repTextW) {
+        int coins = coinsTextW > 0 ? coinsTextW + COIN_ICON_W : 0;
+        int reward = coins + repTextW + (coins > 0 && repTextW > 0 ? REWARD_GAP : 0);
+        int widest = cardW - ROW_TEXT_X - ROW_PAD_R - ROW_CORNER_W;
+        return Math.max(0, Math.min(widest, cardW - ROW_TEXT_X - ROW_PAD_R - reward - REWARD_GAP));
     }
 
     /** The header's second line: how far the next rank is, or that there is none. */

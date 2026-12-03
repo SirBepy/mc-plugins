@@ -334,10 +334,13 @@ public final class GuildMenus {
         }
         for (int i = 0; i < def.objectives().size(); i++) {
             Objective o = def.objectives().get(i);
-            int value = o.kind() == Objective.Kind.GATHER ? Guild.carried(player, o) : active.progress(i);
+            // The claim took the gathered items, so a claimed contract can't read its parts off the inventory.
+            int value = active.claimed() ? o.amount()
+                    : o.kind() == Objective.Kind.GATHER ? Guild.carried(player, o) : active.progress(i);
             boolean done = value >= o.amount();
             ready &= done;
-            String progress = o.isVisit() ? (done ? "found" : "not yet") : value + " / " + o.amount();
+            // In a list of parts every line carries the same kind of count; only a lone visit reads as found or not.
+            String progress = o.isVisit() && !multi ? (done ? "found" : "not yet") : value + " / " + o.amount();
             String label = multi ? o.text() + ": " : (o.kind() == Objective.Kind.GATHER ? "Carried: " : "Progress: ");
             lore.add((done ? "!" : "") + (multi ? "- " : "") + label + progress);
         }

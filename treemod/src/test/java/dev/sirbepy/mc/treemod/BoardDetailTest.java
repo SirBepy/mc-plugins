@@ -221,6 +221,36 @@ class BoardDetailTest {
     }
 
     @Test
+    void aMultiPartContractShowsEachPartsOwnCountInsteadOfOneCombinedNumber() {
+        List<String> rowLines = List.of("Weekly contract, B-Rank", "", "- Enter the Trial Chambers: 0 / 1", "!- Defeat 8 Breezes: 8 / 8",
+                "", "Reward: 300 coins, +160 reputation, +5 levels", "");
+        GuildData.Entry e = new GuildData.Entry("weekly", "weekly", "Trial Run", "minecraft:trial_key", "B", 8, 9, false, "progress",
+                300, 160, 5, false, "", "", List.of("Enter the Trial Chambers", "Defeat 8 Breezes"));
+        BoardDetail.Detail d = BoardDetail.contract(BoardLayout.Kind.WEEKLY, e, board(0), rowLines, 260, SIX);
+        List<String> t = texts(d);
+        assertEquals(List.of("Do all of these:", "- Enter the Trial Chambers: 0 / 1", "- Defeat 8 Breezes: 8 / 8", "Parts done: 1 of 2"),
+                t.subList(0, 4));
+        assertEquals(BoardDetail.Tone.BODY, d.lines().get(1).tone(), "still to do");
+        assertEquals(BoardDetail.Tone.GOOD, d.lines().get(2).tone(), "met");
+        assertFalse(String.join(" ", t).contains("8/9"), "the combined count is gone: " + t);
+        assertTrue(t.stream().anyMatch(s -> s.startsWith("Reward:")));
+        for (int textW : new int[]{60, 100, 190}) {
+            for (BoardDetail.Line l : BoardDetail.contract(BoardLayout.Kind.WEEKLY, e, board(0), rowLines, textW, SIX).lines()) {
+                assertTrue(SIX.applyAsInt(l.text()) <= textW, textW + " wide: " + l.text());
+            }
+        }
+    }
+
+    @Test
+    void aClaimedMultiPartContractNeverShowsItsHandedInItemsAsMissing() {
+        List<String> rowLines = List.of("Weekly contract", "", "- Deliver 32 Bread: 0 / 32", "- Deliver 64 Torches: 0 / 64");
+        GuildData.Entry e = new GuildData.Entry("weekly", "weekly", "Supply Run", "minecraft:paper", "E", 96, 96, false, "done",
+                300, 160, 5, false, "", "", List.of("Deliver 32 Bread", "Deliver 64 Torches"));
+        List<String> t = texts(BoardDetail.contract(BoardLayout.Kind.WEEKLY, e, board(0), rowLines, 260, SIX));
+        assertEquals(List.of("Do all of these:", "- Deliver 32 Bread", "- Deliver 64 Torches", "Completed. The Guild thanks you."), t);
+    }
+
+    @Test
     void theExpandedHeightCountsEveryLineAndTheButton() {
         BoardDetail.Detail plain = new BoardDetail.Detail(List.of(new BoardDetail.Line("a", BoardDetail.Tone.BODY),
                 new BoardDetail.Line("b", BoardDetail.Tone.BODY)), "");

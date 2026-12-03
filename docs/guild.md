@@ -488,6 +488,16 @@ same flat rows as before. The chest menu (modless and Bedrock players) shows eac
 holder's own player head with their name, the value or date and the top places in the lore (a gray dye while
 unclaimed), in two rows of seven under "Firsts" and "Records".
 
+**Parts, not one total (treemod 1.1.1).** A weekly or rare contract with several parts showed only the sum
+("8/9"), so a finished 8-Breeze hunt looked stuck while its other part, the visit, was still open. The closed
+row now reads "1/2 done" and the open card lists every part with its own count (green once met) and "Parts done:
+1 of 2" instead of the combined progress. The mod reads these from the flat row's "- part: n / m" lines
+(`BoardLayout.parts`), which the chest menu shows too; a visit part inside a list reads "0 / 1". The left
+column's compact rows show the reputation reward beside the coins. The Trial Chambers contracts say "shrines
+don't count": Dungeons and Taverns shrines (`nova_structures:shrine*`) have Breeze trial spawners but only
+`minecraft:trial_chambers` and the datapack's trial dungeons satisfy the visit. A claimed contract's parts all
+read as met (the claim took the gathered items), and its open card lists only the tasks.
+
 The header and the footer buttons keep their short tooltip. The flat `GuildScreen` (every other
 guild screen, and the main one for a server or snapshot without a board) and the chest menus are
 unchanged: a chest item already carries the full title as its name.

@@ -400,6 +400,37 @@ class GuildChannelTest extends GuildTestBase {
     }
 
     @Test
+    void aMultiPartContractShowsEachPartsOwnCountSoOnePartCannotHideBehindTheTotal() {
+        Member member = join(alice);
+        helloBoard(alice);
+        member.setWeekly(ActiveContract.fresh(dev.sirbepy.mc.guild.contract.ContractPool.byId("wb_trials"), Rank.B));
+        guild.progress(alice, Objective.Kind.HUNT, Set.of("BREEZE"), 8);
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        List<String> lines = new ArrayList<>();
+        row(last(), "weekly").getAsJsonArray("lines").forEach(e -> lines.add(e.getAsString()));
+        assertTrue(lines.contains("- Enter the Trial Chambers (shrines don't count): 0 / 1"), lines.toString());
+        assertTrue(lines.contains("!- Defeat 8 Breezes: 8 / 8"), lines.toString());
+
+        guild.progress(alice, Objective.Kind.STRUCTURE, Set.of("nova_structures:shrine_biome_tier_4"), 1);
+        assertEquals(0, member.weekly().progress(0), "a shrine has Breeze spawners but is not the Trial Chambers");
+        guild.progress(alice, Objective.Kind.STRUCTURE, Set.of("minecraft:trial_chambers"), 1);
+        assertEquals(1, member.weekly().progress(0));
+    }
+
+    @Test
+    void aClaimedMultiPartContractShowsEveryPartMetAlthoughTheItemsAreGone() {
+        Member member = join(alice);
+        helloBoard(alice);
+        member.setWeekly(new ActiveContract("we_supply", Rank.E, new int[]{0, 0}, true));
+        menus.open(alice, GuildMenus.Screen.MAIN);
+        List<String> parts = new ArrayList<>();
+        row(last(), "weekly").getAsJsonArray("lines").forEach(e -> parts.add(e.getAsString()));
+        parts.removeIf(line -> !line.startsWith("- ") && !line.startsWith("!- "));
+        assertEquals(2, parts.size(), parts.toString());
+        assertTrue(parts.stream().allMatch(line -> line.startsWith("!- ")), parts.toString());
+    }
+
+    @Test
     void aTrialCarriesItsPartsOnlyWhenThereIsOneToDo() {
         Member member = join(alice);
         helloBoard(alice);

@@ -66,6 +66,8 @@ public final class ContractPool {
     public static final Set<String> BASTIONS = Set.of("minecraft:bastion_remnant", "nova_structures:piglin_donjon");
     public static final Set<String> TRIAL_CHAMBERS = Set.of("minecraft:trial_chambers", "nova_structures:trial_dungeon",
             "nova_structures:surface_trial_dungeon_*");
+    /** Dungeons and Taverns shrines have Breeze trial spawners and read as chambers to players; they don't count. */
+    private static final String ENTER_TRIAL_CHAMBERS = "Enter the Trial Chambers (shrines don't count)";
     public static final Set<String> ILLAGER_HOLDS = Set.of("nova_structures:illager_manor",
             "nova_structures:illager_barracks", "nova_structures:illager_hideout", "nova_structures:illager_treehouse");
     public static final Set<String> TAVERNS = Set.of("nova_structures:tavern_*");
@@ -170,7 +172,7 @@ public final class ContractPool {
             daily("b_ghast_tears", Rank.B, 1.3, "Deliver 2 Ghast Tears", Material.GHAST_TEAR, Kind.GATHER, Set.of("GHAST_TEAR"), 2),
             daily("b_evoker", Rank.B, 1.4, "Defeat an Evoker", Material.TOTEM_OF_UNDYING, Kind.HUNT, Set.of("EVOKER"), 1),
             daily("b_illager_hold", Rank.B, 1.3, "Raid an illager manor, barracks or hideout", Material.DARK_OAK_LOG, Kind.STRUCTURE, ILLAGER_HOLDS, 1),
-            daily("b_trial_chambers", Rank.B, 1.2, "Enter the Trial Chambers", Material.TRIAL_KEY, Kind.STRUCTURE, TRIAL_CHAMBERS, 1),
+            daily("b_trial_chambers", Rank.B, 1.2, ENTER_TRIAL_CHAMBERS, Material.TRIAL_KEY, Kind.STRUCTURE, TRIAL_CHAMBERS, 1),
             daily("b_breezes", Rank.B, 1.3, "Defeat 3 Breezes", Material.BREEZE_ROD, Kind.HUNT, Set.of("BREEZE"), 3),
             daily("b_magma_cream", Rank.B, 1.0, "Deliver 8 Magma Cream", Material.MAGMA_CREAM, Kind.GATHER, Set.of("MAGMA_CREAM"), 8),
 
@@ -259,7 +261,7 @@ public final class ContractPool {
                     o(Kind.NAMED_HUNT, Set.of("incendium.mob.castle.*"), 8, "Defeat 8 Piglins of the castle guard"),
                     o(Kind.STRUCTURE, Set.of("incendium:piglin_village"), 1, "Visit a Piglin village")),
             weekly("wb_trials", Rank.B, "Trial Run", Material.TRIAL_KEY,
-                    o(Kind.STRUCTURE, TRIAL_CHAMBERS, 1, "Enter the Trial Chambers"),
+                    o(Kind.STRUCTURE, TRIAL_CHAMBERS, 1, ENTER_TRIAL_CHAMBERS),
                     o(Kind.HUNT, Set.of("BREEZE"), 8, "Defeat 8 Breezes")),
             weekly("wb_prospector", Rank.B, "Debris Prospector", Material.ANCIENT_DEBRIS,
                     o(Kind.MINE, Set.of("ANCIENT_DEBRIS"), 6, "Mine 6 Ancient Debris"),

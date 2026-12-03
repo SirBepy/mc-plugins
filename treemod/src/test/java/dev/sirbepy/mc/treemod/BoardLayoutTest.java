@@ -44,6 +44,26 @@ class BoardLayoutTest {
     }
 
     @Test
+    void aMultiPartRowCountsPartsDoneAndASingleTaskRowDoesNot() {
+        assertEquals("1/2 done", BoardLayout.partsText(List.of("Weekly contract", "", "- Enter the Trial Chambers: 0 / 1",
+                "!- Defeat 8 Breezes: 8 / 8", "Reward: 300 coins")));
+        assertEquals("", BoardLayout.partsText(List.of("Daily contract", "", "Task: Mine 24 Coal Ore", "Progress: 3 / 24")));
+    }
+
+    @Test
+    void aCompactRowsBarGivesWayToReputationBesideTheCoins() {
+        int coinsOnly = BoardLayout.compactBarWidth(BoardLayout.LEFT_W, 18, 0);
+        int both = BoardLayout.compactBarWidth(BoardLayout.LEFT_W, 18, 48);
+        assertEquals(BoardLayout.LEFT_W - 65, coinsOnly, "a short reward leaves the bar its full width");
+        assertTrue(both < coinsOnly, "the bar shrinks for the reputation");
+        int rewardLeft = BoardLayout.LEFT_W - BoardLayout.ROW_PAD_R - 48 - BoardLayout.REWARD_GAP - 18 - BoardLayout.COIN_ICON_W;
+        assertTrue(BoardLayout.ROW_TEXT_X + both < rewardLeft, "the bar ends before the reward starts");
+        assertEquals(0, BoardLayout.compactBarWidth(50, 18, 48), "never negative");
+        assertEquals("+160 rep", BoardLayout.repText(160));
+        assertEquals("", BoardLayout.repText(0));
+    }
+
+    @Test
     void everyCellSitsInsideThePanelAndNoTwoOverlap() {
         BoardLayout.Layout layout = full();
         for (BoardLayout.Cell a : layout.cells()) {

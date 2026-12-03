@@ -9,8 +9,8 @@ import java.util.function.ToIntFunction;
  * then only the essentials (progress, reward, what to do next) and, when the click would do something on the
  * server, one action button. Free of Minecraft types like {@link BoardLayout}, which gives the expanded card
  * its extra height; {@link GuildBoardScreen} only draws the lines. Every number and title comes from the
- * snapshot's board object; only the trial's multi-part objectives are read from the flat row's lines, since
- * the board object does not carry them.
+ * snapshot's board object; only the per-part counts of trials and multi-part contracts are read from the flat
+ * row's lines, since the board object does not carry them.
  */
 final class BoardDetail {
 
@@ -56,10 +56,27 @@ final class BoardDetail {
 
     // ---- the cards ----
 
-    /** A daily, weekly, bounty or featured commission; {@code kind} says which. */
+    /** A daily, weekly, bounty or featured commission without its flat row's lines. */
     static Detail contract(BoardLayout.Kind kind, GuildData.Entry e, GuildData.Board b, int textW, ToIntFunction<String> width) {
+        return contract(kind, e, b, List.of(), textW, width);
+    }
+
+    /**
+     * A daily, weekly, bounty or featured commission; {@code kind} says which. {@code rowLines} are the flat
+     * row's tooltip lines, where the server lists each part of a multi-part contract with its own count.
+     */
+    static Detail contract(BoardLayout.Kind kind, GuildData.Entry e, GuildData.Board b, List<String> rowLines, int textW,
+                           ToIntFunction<String> width) {
         List<Line> out = new ArrayList<>();
-        if (!tasks(out, e.objectives(), textW, width)) title(out, e.title(), textW, width);
+        BoardLayout.Parts count = BoardLayout.parts(rowLines);
+        // A claimed card lists only the tasks: a server may still count its handed-in items as missing.
+        boolean listed = count.multi() && !"done".equals(e.state());
+        if (listed) {
+            wrap(out, "Do all of these:", Tone.TASK, textW, width);
+            parts(out, rowLines, textW, width);
+        } else if (!tasks(out, e.objectives(), textW, width)) {
+            title(out, e.title(), textW, width);
+        }
         String state = e.state();
         String action = "";
         if ("locked".equals(state)) {
@@ -67,7 +84,8 @@ final class BoardDetail {
         } else if ("done".equals(state)) {
             wrap(out, kind == BoardLayout.Kind.BOUNTY ? "Claimed by " + e.claimedBy() + "." : "Completed. The Guild thanks you.", Tone.DIM, textW, width);
         } else {
-            wrap(out, (e.visit() ? "Status: " : "Progress: ") + BoardLayout.progressText(e), Tone.BODY, textW, width);
+            wrap(out, listed ? "Parts done: " + count.done() + " of " + count.total()
+                    : (e.visit() ? "Status: " : "Progress: ") + BoardLayout.progressText(e), Tone.BODY, textW, width);
             rewardLines(out, e.coins(), e.repReward(), e.levels(), e.bundle(), textW, width);
             if ("ready".equals(state)) {
                 // The button says it all; the hand-in hint only shows when there is nothing to press.
@@ -194,7 +212,7 @@ final class BoardDetail {
         out.addAll(parts);
     }
 
-    /** The trial's "- part" lines, each wrapped, a leading "!" (the server's done marker) turning one green. */
+    /** A flat row's "- part" lines, each wrapped, a leading "!" (the server's done marker) turning one green. */
     private static void parts(List<Line> out, List<String> rowLines, int textW, ToIntFunction<String> width) {
         for (String raw : rowLines) {
             boolean done = raw.startsWith("!");
