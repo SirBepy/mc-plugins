@@ -49,6 +49,16 @@ async function nextSnapshot(bot, since, what) {
   await waitFor(async () => bot.snapshots.length > since, what, 5_000);
   return bot.snapshots[bot.snapshots.length - 1];
 }
+/**
+ * The first snapshot of one type after `since`. A client that said hello with a HUD-capable version
+ * also receives "hud" snapshots on the server's own clock, so the newest one is not necessarily
+ * the answer to the last request.
+ */
+async function nextOfType(bot, since, type, what) {
+  let found;
+  await waitFor(async () => (found = bot.snapshots.slice(since).find((s) => s.type === type)), what, 5_000);
+  return found;
+}
 const node = (tree, id) => tree.nodes.find((n) => n.id === id);
 
 try {
@@ -113,23 +123,22 @@ try {
     await sleep(200);
     let since = modded.snapshots.length;
     modded.chat('/class');
-    const hubOld = await nextSnapshot(modded, since, 'a hub snapshot');
-    assert(hubOld.type === 'hub', `a hub snapshot (${hubOld.type})`);
+    const hubOld = await nextOfType(modded, since, 'hub', 'a hub snapshot');
     assert(!hubOld.entries.some((e) => e.id === 'browse'), 'hello v2: no browse row yet');
 
     send(modded, { op: 'hello', v: 4 });
     await sleep(200);
     since = modded.snapshots.length;
     modded.chat('/class');
-    const hub = await nextSnapshot(modded, since, 'a hub snapshot after hello v4');
+    const hub = await nextOfType(modded, since, 'hub', 'a hub snapshot after hello v4');
     assert(hub.entries.some((e) => e.id === 'browse'), 'a browse row once the client says hello v4');
   });
 
   await step('hub-browse sends every class with its own passive/ability/weakness at the player\'s level', async () => {
     const since = modded.snapshots.length;
     send(modded, { op: 'hub-browse' });
-    const list = await nextSnapshot(modded, since, 'a classlist snapshot');
-    assert(list.type === 'classlist' && list.v === 1 && list.open === true, `an opening classlist (${list.type} v${list.v})`);
+    const list = await nextOfType(modded, since, 'classlist', 'a classlist snapshot');
+    assert(list.v === 1 && list.open === true, `an opening classlist (v${list.v}, open ${list.open})`);
     assert(list.entries.length === 7, `all 7 classes (${list.entries.length})`);
     const warrior = list.entries.find((e) => e.id === 'warrior');
     assert(warrior.own === true && warrior.locked === false, `own Warrior, not locked (${warrior.own} ${warrior.locked})`);
@@ -141,10 +150,7 @@ try {
   await step('browse-pick switches class at once and refreshes the list', async () => {
     const since = modded.snapshots.length;
     send(modded, { op: 'browse-pick', id: 'ranger' });
-    // A successful pick also pushes other snapshots, so the refresh is not necessarily the last one.
-    let list;
-    await waitFor(() => (list = modded.snapshots.slice(since).find((s) => s.type === 'classlist')),
-      'a classlist refresh after the pick', 5_000);
+    const list = await nextOfType(modded, since, 'classlist', 'a classlist refresh after the pick');
     assert(list.open === false, `a refresh, not a reopened screen (${list.open})`);
     assert(list.entries.find((e) => e.id === 'ranger').own === true, 'now a Ranger');
   });
