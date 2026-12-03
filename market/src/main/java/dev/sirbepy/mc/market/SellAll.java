@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.market;
 
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
@@ -15,6 +16,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -69,6 +71,21 @@ public final class SellAll implements Listener {
         sell(event.getPlayer(), offer, material);
     }
 
+    /**
+     * Reg's More Foods grows tomatoes as beetroot and relabels every plain beetroot and beetroot seed,
+     * so those labelled stacks are what the beetroot signs are for.
+     */
+    private static boolean isMoreFoodsTomato(ItemStack stack, Material material) {
+        String key = material == Material.BEETROOT ? "item.rmf.tomato"
+                : material == Material.BEETROOT_SEEDS ? "item.rmf.tomato_seeds" : null;
+        if (key == null || stack.getType() != material || !stack.hasItemMeta()) {
+            return false;
+        }
+        ItemMeta meta = stack.getItemMeta();
+        return !meta.hasDisplayName() && !meta.hasEnchants() && meta.hasItemName()
+                && meta.itemName() instanceof TranslatableComponent name && name.key().equals(key);
+    }
+
     /** What the sell sign at this block pays, or null when the block is not a live sell sign. */
     private Offer offerAt(Block block) {
         // A sign still showing yesterday's item (the day rolled but the signs aren't rewritten yet) or a
@@ -100,7 +117,7 @@ public final class SellAll implements Listener {
         Map<Integer, ItemStack> taken = new LinkedHashMap<>();
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack != null && stack.isSimilar(plain)) {
+            if (stack != null && (stack.isSimilar(plain) || isMoreFoodsTomato(stack, material))) {
                 taken.put(slot, stack);
                 count += stack.getAmount();
             }

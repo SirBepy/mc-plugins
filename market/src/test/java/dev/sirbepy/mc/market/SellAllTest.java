@@ -209,6 +209,22 @@ class SellAllTest {
         assertEquals(3, count(player, Material.COD), "only the named stack is left");
     }
 
+    /** Reg's More Foods relabels every beetroot and beetroot seed as a tomato or tomato seed. */
+    @Test
+    void moreFoodsTomatoesSellAsBeetroot() {
+        PlayerMock player = sneaker();
+        ItemStack tomatoes = new ItemStack(Material.BEETROOT, 64);
+        tomatoes.editMeta(meta -> meta.itemName(Component.translatable("item.rmf.tomato")));
+        ItemStack seeds = new ItemStack(Material.BEETROOT_SEEDS, 32);
+        seeds.editMeta(meta -> meta.itemName(Component.translatable("item.rmf.tomato_seeds")));
+        player.getInventory().addItem(tomatoes, seeds);
+        sellAll.sell(player, new Offer("beetroot", 64, new BigDecimal("8")), Material.BEETROOT);
+        assertEquals(List.of(8.0), paid);
+        assertEquals(0, count(player, Material.BEETROOT));
+        sellAll.sell(player, new Offer("beetroot_seeds", 64, new BigDecimal("2")), Material.BEETROOT_SEEDS);
+        assertEquals(List.of(8.0, 1.0), paid);
+    }
+
     @Test
     void havingNoneSellsAndPaysNothing() {
         PlayerMock player = sneaker();
