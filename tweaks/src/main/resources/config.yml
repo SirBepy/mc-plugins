@@ -93,7 +93,7 @@ towny-admin-off:
 # up, in the server's own config.yml, then restart. Blank turns the notice off.
 modpack:
   enabled: true
-  latest-version: "1.9.6"
+  latest-version: "1.9.8"
   url: "https://mc.sirbepy.dev/java/#mods"
 
 # Every player-facing line, as MiniMessage. Live's config.yml predates this section; TweaksPlugin
