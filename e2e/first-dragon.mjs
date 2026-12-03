@@ -208,8 +208,9 @@ try {
     const opened = nextWindow(bots[HERO]);
     bots[HERO].chat('/guild halloffame');
     const hall = await opened;
-    const icon = hall.slots[22];
-    assert(icon?.name === 'dragon_head', `Hall of Fame slot 22 is a dragon head (got ${icon?.name})`);
+    // Firsts fill slots 10 onwards: five rank firsts, the first contract, then the dragon.
+    const icon = hall.slots[16];
+    assert(icon?.name === 'dragon_head', `Hall of Fame slot 16 is a dragon head (got ${icon?.name})`);
     const lore = JSON.stringify(icon.components ?? icon.nbt ?? {});
     for (const name of [HERO, BOMBER, AWAY]) assert(lore.includes(name), `${name} in the Hall of Fame lore`);
     bots[HERO].closeWindow(hall);

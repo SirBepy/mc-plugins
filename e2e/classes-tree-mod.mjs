@@ -134,16 +134,19 @@ try {
     const warrior = list.entries.find((e) => e.id === 'warrior');
     assert(warrior.own === true && warrior.locked === false, `own Warrior, not locked (${warrior.own} ${warrior.locked})`);
     const ranger = list.entries.find((e) => e.id === 'ranger');
-    assert(ranger.own === false && ranger.locked === true, `Ranger not own, locked by the Warrior pick (${ranger.own} ${ranger.locked})`);
-    assert(ranger.lines.some((l) => l.includes('You can change class in')), 'the lock duration rides along as a line');
+    assert(ranger.own === false && ranger.locked === false, `Ranger not own, not locked with change-days 0 (${ranger.own} ${ranger.locked})`);
+    assert(!ranger.lines.some((l) => l.includes('You can change class in')), 'no lock line without a lock');
   });
 
-  await step('browse-pick on a locked class is refused, same as the chest\'s double click', async () => {
+  await step('browse-pick switches class at once and refreshes the list', async () => {
     const since = modded.snapshots.length;
     send(modded, { op: 'browse-pick', id: 'ranger' });
-    const list = await nextSnapshot(modded, since, 'a classlist refresh after the refused pick');
-    assert(list.open === false, 'a refresh, not a reopened screen');
-    assert(list.entries.find((e) => e.id === 'warrior').own === true, 'still Warrior: the pick was refused');
+    // A successful pick also pushes other snapshots, so the refresh is not necessarily the last one.
+    let list;
+    await waitFor(() => (list = modded.snapshots.slice(since).find((s) => s.type === 'classlist')),
+      'a classlist refresh after the pick', 5_000);
+    assert(list.open === false, `a refresh, not a reopened screen (${list.open})`);
+    assert(list.entries.find((e) => e.id === 'ranger').own === true, 'now a Ranger');
   });
 
   await step('a client without the mod still gets the chest menu', async () => {

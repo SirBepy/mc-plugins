@@ -115,10 +115,11 @@ try {
     assert(/Active: none, today 0\/300/.test(await admin(`info ${A}`)), 'no class, nothing earned');
   });
 
-  await step('the first pick is free, another class then waits 7 days', async () => {
+  await step('the first pick is free, and the shipped config puts no lock on the next change', async () => {
     await say(a, '/class choose warrior', /You are now a Warrior \(level 1\)/);
-    await say(a, '/class choose ranger', /You can change class again in 6d 23h/);
-    assert(/Active: Warrior/.test(await admin(`info ${A}`)), 'still a Warrior');
+    await say(a, '/class choose ranger', /You are now a Ranger \(level 1\)/);
+    await say(a, '/class choose warrior', /You are now a Warrior \(level 1\)/);
+    assert(/Active: Warrior/.test(await admin(`info ${A}`)), 'a Warrior again');
   });
 
   await step('a hostile mob killed in melee earns Warrior XP, shown in the tab footer', async () => {
@@ -197,7 +198,7 @@ try {
     assert(Math.abs(mended - hurt - 2) < 0.01, `Mend healed 2 (${hurt} -> ${mended})`);
     await say(b, '/class leave', /You left the Arcanist class/);
     assert((await number(`minecraft:attribute ${B} minecraft:max_health get`)) === 20, 'the heart is back');
-    await say(b, '/class choose warrior', /You can change class again in/);
+    await say(b, '/class choose warrior', /You are now a Warrior/);
     await say(b, '/class choose arcanist', /You are now an Arcanist/);
   });
 
