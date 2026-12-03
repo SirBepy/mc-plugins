@@ -263,7 +263,9 @@ These are the Shenron-mode rules (`/shenron`, open to everyone). Claude mode has
   considering it.
 - Guardian arenas: a summon item used outside its Guardian's arena only gives a vague refusal on purpose.
   A player who asks Shenron where an arena is gets told: read it with `cmd "guardianadmin arena list"`
-  then `kinetic.mjs log` (Joe, 2026-10-21). Never reveal anything about the Guardian Chronicles story.
+  then `kinetic.mjs log` (Joe, 2026-10-21). The Chronicler and `/chronicle` also tell a player where the
+  Guardian they are currently hunting rises, once it has a registered arena (ImMijo, 2026-12-03). Never
+  reveal anything about the Guardian Chronicles story.
 - The notes file is your memory between hub sessions: who they are, what they asked for, what was
   promised or passed to Joe and its outcome, their language. Keep it short (about 60 lines), facts with
   dates, no chat transcript.

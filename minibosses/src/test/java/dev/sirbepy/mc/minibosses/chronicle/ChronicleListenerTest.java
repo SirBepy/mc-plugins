@@ -1,11 +1,16 @@
 package dev.sirbepy.mc.minibosses.chronicle;
 
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
+import dev.sirbepy.mc.minibosses.arena.Arena;
+import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import dev.sirbepy.mc.minibosses.progress.GuardianKills;
+import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
 import dev.sirbepy.mc.minibosses.registry.Tier;
 import dev.sirbepy.mc.minibosses.sentinel.SentinelFight;
+import dev.sirbepy.mc.minibosses.tyrant.TyrantFight;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,14 +20,18 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.plugin.PluginMock;
+import org.mockbukkit.mockbukkit.world.WorldMock;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +48,7 @@ class ChronicleListenerTest {
     private GuardianKills kills;
     private Chronicle chronicle;
     private ChronicleListener listener;
+    private ArenaRegistry arenas;
 
     @BeforeEach
     void setUp(@TempDir Path tempDir) throws Exception {
@@ -54,8 +64,69 @@ class ChronicleListenerTest {
         chronicle = new Chronicle(ChronicleText.parse(yaml), new ChronicleProgress(tempDir.toFile(), LOG), kills, new Random(0));
         ChroniclerNpc npc = new ChroniclerNpc(plugin, tempDir.toFile(), LOG, id -> false);
         npc.setLook("Scribe", "Test Chronicler", net.kyori.adventure.text.format.TextColor.color(0x112233));
-        listener = new ChronicleListener(plugin, chronicle, npc);
+        arenas = new ArenaRegistry(tempDir.toFile(), LOG, new GuardianRegistry(tempDir.toFile(), LOG));
+        listener = new ChronicleListener(plugin, chronicle, npc, arenas);
         server.getPluginManager().registerEvents(listener, plugin);
+    }
+
+    /**
+     * An 11x11 arena around (x, z) in open air, where the Guardian rises on y 65, one above the lowest
+     * corner. No floor block: MockBukkit hands out a block's own Location, which center() would shift.
+     */
+    private void arena(String guardianId, WorldMock world, int x, int z) {
+        arenas.set(Arena.ofCorners(guardianId, world, x - 5, 64, z - 5, x + 5, 74, z + 5));
+    }
+
+    private List<String> talkThrough() {
+        listener.talk(alice);
+        server.getScheduler().performTicks(ChronicleListener.LINE_GAP_TICKS * 5);
+        List<String> heard = new ArrayList<>();
+        for (String line = next(); line != null; line = next()) {
+            heard.add(line);
+        }
+        return heard;
+    }
+
+    @Test
+    void theChroniclerAndJournalSayWhereTheHuntedGuardianRisesAndNoOther() {
+        arena(SentinelFight.GUARDIAN_ID, server.addSimpleWorld("over"), 100, -200);
+        WorldMock nether = server.addSimpleWorld("nether");
+        nether.setEnvironment(World.Environment.NETHER);
+        arena(TyrantFight.GUARDIAN_ID, nether, 30, 40);
+        String sentinel = "The Guardian you hunt rises in the Overworld at x 100, y 65, z -200.";
+        String tyrant = "The Guardian you hunt rises in the Nether at x 30, y 65, z 40.";
+
+        assertEquals(List.of("Scribe: prologue 1", "Scribe: prologue 2", "Scribe: " + sentinel), talkThrough());
+        assertEquals(List.of("Scribe: waiting one", "Scribe: " + sentinel), talkThrough());
+        assertEquals(List.of("prologue page", "hunt one", sentinel), listener.journalPages(alice.getUniqueId()));
+
+        chronicle.progress().setStage(alice.getUniqueId(), 3);
+        assertEquals(List.of("Scribe: waiting two", "Scribe: " + tyrant), talkThrough());
+        assertEquals(List.of("prologue page", "page one", "discovery one page", "hunt two", tyrant),
+                listener.journalPages(alice.getUniqueId()));
+    }
+
+    @Test
+    void noArenaSpotIsToldWithoutAHuntOrARegisteredArena() {
+        UUID id = alice.getUniqueId();
+        assertEquals(List.of(), listener.journalPages(id), "never met the Chronicler");
+        assertEquals(List.of("Scribe: prologue 1", "Scribe: prologue 2"), talkThrough(), "no arena registered");
+        assertEquals(List.of("prologue page", "hunt one"), listener.journalPages(id));
+
+        WorldMock world = server.addSimpleWorld("over");
+        arena(SentinelFight.GUARDIAN_ID, world, 100, -200);
+        arena(TyrantFight.GUARDIAN_ID, world, 30, 40);
+        for (int stage : new int[] {2, chronicle.finaleStage(), chronicle.doneStage()}) {
+            chronicle.progress().setStage(id, stage);
+            assertTrue(listener.journalPages(id).stream().noneMatch(page -> page.contains("rises in")),
+                    "no current Guardian at stage " + stage);
+        }
+        chronicle.progress().setStage(id, 2);
+        assertEquals(List.of("Scribe: reminder one"), talkThrough());
+
+        chronicle.progress().setStage(id, 1);
+        kills.record(SentinelFight.GUARDIAN_ID, Tier.NORMAL, Set.of(id));
+        assertEquals(List.of("Scribe: told one"), talkThrough(), "the next Guardian is not reached yet");
     }
 
     @AfterEach

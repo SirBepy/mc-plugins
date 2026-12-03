@@ -1,11 +1,13 @@
 package dev.sirbepy.mc.minibosses.chronicle;
 
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
+import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
 import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -25,8 +27,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -45,13 +49,15 @@ public final class ChronicleListener implements Listener {
     private final Plugin plugin;
     private final Chronicle chronicle;
     private final ChroniclerNpc npc;
+    private final ArenaRegistry arenas;
     private final NamespacedKey fragmentKey;
     private final Set<UUID> speaking = new HashSet<>();
 
-    public ChronicleListener(Plugin plugin, Chronicle chronicle, ChroniclerNpc npc) {
+    public ChronicleListener(Plugin plugin, Chronicle chronicle, ChroniclerNpc npc, ArenaRegistry arenas) {
         this.plugin = plugin;
         this.chronicle = chronicle;
         this.npc = npc;
+        this.arenas = arenas;
         this.fragmentKey = fragmentKey(plugin);
     }
 
@@ -79,7 +85,9 @@ public final class ChronicleListener implements Listener {
         }
         Chronicle.Talk talk = chronicle.talk(player.getUniqueId());
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.6f, 0.8f);
-        speak(player, talk.lines(), false, current -> {
+        List<String> lines = new ArrayList<>(talk.lines());
+        whereTheHuntedRises(player.getUniqueId()).ifPresent(lines::add);
+        speak(player, lines, false, current -> {
             if (talk.finale()) {
                 finish(current);
             }
@@ -128,13 +136,35 @@ public final class ChronicleListener implements Listener {
 
     /** {@code /chronicle}: the pages unlocked so far, then where to go next. */
     public void openJournal(Player player) {
-        List<String> pages = chronicle.journal(player.getUniqueId());
+        List<String> pages = journalPages(player.getUniqueId());
         if (pages.isEmpty()) {
             player.sendMessage(Component.text("Your chronicle is empty. Someone at the Guild keeps the old stories.",
                     NamedTextColor.GRAY));
             return;
         }
         player.openBook(Book.book(Component.text("Chronicle"), Component.text(npc.name()), components(pages)));
+    }
+
+    /** The arena spot gets its own page: the story's objective page may already fill a book page. */
+    List<String> journalPages(UUID player) {
+        List<String> pages = chronicle.journal(player);
+        whereTheHuntedRises(player).ifPresent(pages::add);
+        return pages;
+    }
+
+    /** Where the Guardian the player is hunting rises; empty without a hunt or a registered arena. */
+    private Optional<String> whereTheHuntedRises(UUID player) {
+        return chronicle.hunted(player).flatMap(arenas::get).map(arena -> {
+            Location at = arena.center();
+            String dimension = switch (arena.world().getEnvironment()) {
+                case NORMAL -> "the Overworld";
+                case NETHER -> "the Nether";
+                case THE_END -> "the End";
+                default -> arena.world().getName();
+            };
+            return "The Guardian you hunt rises in " + dimension + " at x " + at.getBlockX() + ", y "
+                    + at.getBlockY() + ", z " + at.getBlockZ() + ".";
+        });
     }
 
     private static List<Component> components(List<String> pages) {

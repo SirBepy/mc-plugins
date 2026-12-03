@@ -10,8 +10,9 @@ import java.util.Optional;
 
 /**
  * The arena rules every summon item goes through: where the Guardian may rise, and sealing the arena
- * once it has. Refusals stay vague on purpose (Joe, 2026-10-21): players who want the arena's
- * location can ask Shenron, who reads it from {@code /guardianadmin arena list}.
+ * once it has. Refusals stay vague on purpose (Joe, 2026-10-21): players learn an arena's location
+ * from the Chronicles once they hunt that Guardian, or by asking Shenron, who reads it from
+ * {@code /guardianadmin arena list}.
  */
 public final class SummonGate {
 

@@ -106,6 +106,18 @@ public final class Chronicle {
         return stage >= 2 && stage < finaleStage() && stage % 2 == 0;
     }
 
+    /**
+     * The Guardian the player's current objective names, else empty (before the prologue, while
+     * seeking a discovery, and from the finale on). Nothing about any other Guardian may be told.
+     */
+    public Optional<String> hunted(UUID player) {
+        int stage = progress.stage(player);
+        if (stage <= 0 || stage >= finaleStage() || stage % 2 == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(text.chapters().get((stage - 1) / 2).guardian());
+    }
+
     public Optional<ChronicleText.Chapter> chapterFor(String guardianId) {
         return text.chapters().stream().filter(c -> c.guardian().equals(guardianId)).findFirst();
     }

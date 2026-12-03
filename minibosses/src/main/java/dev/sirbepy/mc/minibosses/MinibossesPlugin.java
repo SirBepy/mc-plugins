@@ -205,13 +205,13 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
             }
         }, 20L, 20L);
 
-        enableChronicles(kills);
+        enableChronicles(kills, arenas);
 
         getLogger().info("Minibosses ready: " + guardians.all().size() + " Guardian(s) loaded.");
     }
 
     /** The Guardian Chronicles run only where the story key is present; without it the NPC stays away. */
-    private void enableChronicles(GuardianKills kills) {
+    private void enableChronicles(GuardianKills kills, ArenaRegistry arenas) {
         ChroniclerNpc chronicler = new ChroniclerNpc(this, getDataFolder(), getLogger(), bedrock::isBedrock);
         // Registered even without the key: `/chronicle admin place` still spawns her bodies.
         getServer().getPluginManager().registerEvents(new NpcProtectionListener(chronicler::isChronicler), this);
@@ -224,7 +224,7 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
             TextColor color = TextColor.fromHexString(text.color());
             chronicler.setLook(text.name(), text.title(), color == null ? chronicler.color() : color);
             chronicle = new Chronicle(text, new ChronicleProgress(getDataFolder(), getLogger()), kills, new Random());
-            listener = new ChronicleListener(this, chronicle, chronicler);
+            listener = new ChronicleListener(this, chronicle, chronicler, arenas);
             getServer().getPluginManager().registerEvents(listener, this);
             getServer().getPluginManager().registerEvents(chronicler.viewers(), this);
             getServer().getScheduler().runTaskTimer(this, chronicler::ensure, 60L, 100L);
