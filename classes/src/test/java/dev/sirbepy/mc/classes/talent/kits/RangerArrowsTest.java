@@ -417,6 +417,37 @@ class RangerArrowsTest extends KitTestBase {
     }
 
     @Test
+    void aThrowerWhoDiedBeforeTheTridentReturnedGetsTheHeldDropsOnTheGround() {
+        PlayerMock p = ranger(25);
+        rank(p, "homecoming", 1);
+        Trident trident = throwTrident(p, 0);
+        trident.setLoyaltyLevel(1);
+        Zombie dead = zombie(30);
+        killWith(trident, dead, List.of(new ItemStack(Material.BONE)), 0);
+
+        p.setHealth(0);
+        advance(210);
+
+        assertFalse(p.getInventory().contains(Material.BONE), "a dead player's inventory is wiped at respawn");
+        assertTrue(dead.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class).stream()
+                .anyMatch(item -> item.getItemStack().getType() == Material.BONE), "dropped where the mob died");
+    }
+
+    @Test
+    void aShooterWhoDiedBeforeTheArrowLandedLeavesTheDropsAndXpWhereTheMobDied() {
+        PlayerMock p = ranger(25);
+        rank(p, "homecoming", 1);
+        var arrow = shoot(p, 0, 0.3f);
+        p.setHealth(0);
+
+        EntityDeathEvent death = killWith(arrow, zombie(30), List.of(new ItemStack(Material.BONE)), 5);
+
+        assertEquals(1, death.getDrops().size(), "the drops stay with the dead mob");
+        assertEquals(5, death.getDroppedExp());
+        assertFalse(p.getInventory().contains(Material.BONE));
+    }
+
+    @Test
     void homecomingWorksForArrowKillsToo() {
         PlayerMock p = ranger(25);
         rank(p, "homecoming", 1);

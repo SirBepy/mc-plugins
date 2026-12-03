@@ -2,6 +2,7 @@ package dev.sirbepy.mc.classes.talent.kits;
 
 import dev.sirbepy.mc.classes.talent.KitContext;
 import dev.sirbepy.mc.classes.talent.Mobs;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.enchantments.Enchantment;
@@ -81,7 +82,9 @@ final class RangerKills implements Listener {
         if (dead instanceof Player) return;
         if (!(dead.getLastDamageCause() instanceof EntityDamageByEntityEvent last)) return;
         if (!(last.getDamager() instanceof AbstractArrow arrow) || !(arrow.getShooter() instanceof Player player)) return;
-        if (ctx.rank(player, "homecoming") == 0 || !player.isOnline()) return;
+        // A shooter who died while the shot was in flight keeps nothing handed to them, so the
+        // drops and XP fall where the mob died.
+        if (ctx.rank(player, "homecoming") == 0 || !player.isOnline() || player.isDead()) return;
         List<ItemStack> drops = new ArrayList<>(event.getDrops());
         event.getDrops().clear();
         if (arrow instanceof Trident trident && trident.getLoyaltyLevel() > 0 && trident.isValid()) {
@@ -112,8 +115,8 @@ final class RangerKills implements Listener {
     /**
      * Holds {@code drops} until the trident entity is gone (picked up by its thrower), then gives
      * them. Gives up after {@link #RETURN_WAIT_TICKS} so a trident stuck far away or lost in the
-     * void cannot hold the loot hostage; a thrower who left meanwhile gets nothing handed over, the
-     * drops fall where the mob died instead.
+     * void cannot hold the loot hostage; a thrower who left or died meanwhile gets nothing handed
+     * over, the drops fall where the mob died instead.
      */
     private void giveAfterReturn(Player player, Trident trident, List<ItemStack> drops, Location died) {
         Held pending = new Held(player, drops, died);
@@ -130,8 +133,11 @@ final class RangerKills implements Listener {
     }
 
     private static void deliver(Held h) {
-        if (h.player().isOnline()) {
-            giveAll(h.player(), h.drops());
+        // Looked up again: a rejoin leaves the held handle stale, and a dead player's inventory is
+        // wiped at respawn.
+        Player thrower = Bukkit.getPlayer(h.player().getUniqueId());
+        if (thrower != null && !thrower.isDead()) {
+            giveAll(thrower, h.drops());
         } else {
             for (ItemStack drop : h.drops()) {
                 if (drop != null && !drop.getType().isAir()) h.died().getWorld().dropItemNaturally(h.died(), drop);
