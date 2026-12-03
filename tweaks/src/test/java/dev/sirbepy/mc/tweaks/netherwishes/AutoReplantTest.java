@@ -150,6 +150,19 @@ class AutoReplantTest {
         assertEquals(5, count(coffie, Material.WHEAT_SEEDS));
     }
 
+    /** Reg's More Foods hands out every beetroot seed as a "tomato seed" item. */
+    @Test
+    void moreFoodsTomatoSeedsReplantTomatoes() {
+        ItemStack tomatoSeeds = ItemStack.of(Material.BEETROOT_SEEDS, 5);
+        tomatoSeeds.editMeta(meta -> meta.itemName(net.kyori.adventure.text.Component.translatable("item.rmf.tomato_seeds")));
+        coffie.getInventory().addItem(tomatoSeeds);
+        Block tomatoes = crop(0, Material.FARMLAND, Material.BEETROOTS, true);
+        harvest(tomatoes, coffie);
+        server.getScheduler().performTicks(AutoReplant.DELAY_TICKS);
+        assertEquals(Material.BEETROOTS, tomatoes.getType());
+        assertEquals(4, count(coffie, Material.BEETROOT_SEEDS));
+    }
+
     @Test
     void aSeedInTheOffhandCounts() {
         coffie.getInventory().setItemInOffHand(ItemStack.of(Material.WHEAT_SEEDS, 1));

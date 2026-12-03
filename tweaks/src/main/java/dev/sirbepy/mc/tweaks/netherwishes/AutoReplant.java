@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.tweaks.netherwishes;
 
+import net.kyori.adventure.text.TranslatableComponent;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -13,6 +14,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Map;
@@ -73,14 +75,28 @@ public final class AutoReplant implements Listener {
         block.setBlockData(sprout);
     }
 
-    /** First slot (any, offhand included) holding a plain seed; a renamed or custom item never counts. */
+    /**
+     * First slot (any, offhand included) holding a plain seed or a More Foods tomato seed; any other
+     * renamed or custom item never counts.
+     */
     static int seedSlot(PlayerInventory inventory, Material seed) {
         ItemStack plain = ItemStack.of(seed);
         ItemStack[] contents = inventory.getContents();
         for (int i = 0; i < contents.length; i++) {
-            if (contents[i] != null && contents[i].isSimilar(plain)) return i;
+            if (contents[i] != null && (contents[i].isSimilar(plain) || isTomatoSeed(contents[i], seed))) return i;
         }
         return -1;
+    }
+
+    /**
+     * Reg's More Foods grows tomatoes as beetroot blocks and relabels every plain beetroot seed as a
+     * tomato seed, so players never hold a plain one for long.
+     */
+    private static boolean isTomatoSeed(ItemStack stack, Material seed) {
+        if (seed != Material.BEETROOT_SEEDS || stack.getType() != seed || !stack.hasItemMeta()) return false;
+        ItemMeta meta = stack.getItemMeta();
+        return !meta.hasDisplayName() && meta.hasItemName()
+                && meta.itemName() instanceof TranslatableComponent name && name.key().equals("item.rmf.tomato_seeds");
     }
 
     private static boolean canGrow(Block block, BlockData sprout) {
