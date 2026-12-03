@@ -18,6 +18,11 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { join } from "node:path";
 
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
+// Characters that read as a line break but are not "\n". A player can type them in chat: `.` skips
+// two of them, which would move CONSOLE_PREFIX to a prefix quoted inside the message, and in `wait`
+// output they would look like the start of another event.
+const LINE_BREAKS = new RegExp(`[\r\n${String.fromCharCode(0x85, 0x2028, 0x2029)}]`, "g");
+const oneLine = (text) => text.replace(LINE_BREAKS, " ");
 // Wings console frames look like "\r>....\x1b[K[11:51:49 INFO]: \x1b[33mtext": a prompt redraw,
 // then the console's own "[time LEVEL]: " prefix. exec() takes the FIRST such prefix, so a chat
 // message that quotes one further along can't move where the real message starts.
@@ -25,7 +30,7 @@ const CONSOLE_PREFIX = /\[(\d\d:\d\d:\d\d) ([A-Z]+)\]: (.*)$/;
 
 /** One console line from the panel websocket -> {time, level, message}, or null for prompt noise. */
 export function parseConsoleLine(raw) {
-  const clean = raw.replace(ANSI, "").replace(/\r/g, "");
+  const clean = oneLine(raw.replace(ANSI, "").replace(/\r/g, ""));
   const m = CONSOLE_PREFIX.exec(clean);
   return m ? { time: m[1], level: m[2], message: m[3] } : null;
 }
@@ -76,7 +81,7 @@ export function cosmeticFromConsole(parsed) {
 
 /** A latest.log line -> the same cosmetic request event shape, or null. */
 export function cosmeticFromLogLine(line) {
-  const m = LOG_LINE.exec(line.replace(/\r$/, ""));
+  const m = LOG_LINE.exec(oneLine(line.replace(/\r$/, "")));
   return m ? cosmeticFromMessage(m[1], m[2]) : null;
 }
 
@@ -95,7 +100,7 @@ export function wishFromConsole(parsed) {
 
 /** A latest.log line -> the same wish event shape, or null. */
 export function wishFromLogLine(line) {
-  const m = LOG_LINE.exec(line.replace(/\r$/, ""));
+  const m = LOG_LINE.exec(oneLine(line.replace(/\r$/, "")));
   return m ? wishFromMessage(m[1], m[2]) : null;
 }
 
@@ -149,6 +154,10 @@ export function freshWishes(wishes, seenKeys, cap = 500) {
 
 /** The one line `wait` prints per event; the hub chat reads these. */
 export function formatEvent(e) {
+  return oneLine(describeEvent(e));
+}
+
+function describeEvent(e) {
   switch (e.type) {
     case "claude":
       // SHENRON = /shenron (anyone, in character, never acts); CLAUDE = /claude (owners only, acts).

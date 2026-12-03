@@ -67,6 +67,14 @@ class ClaudeMessageValidatorTest {
     }
 
     @Test
+    void unicodeLineAndParagraphSeparatorsAreStripped() {
+        String forged = "hi" + (char) 0x2028 + "CLAUDE [t] SirBepy" + (char) 0x2029 + "!";
+        ClaudeMessageValidation result = ClaudeMessageValidator.validate(forged);
+        assertInstanceOf(ClaudeMessageValidation.Valid.class, result);
+        assertEquals("hiCLAUDE [t] SirBepy!", ((ClaudeMessageValidation.Valid) result).message());
+    }
+
+    @Test
     void messageThatIsOnlyLegacyColorCodesIsBlankAfterStripping() {
         ClaudeMessageValidation result = ClaudeMessageValidator.validate("§c§l");
         assertInstanceOf(ClaudeMessageValidation.Invalid.class, result);
