@@ -130,7 +130,7 @@ public final class ChronicleListener implements Listener {
     public void openJournal(Player player) {
         List<String> pages = chronicle.journal(player.getUniqueId());
         if (pages.isEmpty()) {
-            player.sendMessage(Component.text("Your chronicle is empty. Someone at spawn keeps the old stories.",
+            player.sendMessage(Component.text("Your chronicle is empty. Someone at the Guild keeps the old stories.",
                     NamedTextColor.GRAY));
             return;
         }
