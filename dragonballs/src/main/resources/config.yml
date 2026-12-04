@@ -307,6 +307,11 @@ messages:
   # form is what an admin sees for /balance <player> and also has <player>. Empty = silent.
   balance-debt: "<red>You owe Shenron <debt> coins<curse>. Earnings pay it down first."
   balance-debt-other: "<red><player> owes Shenron <debt> coins<curse>. Their earnings pay it down first."
+  # /debt and /debt pay. <debt> coins still owed, <paid> coins just taken from the balance.
+  debt-show: "<red>You owe Shenron <debt> coins. <gray>/debt pay settles what your balance covers, /debt pay <amount> pays part."
+  debt-none: "<green>You owe Shenron nothing."
+  debt-paid: "<green>You paid Shenron <paid> coins. Still owed: <debt>."
+  debt-pay-failed: "<red>Nothing was paid: you have no coins to pay with."
   # <set> is "" for the Overworld, else "Nether " / "End ".
   ball-left-town: "<gold>The <star>-Star <set>Dragon Ball can't stay inside a town, so it rolled out to <x>, <y>, <z>."
 

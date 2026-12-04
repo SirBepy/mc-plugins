@@ -8,6 +8,7 @@ import dev.sirbepy.mc.dragonballs.bedrock.GeyserSkullMappings;
 import dev.sirbepy.mc.dragonballs.command.DragonBallsCommand;
 import dev.sirbepy.mc.dragonballs.config.DragonBallsConfig;
 import dev.sirbepy.mc.dragonballs.debt.DebtBalanceNotice;
+import dev.sirbepy.mc.dragonballs.debt.DebtCommand;
 import dev.sirbepy.mc.dragonballs.debt.DebtCurseListener;
 import dev.sirbepy.mc.dragonballs.debt.DebtCurseTask;
 import dev.sirbepy.mc.dragonballs.debt.DebtLedger;
@@ -137,6 +138,8 @@ public final class DragonBallsPlugin extends JavaPlugin {
         pm.registerEvents(new DebtBalanceNotice(this, debt, config::get), this);
         long curseTicks = config.get().debtCurse().refreshTicks();
         getServer().getScheduler().runTaskTimer(this, curseTask, curseTicks, curseTicks);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                new DebtCommand(debt, curseTask, config::get).registerInto(event.registrar()));
         getServer().getScheduler().runTask(this, () -> {
             Economy underlying = VaultEconomy.find(getServer());
             if (underlying == null) {

@@ -67,7 +67,8 @@ public final class DebtLedger implements DebtService {
             return amount;
         }
         double paid = Math.min(owed, amount);
-        double remaining = owed - paid;
+        // Cents only: part payments otherwise leave float residue like 15000.199999999999.
+        double remaining = Math.round((owed - paid) * 100) / 100.0;
         if (remaining <= 0) {
             debts.remove(playerId);
         } else {
