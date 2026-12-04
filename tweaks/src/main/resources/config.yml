@@ -43,11 +43,13 @@ earthbreaker:
 
 # Wither anti-cheese (Joe, 2026-10-09; the harder fight itself is the Wither's Wrath datapack): no
 # summoning in a Towny town, above the Nether roof, or near bedrock and other blocks it can't break;
-# beds, respawn anchors, TNT and End Crystals don't hurt it; a Wither stuck in bedrock, or out of sight
-# of every player within 64 blocks for 10 s, appears next to the nearest one (WitherGuardListener).
-# Off = vanilla Wither rules after the next restart.
+# beds, respawn anchors, TNT and End Crystals don't hurt it; a Wither stuck in bedrock appears next to
+# the nearest player within 64 blocks (WitherGuardListener). unseen-teleport: one that no player in
+# reach has been in sight of for 10 s does the same (off at ImMijo's request, 2026-12-04).
+# enabled off = vanilla Wither rules after the next restart.
 wither-guard:
   enabled: true
+  unseen-teleport: false
 
 # Bedrock clients only get the End between y 0 and 256 from Geyser, so a Bedrock player below y 0
 # there hovers in nothing and is kicked for floating on every join. They are moved on top of the

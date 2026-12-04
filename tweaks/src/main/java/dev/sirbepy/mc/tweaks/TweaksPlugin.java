@@ -111,7 +111,8 @@ public final class TweaksPlugin extends JavaPlugin {
             Predicate<Location> inTown = getServer().getPluginManager().isPluginEnabled("Towny")
                     ? location -> TownyTowns.inAnyTown(location)
                     : location -> false;
-            WitherGuardListener witherGuard = new WitherGuardListener(inTown, messages);
+            WitherGuardListener witherGuard = new WitherGuardListener(inTown, messages,
+                    getConfig().getBoolean("wither-guard.unseen-teleport", false));
             getServer().getPluginManager().registerEvents(witherGuard, this);
             witherGuard.trackLoaded(getServer().getWorlds());
             getServer().getScheduler().runTaskTimer(this, witherGuard::tick, 20L, 20L);

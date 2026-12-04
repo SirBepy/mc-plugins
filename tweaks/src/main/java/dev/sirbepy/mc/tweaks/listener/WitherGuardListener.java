@@ -37,12 +37,13 @@ import java.util.function.Predicate;
  *   boxed in for good), above the Nether roof, or with a block it can't break (bedrock, barrier,
  *   reinforced deepslate: the {@code wither_immune} tag) within reach of where it appears;</li>
  *   <li>beds, respawn anchors, TNT and End Crystals don't hurt it;</li>
- *   <li>a Wither stuck in an unbreakable block, or one that hasn't seen a player for
- *   {@value #UNSEEN_SECONDS} s while one is within {@value #REACH} blocks, appears next to the nearest
- *   such player.</li>
+ *   <li>a Wither stuck in an unbreakable block appears next to the nearest player within
+ *   {@value #REACH} blocks; with {@code unseenTeleport} on, so does one that hasn't seen a player for
+ *   {@value #UNSEEN_SECONDS} s.</li>
  * </ul>
  * The Wither keeps breaking blocks (Towny's wilderness revert puts them back), which is what frees it
- * from ordinary boxes; the unstick rule covers the cases block damage can't.
+ * from ordinary boxes. The unseen teleport is off by default: players found the fight hard enough
+ * without a Wither that follows them out of sight.
  */
 public final class WitherGuardListener implements Listener {
 
@@ -76,12 +77,14 @@ public final class WitherGuardListener implements Listener {
 
     private final Predicate<Location> inTown;
     private final Messages messages;
+    private final boolean unseenTeleport;
     // Loaded Withers and how many checks in a row each has gone without seeing a player.
     private final Map<Wither, Integer> unseen = new HashMap<>();
 
-    public WitherGuardListener(Predicate<Location> inTown, Messages messages) {
+    public WitherGuardListener(Predicate<Location> inTown, Messages messages, boolean unseenTeleport) {
         this.inTown = inTown;
         this.messages = messages;
+        this.unseenTeleport = unseenTeleport;
     }
 
     public void trackLoaded(Iterable<World> worlds) {
@@ -230,7 +233,7 @@ public final class WitherGuardListener implements Listener {
             return 0;
         }
         int count = seen ? 0 : unseenChecks + 1;
-        if (inUnbreakable(wither) || count >= UNSEEN_SECONDS) {
+        if (inUnbreakable(wither) || (unseenTeleport && count >= UNSEEN_SECONDS)) {
             moveNextTo(wither, nearest);
             return 0;
         }

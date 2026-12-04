@@ -49,7 +49,7 @@ class WitherGuardListenerTest {
         server = MockBukkit.mock();
         world = server.addSimpleWorld("world");
         Plugin plugin = MockBukkit.createMockPlugin("Tweaks");
-        listener = new WitherGuardListener(at -> towns.contains(at.toBlockLocation()), TweaksTestMessages.jarDefaults());
+        listener = new WitherGuardListener(at -> towns.contains(at.toBlockLocation()), TweaksTestMessages.jarDefaults(), true);
         server.getPluginManager().registerEvents(listener, plugin);
     }
 
@@ -229,6 +229,17 @@ class WitherGuardListenerTest {
         }
         assertEquals(0, listener.check(wither, unseen));
         assertEquals(near.getLocation().clone().add(0, 3, 0).toVector(), wither.getLocation().toVector());
+    }
+
+    @Test
+    void withTheUnseenTeleportOffAHiddenPlayerIsNotFollowed() {
+        WitherGuardListener off = new WitherGuardListener(at -> false, TweaksTestMessages.jarDefaults(), false);
+        TestWither wither = new TestWither(new Location(world, 0.5, 40, 0.5));
+        fighter(new Location(world, 20.5, 70, 0.5));
+
+        off.check(wither, WitherGuardListener.UNSEEN_SECONDS - 1);
+
+        assertEquals(40, wither.getLocation().getY());
     }
 
     @Test

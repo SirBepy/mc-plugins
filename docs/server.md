@@ -288,9 +288,9 @@ The anti-cheese is Tweaks' `WitherGuardListener` (switch: `wither-guard.enabled`
   red chat line saying why.
 - **Blasts**: beds and respawn anchors (damage type `bad_respawn_point`), primed TNT, TNT minecarts and
   End Crystals do no damage to a Wither. Weapons, arrows, potions and everything else are vanilla.
-- **Unstick** (checked once a second): a Wither whose body is inside a `wither_immune` block, or one
-  that hasn't had line of sight to any survival/adventure player within 64 blocks for 10 checks in a
-  row, teleports onto the nearest such player (3 blocks above them, lower under a ceiling) and
+- **Unstick** (checked once a second): a Wither whose body is inside a `wither_immune` block (and,
+  only with `wither-guard.unseen-teleport: true`, off by default since 2026-12-04, one that hasn't had
+  line of sight to any survival/adventure player within 64 blocks for 10 checks in a row) teleports onto the nearest such player (3 blocks above them, lower under a ceiling) and
   targets them. Nobody within 64 blocks: nothing happens. Its summoning phase, and any time it is
   Invulnerable (Wither's Wrath's midpoint cutscene), don't count.
 - e2e: `e2e/wither-guard.mjs` on the 26.2 e2e server (dispenser-built summons in the wilderness, under

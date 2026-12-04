@@ -8,7 +8,7 @@ import {
 // 3. One built inside a Towny town is refused the same way.
 // 4. A respawn anchor blast, TNT and an End Crystal don't hurt it; a player's hit does.
 // 5. A Wither stuck in bedrock appears above the nearest survival player at once.
-// 6. A Wither shut in an obsidian box (no player in sight) appears above the nearest player within ~10 s.
+// 6. A Wither shut in an obsidian box (no player in sight) stays there: unseen-teleport is off by default.
 // The last skull goes in from a dispenser: /setblock never runs the skull's summon check, a dispenser does.
 const RUN = String(Math.floor(Math.random() * 10_000)).padStart(4, '0');
 const FIGHTER = `WgFighter${RUN}`;
@@ -163,13 +163,11 @@ try {
   const FY = Y + 20;
   await rcon.command(`minecraft:fill ${FX - 2} ${FY - 1} ${BZ - 2} ${FX + 2} ${FY + 5} ${BZ + 2} minecraft:obsidian hollow`);
   await rcon.command(`minecraft:summon minecraft:wither ${FX + 0.5} ${FY} ${BZ + 0.5} {Invul:0,Tags:["wgF"]}`);
-  const boxed = Date.now();
   await sleep(3000);
   assert(await witherNear(FX, FY + 1, BZ, 3), 'the boxed Wither is still in its box after 3 s');
-  await waitFor(() => witherNear(BX, Y + 4, BZ, 3), 'the boxed Wither appeared over the fighter', 15_000);
-  const took = Math.round((Date.now() - boxed) / 1000);
-  assert(took >= 9, `it waited about 10 s first (${took} s)`);
-  console.log(`PASS a Wither with no player in sight appears over the nearest player after ${took} s`);
+  await sleep(12_000);
+  assert(await witherNear(FX, FY + 1, BZ, 3), 'the boxed Wither did not follow the fighter');
+  console.log('PASS a Wither with no player in sight stays where it is');
 } finally {
   await killWithers().catch(() => {});
   await rcon.command(`townyadmin town ${TOWN} delete`).catch(() => {});
