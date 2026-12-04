@@ -64,21 +64,19 @@ object ServerArtifacts {
             filename = "voicechat-bukkit-2.6.24.jar",
             sha256 = "af3d4e2ad318d3065959248c1370ae32a619752cb4d2a4fec2f7a79b10067769",
         ),
-        // Release build 1255 (2026-10-14, "Version bumps for Java 26.3") shipped GeyserMC/Geyser#6712
-        // as a real release, replacing the earlier "geyserpreview" pr.6712 pin; build 1262
-        // (2026-10-16, resolved from https://download.geysermc.org/v2/projects/geyser/versions/latest/builds)
-        // also carries GeyserMC/Geyser#6786, which fixes the registry-freeze bug filed upstream as
-        // GeyserMC/Geyser#6764 (confirmed via `gh api repos/GeyserMC/Geyser/issues/6764`: closed,
-        // completed, by merged PR #6786) - see docs/server.md "Geyser is now on a release build".
-        // That bug's now-deleted workaround was server/datapacks/dragonkind-geyser-fix.
+        // 2.12.1 release build 1318 (Bedrock 26.40 - 26.66), resolved 2026-12-04 from
+        // https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest. New Bedrock
+        // client versions are refused as "Outdated Geyser proxy" until this pin moves.
+        // Never go below build 1262: it carries GeyserMC/Geyser#6786, the fix for the registry-freeze
+        // bug GeyserMC/Geyser#6764 - see docs/server.md "Geyser is on a release build".
         PinnedJar(
-            url = "https://download.geysermc.org/v2/projects/geyser/versions/2.12.0/builds/1262/downloads/spigot",
+            url = "https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1318/downloads/spigot",
             filename = "Geyser-Spigot.jar",
-            sha256 = "9f0efc83d1ece6f77552c573930431f08a760fa5c3eb02528c584fc291d44f92",
+            sha256 = "665869e0b9d0a039a2610f5173b80a6ce44e4e1cf7277d9e90e083729d3dc7f8",
         ),
-        // Pinned to 2.2.5 / build 141 ("Update to 26.3 (#686)"); re-checked 2026-10-17 against
-        // https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds, still the
-        // newest build, so no bump needed alongside the Geyser release pin above.
+        // Pinned to 2.2.5 / build 141 ("Update to 26.3 (#686)"); re-checked 2026-12-04 against
+        // https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest, still
+        // the newest build.
         PinnedJar(
             url = "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/spigot",
             filename = "floodgate-spigot.jar",

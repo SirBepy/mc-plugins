@@ -32,7 +32,7 @@ import java.util.logging.Logger;
 
 /**
  * Bedrock's summon dragon through Geyser's custom entity API (experimental since API 2.11.0;
- * written against the 2.12.0-SNAPSHOT preview build the server runs).
+ * compiled against the Geyser jar pinned in ServerArtifacts).
  *
  * <p>Registers one custom entity per dragon part, {@code claudesmp:dragon_<part>}, each with yaw,
  * pitch and skin properties, plus the plugin's Bedrock pack that draws them

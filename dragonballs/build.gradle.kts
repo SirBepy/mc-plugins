@@ -34,8 +34,8 @@ dependencies {
     compileOnly("com.palmergames.bukkit.towny:towny:0.103.2.0")
 }
 
-// The server runs GeyserMC's 26.3 preview build, whose API isn't published to Maven, so the API
-// is compiled against that same pinned, sha256-checked jar. Only the API packages are kept: the
+// The API is compiled against the same pinned, sha256-checked Geyser jar the server runs, so
+// the two can't drift. Only the API packages are kept: the
 // full jar shades libraries that would clash with MockBukkit's on the test classpath.
 val geyserPin = ServerArtifacts.realServerExtraPlugins.single { it.filename == "Geyser-Spigot.jar" }
 val downloadGeyser = tasks.register("downloadGeyser") {

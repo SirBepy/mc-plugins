@@ -55,18 +55,29 @@ powershell -File sv.ps1 ensure -Project mc-plugins-tag -Kind ephemeral -Root ser
 
 Watch with `sv.ps1 logs -Id local:java`, stop with an RCON `stop`, then `sv.ps1 rm -Id local:java`.
 
-## Geyser is now on a release build
+## Geyser is on a release build
 
-Geyser-Spigot's earlier release (2.11.3 build 1247) failed to enable on Paper 26.3 beta
+The pin and the live server (Space-Node) are on Geyser 2.12.1 build 1318 (2026-12-04), which
+accepts Bedrock 26.40 - 26.66 (`geyser version` in the console prints the range). When Bedrock
+players get "Outdated Geyser proxy", bump the pin to the latest build from
+https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest, check the sha256
+against that response, upload the jar to `/plugins/update` and restart. Floodgate stays at 2.2.5
+build 141, still the newest on 2026-12-04.
+
+Live Bedrock is `play.sirbepy.dev` port `25110`, NetherNet transport, with the live config owned by
+the server. The committed `server/config/plugins/Geyser-Spigot/config.yml` still holds the old
+Kinetic ports: never upload it over the live one.
+
+History: Geyser-Spigot's earlier release (2.11.3 build 1247) failed to enable on Paper 26.3 beta
 (`IllegalArgumentException: Couldn't find asBukkitCopy or asCraftMirror method on CraftItemStack`,
 an upstream Geyser/Paper-beta gap, not a config problem here), so this project ran GeyserMC's own
 unmerged preview build of GeyserMC/Geyser#6712 ("Update to Java 26.3") for a while. That PR shipped
-as a real release in build 1255 (2026-10-14); `ServerArtifacts.kt` is now pinned to build 1262
-(2026-10-17), which also carries GeyserMC/Geyser#6786, fixing the registry-freeze bug filed
+as a real release in build 1255 (2026-10-14); build 1262
+(2026-10-17) also carries GeyserMC/Geyser#6786, fixing the registry-freeze bug filed
 upstream as GeyserMC/Geyser#6764 (a registry entry referencing another entry of the same registry
 by id - enchantment `exclusive_set`, dialog `show_dialog` - used to leave that registry unfrozen
 for the session, breaking every enchanted item and the More Foods cookbook dialog on Bedrock).
-Verified this session on server/local: Geyser 2.12.0-b1262 enables cleanly, `e2e/bedrock.mjs`
+Verified 2026-10-17 on server/local: Geyser 2.12.0-b1262 enables cleanly, `e2e/bedrock.mjs`
 passes all steps (join, chat, movement) twice in a row, `.for_bepy/geyser-enchant/repro.mjs`
 reports 0 "Registry must be frozen" errors with the dke + Reg's More Foods zips and no override
 pack, and DragonBalls' `bedrock-dragon-models: true` (which build 3090 couldn't start under) now
@@ -92,8 +103,8 @@ a token, DiscordBot logs a warning and stays disabled; everything else works nor
    `*` but some vanilla checks still look at op status).
 3. Whitelist Java players: `whitelist add <name>` per player, then `whitelist reload`.
 4. Bedrock players: `fwhitelist add <bedrockname>` per Floodgate player, after confirming Geyser
-   bound its Bedrock port (log line `Started Geyser on 0.0.0.0:19132`). Geyser now runs an official
-   release build, see "Geyser is now on a release build" above.
+   bound its Bedrock port (on live the log line is `Built-in signaling started on
+   http://0.0.0.0:25110`), see "Geyser is on a release build" above.
    Bedrock checks only a real Bedrock client can do (the bots can't render forms or Geyser's GUI
    translation), once, with one of the Bedrock players:
    - `/nick` opens a "Nickname" text form; submitting a name changes chat, tab and the floating label.
