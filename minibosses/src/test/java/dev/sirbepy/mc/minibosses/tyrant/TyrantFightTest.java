@@ -158,12 +158,12 @@ class TyrantFightTest {
         assertEquals("The Ashen Tyrant", def.displayName());
         assertEquals(World.Environment.NETHER, def.dimension());
         assertEquals(3, def.tiers().size());
-        assertEquals(140.0, def.tiers().get(Tier.NORMAL).health());
-        assertEquals(300.0, def.tiers().get(Tier.HEROIC).health());
-        assertEquals(560.0, def.tiers().get(Tier.MYTHIC).health());
-        assertEquals(9.0, def.tiers().get(Tier.NORMAL).damage());
-        assertEquals(16.0, def.tiers().get(Tier.HEROIC).damage());
-        assertEquals(25.0, def.tiers().get(Tier.MYTHIC).damage());
+        assertEquals(420.0, def.tiers().get(Tier.NORMAL).health());
+        assertEquals(900.0, def.tiers().get(Tier.HEROIC).health());
+        assertEquals(1680.0, def.tiers().get(Tier.MYTHIC).health());
+        assertEquals(18.0, def.tiers().get(Tier.NORMAL).damage());
+        assertEquals(32.0, def.tiers().get(Tier.HEROIC).damage());
+        assertEquals(50.0, def.tiers().get(Tier.MYTHIC).damage());
     }
 
     private LivingEntity spawnNormal() {
@@ -230,12 +230,12 @@ class TyrantFightTest {
     void theBossBarFollowsTheBossHealthAndGoesOnDeath() throws ReflectiveOperationException {
         LivingEntity boss = spawnNormal();
         // MockBukkit's Wither Skeleton has no max-health attribute; a live one always does.
-        MockAttributes.give(boss, Attribute.MAX_HEALTH, 140.0);
+        MockAttributes.give(boss, Attribute.MAX_HEALTH, 420.0);
         BossBar bar = barOf(boss);
 
-        melee(boss, 70);
+        melee(boss, 210);
 
-        assertEquals(0.5, bar.getProgress(), 1e-9, "70 of 140 health is half the bar");
+        assertEquals(0.5, bar.getProgress(), 1e-9, "210 of 420 health is half the bar");
 
         fight.onDeath(new EntityDeathEvent(boss,
                 DamageSource.builder(DamageType.PLAYER_ATTACK).withDirectEntity(alice).build(), new ArrayList<>()));
@@ -260,10 +260,10 @@ class TyrantFightTest {
     @Test
     void aFightTracksFighters() {
         LivingEntity boss = spawnNormal();
-        assertEquals(140.0, boss.getHealth());
+        assertEquals(420.0, boss.getHealth());
 
-        melee(boss, 40);
-        melee(boss, 40); // 140 -> 60: the old one-shot half-health abilities used to fire here
+        melee(boss, 120);
+        melee(boss, 120); // 420 -> 180: the old one-shot half-health abilities used to fire here
 
         assertEquals(Set.of(alice.getUniqueId()), fight.fightersOf(boss));
         assertEquals(0, world.getEntitiesByClass(org.bukkit.entity.Blaze.class).size(),
@@ -390,7 +390,7 @@ class TyrantFightTest {
         alice.teleport(new Location(world, 0, 64, 0));
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
-        assertEquals(140.0, boss.getHealth());
+        assertEquals(420.0, boss.getHealth());
     }
 
     @Test
@@ -402,11 +402,11 @@ class TyrantFightTest {
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
         // TyrantScaling: +50% health per fighter beyond the first -> 2 nearby fighters means 1.5x
-        // the Normal baseline's 140 health. (ATTACK_DAMAGE is also scaled the same way in
+        // the Normal baseline's 420 health. (ATTACK_DAMAGE is also scaled the same way in
         // TyrantFight.spawn, but MockBukkit's WitherSkeleton exposes no ATTACK_DAMAGE
         // AttributeInstance to assert against - TyrantFight already treats a missing attribute as
         // a no-op, same null-guard precedent sentinel.SentinelFight already established.)
-        assertEquals(210.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
+        assertEquals(630.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
     }
 
     @Test

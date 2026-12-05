@@ -136,6 +136,8 @@ public final class SentinelFight implements Listener {
         AttributeInstance maxHealth = sentinel.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.setBaseValue(health);
+            // The server caps max health (spigot.yml); a large group on Mythic passes it and setHealth would throw.
+            health = Math.min(health, maxHealth.getValue());
         }
         sentinel.setHealth(health);
         AttributeInstance attack = sentinel.getAttribute(Attribute.ATTACK_DAMAGE);

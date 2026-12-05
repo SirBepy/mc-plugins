@@ -10,14 +10,14 @@ description: "An ancient fortress warrior: a burning greatsword, fire barrages a
 summon-hook: "ashen_tyrant_discovery"
 tiers:
   normal:
-    health: 140.0
-    damage: 9.0
+    health: 420.0
+    damage: 18.0
     loot-table: "ashen_tyrant_normal"
   heroic:
-    health: 300.0
-    damage: 16.0
+    health: 900.0
+    damage: 32.0
     loot-table: "ashen_tyrant_heroic"
   mythic:
-    health: 560.0
-    damage: 25.0
+    health: 1680.0
+    damage: 50.0
     loot-table: "ashen_tyrant_mythic"

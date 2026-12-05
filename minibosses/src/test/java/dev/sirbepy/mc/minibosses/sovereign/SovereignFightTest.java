@@ -193,12 +193,12 @@ class SovereignFightTest {
         assertEquals("The Void Sovereign", def.displayName());
         assertEquals(World.Environment.THE_END, def.dimension());
         assertEquals(3, def.tiers().size());
-        assertEquals(130.0, def.tiers().get(Tier.NORMAL).health());
-        assertEquals(280.0, def.tiers().get(Tier.HEROIC).health());
-        assertEquals(520.0, def.tiers().get(Tier.MYTHIC).health());
-        assertEquals(10.0, def.tiers().get(Tier.NORMAL).damage());
-        assertEquals(18.0, def.tiers().get(Tier.HEROIC).damage());
-        assertEquals(28.0, def.tiers().get(Tier.MYTHIC).damage());
+        assertEquals(390.0, def.tiers().get(Tier.NORMAL).health());
+        assertEquals(840.0, def.tiers().get(Tier.HEROIC).health());
+        assertEquals(1560.0, def.tiers().get(Tier.MYTHIC).health());
+        assertEquals(20.0, def.tiers().get(Tier.NORMAL).damage());
+        assertEquals(36.0, def.tiers().get(Tier.HEROIC).damage());
+        assertEquals(56.0, def.tiers().get(Tier.MYTHIC).damage());
     }
 
     // --- the spawn ---
@@ -254,12 +254,12 @@ class SovereignFightTest {
     void theBossBarFollowsTheBossHealthAndGoesOnDeath() throws ReflectiveOperationException {
         LivingEntity boss = spawnNormal();
         // MockBukkit's Enderman has no max-health attribute; a live one always does.
-        MockAttributes.give(boss, Attribute.MAX_HEALTH, 130.0);
+        MockAttributes.give(boss, Attribute.MAX_HEALTH, 390.0);
         BossBar bar = barOf(boss);
 
-        melee(boss, 65);
+        melee(boss, 195);
 
-        assertEquals(0.5, bar.getProgress(), 1e-9, "65 of 130 health is half the bar");
+        assertEquals(0.5, bar.getProgress(), 1e-9, "195 of 390 health is half the bar");
 
         fight.onDeath(death(boss));
         assertTrue(bar.getPlayers().isEmpty(), "the bar is cleared when the boss dies");
@@ -283,11 +283,11 @@ class SovereignFightTest {
     @Test
     void aFightTracksFightersAndNoHalfHealthAbilityFires() {
         LivingEntity boss = spawnNormal();
-        assertEquals(130.0, boss.getHealth());
+        assertEquals(390.0, boss.getHealth());
         Location start = boss.getLocation();
 
-        melee(boss, 40);
-        melee(boss, 40); // 130 -> 50: the old one-shot half-health void step used to fire here
+        melee(boss, 120);
+        melee(boss, 120); // 390 -> 150: the old one-shot half-health void step used to fire here
 
         assertEquals(Set.of(alice.getUniqueId()), fight.fightersOf(boss));
         server.getScheduler().performTicks(200);
@@ -387,7 +387,7 @@ class SovereignFightTest {
         alice.teleport(new Location(world, 0, 64, 0));
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
-        assertEquals(130.0, boss.getHealth());
+        assertEquals(390.0, boss.getHealth());
     }
 
     @Test
@@ -399,10 +399,10 @@ class SovereignFightTest {
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
         // SovereignScaling: +50% health per fighter beyond the first -> 2 nearby fighters means 1.5x
-        // the Normal baseline's 130 health. (ATTACK_DAMAGE is also scaled the same way in
+        // the Normal baseline's 390 health. (ATTACK_DAMAGE is also scaled the same way in
         // SovereignFight.spawn, but MockBukkit's Enderman exposes no ATTACK_DAMAGE AttributeInstance to
         // assert against; the spawn treats a missing attribute as a no-op, like the other Guardians.)
-        assertEquals(195.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
+        assertEquals(585.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
     }
 
     @Test

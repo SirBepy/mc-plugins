@@ -8,14 +8,14 @@ description: "An Overworld nature guardian: ground attacks and defensive/CC abil
 summon-hook: "overgrown_sentinel_discovery"
 tiers:
   normal:
-    health: 120.0
-    damage: 8.0
+    health: 360.0
+    damage: 16.0
     loot-table: "overgrown_sentinel_normal"
   heroic:
-    health: 260.0
-    damage: 14.0
+    health: 780.0
+    damage: 28.0
     loot-table: "overgrown_sentinel_heroic"
   mythic:
-    health: 480.0
-    damage: 22.0
+    health: 1440.0
+    damage: 44.0
     loot-table: "overgrown_sentinel_mythic"

@@ -7,6 +7,21 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-05
+    title: Other bosses
+    lines:
+      - Ashen Tyrant and
+      - Void Sovereign
+      - 3x health and
+      - 2x damage too
+      - Asked by ImMijo
+  - date: 2026-12-05
+    title: First boss
+    lines:
+      - Overgrown Sentinel
+      - now has 3x health
+      - and 2x damage
+      - Asked by ImMijo
+  - date: 2026-12-05
     title: Wither
     lines:
       - No more teleport

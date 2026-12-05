@@ -139,7 +139,7 @@ class SentinelFightTest {
         assertEquals("The Overgrown Sentinel", def.displayName());
         assertEquals(World.Environment.NORMAL, def.dimension());
         assertEquals(3, def.tiers().size());
-        assertEquals(120.0, def.tiers().get(Tier.NORMAL).health());
+        assertEquals(360.0, def.tiers().get(Tier.NORMAL).health());
     }
 
     /** The Sentinels in the world; the Bedrock stand-in is a second Ravager but a fight entity, never a Guardian. */
@@ -162,10 +162,10 @@ class SentinelFightTest {
     @Test
     void aNormalTierFightTracksFightersAndNothingFiresOnceAtHalfHealth() {
         LivingEntity boss = spawnNormal();
-        assertEquals(120.0, boss.getHealth());
+        assertEquals(360.0, boss.getHealth());
 
-        melee(boss, 30);
-        melee(boss, 40); // 120 -> 50, past the half-health threshold
+        melee(boss, 90);
+        melee(boss, 120); // 360 -> 150, past the half-health threshold
         runtime.tick(); // the brain, not the damage event, moves the fight into its next phase
 
         assertFalse(alice.hasPotionEffect(PotionEffectType.SLOWNESS), "the retired half-health root must not fire");
@@ -205,7 +205,7 @@ class SentinelFightTest {
         alice.teleport(new Location(world, 0, 64, 0));
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
-        assertEquals(120.0, boss.getHealth());
+        assertEquals(360.0, boss.getHealth());
     }
 
     @Test
@@ -217,11 +217,11 @@ class SentinelFightTest {
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.NORMAL).orElseThrow();
 
         // SentinelScaling: +50% health per fighter beyond the first -> 2 nearby fighters means 1.5x
-        // the Normal baseline's 120 health. (ATTACK_DAMAGE is also scaled the same way in
+        // the Normal baseline's 360 health. (ATTACK_DAMAGE is also scaled the same way in
         // SentinelFight.spawn, but MockBukkit's Ravager exposes no ATTACK_DAMAGE AttributeInstance
         // to assert against - SentinelFight already treats a missing attribute as a no-op, same as
         // the existing MAX_HEALTH/ATTACK_DAMAGE null-guards it had before this dispatch.)
-        assertEquals(180.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
+        assertEquals(540.0, boss.getHealth(), 0.0001, "2 nearby fighters must scale health up from the solo baseline");
     }
 
     @Test
@@ -289,9 +289,9 @@ class SentinelFightTest {
     void aHeroicFightCrossingHalfHealthAppliesNoOneShotAbility() {
         alice.teleport(new Location(world, 0, 64, 0));
         LivingEntity boss = fight.spawn(new Location(world, 0, 64, 0), Tier.HEROIC).orElseThrow();
-        assertEquals(260.0, boss.getHealth());
+        assertEquals(780.0, boss.getHealth());
 
-        assertDoesNotThrow(() -> melee(boss, 160)); // 260 -> 100, past every phase threshold
+        assertDoesNotThrow(() -> melee(boss, 480)); // 780 -> 300, past every phase threshold
         // Only the ticks that carry the phase transitions: the opening gap keeps the first real attack well after them.
         for (int i = 0; i < 5; i++) {
             runtime.tick();
@@ -411,7 +411,7 @@ class SentinelFightTest {
 
         var spawned = guardians();
         assertEquals(1, spawned.size());
-        assertEquals(120.0, spawned.iterator().next().getHealth());
+        assertEquals(360.0, spawned.iterator().next().getHealth());
     }
 
     @Test
@@ -428,7 +428,7 @@ class SentinelFightTest {
         assertFalse(picker.unlocked(alice.getUniqueId(), SentinelFight.GUARDIAN_ID, Tier.MYTHIC),
                 "Mythic needs a Heroic kill, not just a Normal one");
         summon.summonThroughPicker(Tier.HEROIC);
-        assertEquals(260.0, guardians().iterator().next().getHealth());
+        assertEquals(780.0, guardians().iterator().next().getHealth());
     }
 
     @Test

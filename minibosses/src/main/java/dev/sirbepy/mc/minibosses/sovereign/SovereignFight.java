@@ -173,6 +173,8 @@ public final class SovereignFight implements Listener {
         AttributeInstance maxHealth = sovereign.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.setBaseValue(health);
+            // The server caps max health (spigot.yml); a large group on Mythic passes it and setHealth would throw.
+            health = Math.min(health, maxHealth.getValue());
         }
         sovereign.setHealth(health);
         AttributeInstance attack = sovereign.getAttribute(Attribute.ATTACK_DAMAGE);
