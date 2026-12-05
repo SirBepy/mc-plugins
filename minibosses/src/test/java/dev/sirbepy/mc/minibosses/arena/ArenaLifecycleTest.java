@@ -14,9 +14,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
@@ -42,9 +40,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The arena fight's lifecycle handlers that {@link ArenaTest} does not reach: a fighter's death and
- * respawn, crash recovery on join, a fight resuming after a restart, the boss's own teleports, the
- * shutdown release, and where {@link Arena#center} puts the Guardian.
+ * The arena fight's lifecycle handlers that {@link ArenaTest} does not reach: the saved-mode recovery on
+ * join, a fight resuming after a restart, the boss's own teleports, and where {@link Arena#center} puts
+ * the Guardian.
  */
 class ArenaLifecycleTest {
 
@@ -94,14 +92,6 @@ class ArenaLifecycleTest {
         return (LivingEntity) world.spawnEntity(at(x, y, z), EntityType.RAVAGER);
     }
 
-    private PlayerDeathEvent deathOf(PlayerMock player) {
-        return new PlayerDeathEvent(player, DamageSource.builder(DamageType.GENERIC).build(), new ArrayList<>(), 0, null);
-    }
-
-    private PlayerRespawnEvent respawnOf(PlayerMock player) {
-        return new PlayerRespawnEvent(player, at(100, 70, 100), false, false, false, PlayerRespawnEvent.RespawnReason.DEATH);
-    }
-
     // --- Spawn-proofing ---
 
     private boolean spawnBlocked(Location where, CreatureSpawnEvent.SpawnReason reason) {
@@ -125,59 +115,17 @@ class ArenaLifecycleTest {
         assertFalse(spawnBlocked(at(100, 65, 100), CreatureSpawnEvent.SpawnReason.NATURAL));
     }
 
-    // --- A fighter's death and respawn ---
-
-    @Test
-    void aFighterWhoDiesIsOutOfTheFightButKeepsAdventureUntilTheyRespawn() {
-        alice.teleport(at(10, 65, 10));
-        fights.start(arena(), boss(15, 65, 15));
-        assertTrue(fights.isFighter(alice));
-
-        server.getPluginManager().callEvent(deathOf(alice));
-
-        assertFalse(fights.isFighter(alice), "a dead player is no longer held in the arena");
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode(), "the old mode comes back on respawn, not on death");
-        assertTrue(fights.busy(SENTINEL), "one fighter dying does not end the fight");
-
-        server.getPluginManager().callEvent(respawnOf(alice));
-
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
-    }
-
-    @Test
-    void respawningWhileStillAFighterKeepsTheLock() {
-        alice.teleport(at(10, 65, 10));
-        fights.start(arena(), boss(15, 65, 15));
-
-        server.getPluginManager().callEvent(respawnOf(alice));
-
-        assertTrue(fights.isFighter(alice));
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode(), "a respawn must not free someone still sealed in");
-    }
-
     // --- Join: crash recovery ---
 
     @Test
-    void joiningAfterACrashMidFightGivesTheOldModeBack() {
-        alice.teleport(at(10, 65, 10));
-        fights.start(arena(), boss(15, 65, 15));
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode());
-
-        // A crash never fires a quit and wipes the fight; the saved mode is all that is left.
-        ArenaFights afterRestart = new ArenaFights(plugin, arenas, clock::get);
-        afterRestart.onJoin(new PlayerJoinEvent(alice, Component.empty()));
-
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
-    }
-
-    @Test
-    void joiningWhileStillAFighterKeepsTheLock() {
-        alice.teleport(at(10, 65, 10));
-        fights.start(arena(), boss(15, 65, 15));
+    void joiningWithASavedModeFromAnOldSealedFightGivesItBack() {
+        alice.setGameMode(GameMode.ADVENTURE);
+        alice.getPersistentDataContainer().set(new NamespacedKey(plugin, "arena_previous_mode"),
+                PersistentDataType.STRING, GameMode.SURVIVAL.name());
 
         fights.onJoin(new PlayerJoinEvent(alice, Component.empty()));
 
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode());
+        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
     }
 
     // --- A fight resumes after a restart ---
@@ -193,17 +141,14 @@ class ArenaLifecycleTest {
     }
 
     @Test
-    void aGuardianStillAliveInItsArenaAfterARestartResumesTheFightAndSealsTheArena() {
+    void aGuardianStillAliveInItsArenaAfterARestartResumesTheFight() {
         arena();
-        alice.teleport(at(10, 65, 10));
         LivingEntity boss = taggedBossAt(15, 65, 15);
         assertFalse(fights.busy(SENTINEL));
 
         load(boss);
 
         assertTrue(fights.busy(SENTINEL));
-        assertTrue(fights.isFighter(alice), "everyone already inside is sealed in again");
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode());
     }
 
     @Test
@@ -265,21 +210,6 @@ class ArenaLifecycleTest {
         server.getPluginManager().callEvent(event);
 
         assertFalse(event.isCancelled());
-    }
-
-    // --- Shutdown ---
-
-    @Test
-    void releaseAllGivesEveryFighterTheirModeBackAndEndsTheFight() {
-        alice.teleport(at(10, 65, 10));
-        fights.start(arena(), boss(15, 65, 15));
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode());
-
-        fights.releaseAll();
-
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
-        assertFalse(fights.isFighter(alice));
-        assertFalse(fights.busy(SENTINEL));
     }
 
     // --- Arena.center ---

@@ -5,7 +5,7 @@ import org.bukkit.Material;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** The blocks nobody should be put in or on by a Guardian mechanic: Void Step and /backtoarena share this one list. */
+/** The blocks nobody should be put in or on by a Guardian mechanic, such as Void Step. */
 public final class HazardBlocks {
 
     /**

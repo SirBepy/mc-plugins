@@ -3,10 +3,8 @@ import {
 } from './lib.mjs';
 
 // Guardian arenas, played by one bot: with the Sentinel's arena set, a seed used outside it is refused,
-// used inside it the Sentinel rises at the arena's center, the bot is switched to Adventure and can
-// neither walk, ride nor be teleported out, /backtoarena sets it back on safe ground (also when an op
-// sends it, and refused once the fight is over), and killing the Sentinel releases it back to Survival.
-// Ashen Embers are refused everywhere while the Tyrant has no arena.
+// used inside it the Sentinel rises at the arena's center, and the bot keeps its game mode and can be
+// teleported out. Ashen Embers are refused everywhere while the Tyrant has no arena.
 const PLATFORM_Y = 200;
 const { bx: BX, bz: BZ } = randomOrigin();
 // A fresh name each run: Guardian kills are permanent per player.
@@ -26,12 +24,6 @@ async function step(name, fn) {
 }
 
 const gameMode = async () => (await rcon.command(`minecraft:data get entity ${BOT} playerGameType`)).match(/(\d+)$/)?.[1];
-// 0.3 blocks of slack (a player's half-width): the lock checks block crossings, and the Sentinel's
-// slam and sweep knockback can leave the bot standing on the rim with its feet a hair (0.01 measured)
-// past the last block. A real escape is a whole block or more, so it still fails this check.
-const SLACK = 0.3;
-const inArena = (pos) => pos.x >= ARENA.x1 - SLACK && pos.x < ARENA.x2 + 1 + SLACK
-  && pos.z >= ARENA.z1 - SLACK && pos.z < ARENA.z2 + 1 + SLACK;
 
 function nextWindow(bot, timeoutMs = 5_000) {
   return new Promise((resolve, reject) => {
@@ -73,6 +65,23 @@ try {
     const since = bot.lines.length;
     bot.activateItem();
     await waitForLine(bot, /will not take root here/, 5_000, since);
+  });
+
+  await step('inside the arena the Sentinel rises at its center and the bot stays in Survival', async () => {
+    await teleport(rcon, bot, BX + 3, PLATFORM_Y + 1, BZ + 3);
+    const opened = nextWindow(bot);
+    bot.activateItem();
+    await opened;
+    await bot.clickWindow(11, 0, 0);
+    await waitFor(async () => /Test passed/.test(await rcon.command(
+      `minecraft:execute if entity @e[type=ravager,x=${BX},y=${PLATFORM_Y + 1},z=${BZ},distance=..2]`)), 'Sentinel at the center');
+    assert((await gameMode()) === '0', 'bot still in Survival (0)');
+  });
+
+  await step('the bot can be teleported out of a live fight', async () => {
+    await teleport(rcon, bot, BX + 7, PLATFORM_Y + 1, BZ);
+    await sleep(1_000);
+    assert(bot.entity.position.x > BX + 5, `outside the arena (at ${bot.entity.position})`);
   });
 
   await step('inside the arena the Sentinel rises at its center and the bot is locked in Adventure', async () => {

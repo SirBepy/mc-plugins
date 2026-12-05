@@ -6,7 +6,6 @@ import dev.sirbepy.mc.core.gui.MenuListener;
 import dev.sirbepy.mc.minibosses.arena.ArenaCommand;
 import dev.sirbepy.mc.minibosses.arena.ArenaFights;
 import dev.sirbepy.mc.minibosses.arena.ArenaRegistry;
-import dev.sirbepy.mc.minibosses.arena.BackToArenaCommand;
 import dev.sirbepy.mc.minibosses.arena.GuardianTestCommand;
 import dev.sirbepy.mc.minibosses.arena.SummonGate;
 import dev.sirbepy.mc.minibosses.chronicle.Chronicle;
@@ -162,9 +161,6 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
         ArenaCommand arenaCommand = new ArenaCommand(arenas, guardians, testCommand);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
                 event -> arenaCommand.registerInto(event.registrar()));
-        BackToArenaCommand backToArena = new BackToArenaCommand(arenaFights, System::currentTimeMillis);
-        getCommand("backtoarena").setExecutor(backToArena);
-        getCommand("backtoarena").setTabCompleter(backToArena);
         getServer().getPluginManager().registerEvents(sentinelFight, this);
         getServer().getPluginManager().registerEvents(sentinelDiscovery, this);
         getServer().getPluginManager().registerEvents(tyrantFight, this);
@@ -267,9 +263,6 @@ public final class MinibossesPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        if (arenaFights != null) {
-            arenaFights.releaseAll();
-        }
         if (runtime != null) {
             runtime.shutdown();
         }

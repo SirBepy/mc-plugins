@@ -7,6 +7,14 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-05
+    title: Boss arenas
+    lines:
+      - Arenas no longer
+      - lock you in. Walk
+      - or teleport out
+      - any time.
+      - Asked by SirBepy
+  - date: 2026-12-05
     title: Other bosses
     lines:
       - Ashen Tyrant and

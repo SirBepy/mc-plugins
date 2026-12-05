@@ -5,9 +5,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -35,11 +32,10 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Arena summon rules and the fight lock-in, against the real shipped Guardian YAMLs. */
+/** Arena summon rules and what a fight holds, against the real shipped Guardian YAMLs. */
 class ArenaTest {
 
     private static final Logger LOG = Logger.getLogger("arena-test");
@@ -125,95 +121,46 @@ class ArenaTest {
     }
 
     @Test
-    void fightersInsideAreLockedInAdventureAndCannotWalkOut() {
+    void aFightLeavesPlayersFreeToWalkTeleportAndRideOutInTheirOwnMode() {
         Arena arena = sentinelArena();
         alice.teleport(at(10, 65, 10));
         fightIn(arena);
 
-        assertEquals(GameMode.ADVENTURE, alice.getGameMode());
+        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
         PlayerMoveEvent out = new PlayerMoveEvent(alice, at(29.5, 65, 10), at(30.5, 65, 10));
         server.getPluginManager().callEvent(out);
-        assertTrue(out.isCancelled(), "stepping over the edge must be refused");
-        PlayerMoveEvent inside = new PlayerMoveEvent(alice, at(10.5, 65, 10), at(11.5, 65, 10));
-        server.getPluginManager().callEvent(inside);
-        assertFalse(inside.isCancelled(), "moving around inside stays free");
-    }
-
-    @Test
-    void teleportingOutIsRefusedButInsideIsFine() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        fightIn(arena);
-
+        assertFalse(out.isCancelled());
         PlayerTeleportEvent home = new PlayerTeleportEvent(alice, at(10, 65, 10), at(900, 70, 900),
                 PlayerTeleportEvent.TeleportCause.COMMAND);
         server.getPluginManager().callEvent(home);
-        assertTrue(home.isCancelled());
-        PlayerTeleportEvent pearl = new PlayerTeleportEvent(alice, at(10, 65, 10), at(20, 65, 20),
-                PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
-        server.getPluginManager().callEvent(pearl);
-        assertFalse(pearl.isCancelled());
+        assertFalse(home.isCancelled());
+        EntityMountEvent mount = new EntityMountEvent(alice, world.spawnEntity(at(12, 65, 12), EntityType.HORSE));
+        server.getPluginManager().callEvent(mount);
+        assertFalse(mount.isCancelled());
     }
 
     @Test
-    void someoneWalkingInMidFightJoinsItButCreativeOpsDoNot() {
-        Arena arena = sentinelArena();
-        fightIn(arena);
-        PlayerMock bob = server.addPlayer("Bob");
-        bob.setGameMode(GameMode.SURVIVAL);
-        PlayerMock op = server.addPlayer("Op");
-        op.setGameMode(GameMode.CREATIVE);
-
-        server.getPluginManager().callEvent(new PlayerMoveEvent(bob, at(-0.5, 65, 5), at(0.5, 65, 5)));
-        server.getPluginManager().callEvent(new PlayerMoveEvent(op, at(-0.5, 65, 6), at(0.5, 65, 6)));
-
-        assertTrue(fights.isFighter(bob));
-        assertEquals(GameMode.ADVENTURE, bob.getGameMode());
-        assertFalse(fights.isFighter(op));
-        assertEquals(GameMode.CREATIVE, op.getGameMode());
-    }
-
-    @Test
-    void theGuardiansDeathReleasesEveryoneWithTheirModeBack() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        LivingEntity boss = fightIn(arena);
+    void theGuardiansDeathFreesTheArena() {
+        LivingEntity boss = fightIn(sentinelArena());
 
         server.getPluginManager().callEvent(new EntityDeathEvent(boss,
                 DamageSource.builder(DamageType.PLAYER_ATTACK).build(), new ArrayList<>()));
 
-        assertFalse(fights.isFighter(alice));
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
         assertFalse(fights.busy(SENTINEL));
     }
 
     @Test
-    void aFighterWhoLogsOffGetsTheirModeBack() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        fightIn(arena);
-
-        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerQuitEvent(alice,
-                net.kyori.adventure.text.Component.empty(), org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED));
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
-        assertFalse(fights.isFighter(alice));
-    }
-
-    @Test
-    void afterAnHourTheGuardianSinksAwayAndEveryoneIsReleased() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        LivingEntity boss = fightIn(arena);
+    void afterAnHourTheGuardianSinksAway() {
+        LivingEntity boss = fightIn(sentinelArena());
 
         clock.set(ArenaFights.LIMIT_MILLIS - 1);
         fights.tick();
-        assertTrue(fights.isFighter(alice), "still inside the hour");
+        assertTrue(fights.busy(SENTINEL), "still inside the hour");
         clock.set(ArenaFights.LIMIT_MILLIS + 1);
         fights.tick();
 
         assertTrue(boss.isDead() || !boss.isValid(), "the Guardian is removed");
-        assertFalse(fights.isFighter(alice));
-        assertEquals(GameMode.SURVIVAL, alice.getGameMode());
+        assertFalse(fights.busy(SENTINEL));
     }
 
     @Test
@@ -225,74 +172,6 @@ class ArenaTest {
         fights.tick();
 
         assertTrue(arena.contains(boss.getLocation()), "boss is back inside, at " + boss.getLocation());
-    }
-
-    @Test
-    void aFighterCannotMountAVehicleButAnOutsiderCan() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        fightIn(arena);
-        PlayerMock bob = server.addPlayer("Bob");
-        bob.setGameMode(GameMode.SURVIVAL);
-        LivingEntity horse = (LivingEntity) world.spawnEntity(at(12, 65, 12), EntityType.HORSE);
-
-        EntityMountEvent fighterMounts = new EntityMountEvent(alice, horse);
-        server.getPluginManager().callEvent(fighterMounts);
-        EntityMountEvent outsiderMounts = new EntityMountEvent(bob, horse);
-        server.getPluginManager().callEvent(outsiderMounts);
-
-        assertTrue(fighterMounts.isCancelled(), "a mount would carry the fighter out with no move event");
-        assertFalse(outsiderMounts.isCancelled());
-    }
-
-    @Test
-    void aPlayerAlreadyRidingWhenTheFightSealsIsDismounted() {
-        Arena arena = sentinelArena();
-        alice.teleport(at(10, 65, 10));
-        LivingEntity horse = (LivingEntity) world.spawnEntity(at(10, 65, 10), EntityType.HORSE);
-        horse.addPassenger(alice);
-        assertNotNull(alice.getVehicle(), "sanity: Alice starts mounted");
-
-        fightIn(arena);
-
-        assertTrue(fights.isFighter(alice));
-        assertEquals(null, alice.getVehicle());
-    }
-
-    @Test
-    void aTeleportAnotherPluginCancelsDoesNotSealThePlayerIn() {
-        Arena arena = sentinelArena();
-        fightIn(arena);
-        PlayerMock bob = server.addPlayer("Bob");
-        bob.setGameMode(GameMode.SURVIVAL);
-        server.getPluginManager().registerEvents(new Listener() {
-            @EventHandler(priority = EventPriority.HIGHEST)
-            public void veto(PlayerTeleportEvent event) {
-                if (event.getPlayer().equals(bob)) {
-                    event.setCancelled(true);
-                }
-            }
-        }, plugin);
-
-        server.getPluginManager().callEvent(new PlayerTeleportEvent(bob, at(100, 70, 100), at(10, 65, 10),
-                PlayerTeleportEvent.TeleportCause.COMMAND));
-
-        assertFalse(fights.isFighter(bob), "the teleport never happened, so bob is still outside");
-        assertEquals(GameMode.SURVIVAL, bob.getGameMode());
-    }
-
-    @Test
-    void aTeleportIntoTheArenaThatGoesThroughSealsThePlayerIn() {
-        Arena arena = sentinelArena();
-        fightIn(arena);
-        PlayerMock bob = server.addPlayer("Bob");
-        bob.setGameMode(GameMode.SURVIVAL);
-
-        server.getPluginManager().callEvent(new PlayerTeleportEvent(bob, at(100, 70, 100), at(10, 65, 10),
-                PlayerTeleportEvent.TeleportCause.COMMAND));
-
-        assertTrue(fights.isFighter(bob));
-        assertEquals(GameMode.ADVENTURE, bob.getGameMode());
     }
 
     @Test

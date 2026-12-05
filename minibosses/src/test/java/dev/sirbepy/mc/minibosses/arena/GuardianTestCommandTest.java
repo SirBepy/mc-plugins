@@ -220,7 +220,7 @@ class GuardianTestCommandTest {
     }
 
     @Test
-    void withAnArenaItRisesAtTheCenterAndSealsItLikeARealSummon() {
+    void withAnArenaItRisesAtTheCenterAndHoldsItLikeARealSummon() {
         Arena arena = Arena.ofCorners(SENTINEL, world, 0, 64, 0, 29, 80, 29);
         arenas.set(arena);
         alice.teleport(new Location(world, 10, 65, 10)); // inside the arena
@@ -229,8 +229,7 @@ class GuardianTestCommandTest {
 
         LivingEntity boss = onlyBoss();
         assertTrue(arena.contains(boss.getLocation()));
-        assertTrue(arenaFights.busy(SENTINEL), "the arena lock starts exactly like a real summon");
-        assertTrue(arenaFights.isFighter(alice));
+        assertTrue(arenaFights.busy(SENTINEL), "the arena holds the boss exactly like a real summon");
     }
 
     @Test
