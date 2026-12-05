@@ -6,6 +6,13 @@
 # The live server's plugins/Tweaks/changelog.yml is the copy players see, read fresh on every
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
+  - date: 2026-12-05
+    title: Wither
+    lines:
+      - No more teleport
+      - to players it
+      - cannot see
+      - Asked by ImMijo
   - date: 2026-12-04
     title: Debt pay
     lines:
