@@ -11,7 +11,7 @@ drops:
   fishing: { common: 0.024, uncommon: 0.012, rare: 0.004, epic: 0.0012, legendary: 0.0004 }
   breeding: { common: 0.03, uncommon: 0.02, rare: 0.005, epic: 0.0015, legendary: 0.0005 }
   # After a drop of any kind, that player gets no further drop (any category) for this many minutes.
-  lock-minutes: 10
+  lock-minutes: 5
   # Test servers only: true makes every piece fit every event, ignoring the crop, catch, time and weather.
   ignore-restrictions: false
   # No chance ever goes above this, however many multipliers stack.

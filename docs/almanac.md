@@ -61,7 +61,7 @@ GUI. Players can trade duplicates, one trade session per player pair per 24 h.
   baby, biome, time and weather (rough world shares: night 34%, rain 30%, thunder 10%), a roll drops a piece
   about once per 340 crops, 90 catches and 44 babies (2026-10-22 estimate from sets.yml and config.yml).
 - Drop lock: after a drop of any kind a player gets no further drop in any category for
-  `drops.lock-minutes` (10). A miss does not start it; it is in memory and survives a relog, not a restart.
+  `drops.lock-minutes` (5, was 10 until CoffiebagSupreme asked on 2026-12-06). A miss does not start it; it is in memory and survives a relog, not a restart.
 - Sources and conditions: each piece in sets.yml may list `sources` (crop block, fish kind or `junk`, or
   baby entity type) and `when` (alternatives of time and weather, `a+b` means both at once). Times: dawn,
   day, dusk, night from the overworld clock (the Nether and End read the overworld's); rain is true in a

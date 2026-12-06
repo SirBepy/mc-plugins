@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DropEngineTest extends AlmanacTestBase {
 
-    private static final long LOCK = 10 * 60_000L;
+    private static final long LOCK = 5 * 60_000L;
 
     private java.util.Optional<AlmanacService.Grant> farm() {
         return engine.roll(alice.getUniqueId(), Category.FARMING, DropContext.any());
@@ -181,7 +181,7 @@ class DropEngineTest extends AlmanacTestBase {
     // ---- the drop lock ----
 
     @Test
-    void aDropLocksEveryCategoryForTenMinutes() {
+    void aDropLocksEveryCategoryForFiveMinutes() {
         queueHit(Tier.COMMON, 0.001);
         assertTrue(farm().isPresent());
 
