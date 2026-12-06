@@ -115,6 +115,47 @@ class ArenaLifecycleTest {
         assertFalse(spawnBlocked(at(100, 65, 100), CreatureSpawnEvent.SpawnReason.NATURAL));
     }
 
+    // --- Block protection ---
+
+    @Test
+    void playersCannotBreakOrPlaceBlocksInsideAnArenaButOpsAndOutsidersCan() {
+        arena();
+        world.getBlockAt(10, 65, 10).setType(Material.STONE);
+        world.getBlockAt(100, 65, 100).setType(Material.STONE);
+
+        org.bukkit.event.block.BlockBreakEvent inside =
+                new org.bukkit.event.block.BlockBreakEvent(world.getBlockAt(10, 65, 10), alice);
+        server.getPluginManager().callEvent(inside);
+        assertTrue(inside.isCancelled());
+
+        org.bukkit.event.block.BlockBreakEvent outside =
+                new org.bukkit.event.block.BlockBreakEvent(world.getBlockAt(100, 65, 100), alice);
+        server.getPluginManager().callEvent(outside);
+        assertFalse(outside.isCancelled());
+
+        alice.addAttachment(plugin, "minibosses.admin", true);
+        org.bukkit.event.block.BlockBreakEvent op =
+                new org.bukkit.event.block.BlockBreakEvent(world.getBlockAt(10, 65, 10), alice);
+        server.getPluginManager().callEvent(op);
+        assertFalse(op.isCancelled());
+    }
+
+    @Test
+    void explosionsLeaveArenaBlocksAlone() {
+        arena();
+        world.getBlockAt(10, 65, 10).setType(Material.STONE);
+        world.getBlockAt(100, 65, 100).setType(Material.STONE);
+        List<org.bukkit.block.Block> blocks = new ArrayList<>(
+                List.of(world.getBlockAt(10, 65, 10), world.getBlockAt(100, 65, 100)));
+
+        org.bukkit.event.entity.EntityExplodeEvent event = new org.bukkit.event.entity.EntityExplodeEvent(
+                boss(500, 65, 500), at(10, 65, 10), blocks, 1f, org.bukkit.ExplosionResult.DESTROY);
+        server.getPluginManager().callEvent(event);
+
+        assertEquals(1, event.blockList().size());
+        assertEquals(100, event.blockList().get(0).getX());
+    }
+
     // --- Join: crash recovery ---
 
     @Test

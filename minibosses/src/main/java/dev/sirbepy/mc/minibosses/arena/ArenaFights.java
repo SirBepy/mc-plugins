@@ -12,7 +12,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.Location;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -74,6 +81,54 @@ public final class ArenaFights implements Listener {
             default -> {
             }
         }
+    }
+
+    private boolean inAnyArena(Location at) {
+        return arenas.all().values().stream().anyMatch(arena -> arena.contains(at));
+    }
+
+    /** Ops build and repair arenas; everyone else leaves them as built (ImMijo, 2026-12-06). */
+    private boolean protectedFrom(Player player, Location at) {
+        return !player.hasPermission("minibosses.admin") && inAnyArena(at);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockBreak(BlockBreakEvent event) {
+        if (protectedFrom(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        if (protectedFrom(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        if (protectedFrom(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        if (protectedFrom(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Explosions (creepers, TNT, the Guardians' own) still hurt, they just leave the arena's blocks alone. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> inAnyArena(block.getLocation()));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        event.blockList().removeIf(block -> inAnyArena(block.getLocation()));
     }
 
     /** Starts holding {@code boss} inside {@code arena}. */
