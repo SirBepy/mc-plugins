@@ -156,6 +156,18 @@ class ArenaLifecycleTest {
         assertEquals(100, event.blockList().get(0).getX());
     }
 
+    // --- Entry title ---
+
+    @Test
+    void steppingIntoAnArenaShowsItsTitleOncePerVisit() {
+        arena();
+        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerMoveEvent(alice, at(100, 65, 100), at(10, 65, 10)));
+        assertTrue(fights.isInside(alice.getUniqueId()));
+
+        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerMoveEvent(alice, at(10, 65, 10), at(100, 65, 100)));
+        assertFalse(fights.isInside(alice.getUniqueId()));
+    }
+
     // --- Join: crash recovery ---
 
     @Test

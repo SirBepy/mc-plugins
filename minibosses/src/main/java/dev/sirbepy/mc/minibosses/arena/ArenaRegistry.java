@@ -62,6 +62,11 @@ public final class ArenaRegistry {
         return Optional.ofNullable(arenas.get(guardianId));
     }
 
+    /** The Guardian's name as players read it, the id itself if the definition is gone. */
+    public String displayName(String guardianId) {
+        return guardians.get(guardianId).map(GuardianDef::displayName).orElse(guardianId);
+    }
+
     /** Every arena in the order it was loaded or set; a read-only view. */
     public Map<String, Arena> all() {
         return Collections.unmodifiableMap(arenas);

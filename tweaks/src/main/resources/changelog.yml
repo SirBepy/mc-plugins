@@ -7,6 +7,13 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-06
+    title: Arena titles
+    lines:
+      - Entering a boss
+      - arena shows its
+      - name on screen
+      - Asked by ImMijo
+  - date: 2026-12-06
     title: Arena blocks
     lines:
       - Blocks in boss

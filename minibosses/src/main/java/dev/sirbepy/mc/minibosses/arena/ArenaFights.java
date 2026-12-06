@@ -12,7 +12,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import java.time.Duration;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -51,6 +55,8 @@ public final class ArenaFights implements Listener {
     private final NamespacedKey previousMode;
     private final NamespacedKey guardianKey;
     private final Map<String, Fight> active = new HashMap<>();
+    /** Player to the arena they stand in, so the entry title shows once per visit. */
+    private final Map<UUID, String> inside = new HashMap<>();
 
     public ArenaFights(Plugin plugin, ArenaRegistry arenas, LongSupplier now) {
         this.arenas = arenas;
@@ -129,6 +135,44 @@ public final class ArenaFights implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
         event.blockList().removeIf(block -> inAnyArena(block.getLocation()));
+    }
+
+    /**
+     * A title with the Guardian's name when a player steps into its arena (ImMijo, 2026-12-06). Only
+     * a change of block is looked at, and the set remembers who is already inside so walking about
+     * in the arena does not repeat it.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (event.getTo() == null || event.getFrom().getBlockX() == event.getTo().getBlockX()
+                && event.getFrom().getBlockY() == event.getTo().getBlockY()
+                && event.getFrom().getBlockZ() == event.getTo().getBlockZ()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        Arena in = arenas.all().values().stream().filter(a -> a.contains(event.getTo())).findFirst().orElse(null);
+        if (in == null) {
+            inside.remove(player.getUniqueId());
+        } else if (inside.put(player.getUniqueId(), in.guardianId()) == null) {
+            showEntryTitle(player, in);
+        }
+    }
+
+    // MockBukkit does not record showTitle, so the tests watch the visit state instead.
+    boolean isInside(UUID player) {
+        return inside.containsKey(player);
+    }
+
+    private void showEntryTitle(Player player, Arena in) {
+        player.showTitle(Title.title(
+                Component.text(arenas.displayName(in.guardianId()), NamedTextColor.DARK_RED),
+                Component.text("Arena", NamedTextColor.GRAY),
+                Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(2), Duration.ofMillis(800))));
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        inside.remove(event.getPlayer().getUniqueId());
     }
 
     /** Starts holding {@code boss} inside {@code arena}. */
