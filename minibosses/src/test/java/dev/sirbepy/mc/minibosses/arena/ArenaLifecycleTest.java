@@ -56,6 +56,8 @@ class ArenaLifecycleTest {
     private ArenaRegistry arenas;
     private ArenaFights fights;
     private final AtomicLong clock = new AtomicLong(0);
+    private Path dir;
+    private GuardianRegistry guardianRegistry;
 
     @BeforeEach
     void setUp(@TempDir Path tempDir) throws IOException {
@@ -68,6 +70,8 @@ class ArenaLifecycleTest {
         Files.createDirectories(guardiansDir);
         GuardianRegistry guardians = new GuardianRegistry(guardiansDir.toFile(), LOG);
         guardians.load();
+        dir = tempDir;
+        guardianRegistry = guardians;
         arenas = new ArenaRegistry(tempDir.toFile(), LOG, guardians);
         fights = new ArenaFights(plugin, arenas, clock::get);
         server.getPluginManager().registerEvents(fights, plugin);
@@ -166,6 +170,19 @@ class ArenaLifecycleTest {
 
         server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerMoveEvent(alice, at(10, 65, 10), at(100, 65, 100)));
         assertFalse(fights.isInside(alice.getUniqueId()));
+    }
+
+    @Test
+    void anArenaNameWrittenInArenasYmlSurvivesReloadAndSaves() throws IOException {
+        arena();
+        Path file = dir.resolve("arenas.yml");
+        Files.writeString(file, Files.readString(file).replace(SENTINEL + ":\n", SENTINEL + ":\n  name: Mossbound Ruins\n"));
+
+        ArenaRegistry reloaded = new ArenaRegistry(dir.toFile(), LOG, guardianRegistry);
+        assertEquals("Mossbound Ruins", reloaded.displayName(SENTINEL));
+        reloaded.set(Arena.ofCorners(SENTINEL, world, 0, 64, 0, 40, 80, 40));
+        assertEquals("Mossbound Ruins", new ArenaRegistry(dir.toFile(), LOG, guardianRegistry).displayName(SENTINEL));
+        assertEquals("other", reloaded.displayName("other"));
     }
 
     // --- Join: crash recovery ---

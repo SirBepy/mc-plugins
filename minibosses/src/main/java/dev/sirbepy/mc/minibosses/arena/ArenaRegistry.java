@@ -50,6 +50,8 @@ public final class ArenaRegistry {
      * as written so the next {@link #save} doesn't erase another world's registration.
      */
     private final Map<String, Map<String, Object>> unresolved = new LinkedHashMap<>();
+    /** Hand-written arena names from {@code arenas.yml}; kept across saves so a {@code set} never drops one. */
+    private final Map<String, String> names = new LinkedHashMap<>();
 
     public ArenaRegistry(File dataFolder, Logger logger, GuardianRegistry guardians) {
         this.file = new File(dataFolder, "arenas.yml");
@@ -62,9 +64,13 @@ public final class ArenaRegistry {
         return Optional.ofNullable(arenas.get(guardianId));
     }
 
-    /** The Guardian's name as players read it, the id itself if the definition is gone. */
+    /**
+     * What the entry title calls the arena: the {@code name:} an op wrote under its section in
+     * {@code arenas.yml}, else the Guardian's name (the id itself if the definition is gone).
+     */
     public String displayName(String guardianId) {
-        return guardians.get(guardianId).map(GuardianDef::displayName).orElse(guardianId);
+        String named = names.get(guardianId);
+        return named != null ? named : guardians.get(guardianId).map(GuardianDef::displayName).orElse(guardianId);
     }
 
     /** Every arena in the order it was loaded or set; a read-only view. */
@@ -89,6 +95,7 @@ public final class ArenaRegistry {
 
     public boolean clear(String guardianId) {
         boolean removed = arenas.remove(guardianId) != null | unresolved.remove(guardianId) != null;
+        names.remove(guardianId);
         save();
         return removed;
     }
@@ -110,6 +117,9 @@ public final class ArenaRegistry {
         }
         for (String id : yaml.getKeys(false)) {
             ConfigurationSection s = yaml.getConfigurationSection(id);
+            if (s != null && s.isString("name")) {
+                names.put(id, s.getString("name"));
+            }
             World world = s == null ? null : Bukkit.getWorld(s.getString("world", ""));
             if (world == null) {
                 logger.warning("Arena for " + id + " names a world that isn't loaded; skipping it.");
@@ -134,6 +144,9 @@ public final class ArenaRegistry {
             String id = arena.guardianId();
             BoundingBox box = arena.box();
             yaml.set(id + ".world", arena.world().getName());
+            if (names.containsKey(id)) {
+                yaml.set(id + ".name", names.get(id));
+            }
             yaml.set(id + ".min.x", box.getMinX());
             yaml.set(id + ".min.y", box.getMinY());
             yaml.set(id + ".min.z", box.getMinZ());
