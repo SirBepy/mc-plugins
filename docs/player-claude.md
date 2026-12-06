@@ -87,13 +87,15 @@ counts the existing inbox lines as already handled and replays nothing.
      `node server/deploy/player-claude-watchdog.mjs`, which does it). Tell Joe only if it keeps failing.
    - `REPLACED ...`: a newer `wait` took over. If this hub did not just start it, another chat is the
      listener: do not re-arm, and cancel this chat's listener nudge.
-   **Answer in game before the work, and warn before a restart.** A request that takes more than a
+   **Answer in game before the work, then ask before a restart.** A request that takes more than a
    minute gets a one-line `claude-reply` first (what the hub understood and will do), then the work.
-   Before running `kinetic.mjs restart` for a player's request, tell that player in the same way
-   that a restart is coming and why. ImMijo (2026-12-06): "I say something and it immediately
-   restarts without telling me anything", "it keeps saying it will come back but never answers" -
-   replies had been sent only after the build, test and deploy finished, and an earlier stretch with no
-   armed listener (02:48Z to 11:52Z) left his "jesi tu?" unanswered for hours.
+   When it is built and staged, tell the player in game what was done (a short list), then ask "restart
+   now?" and run `kinetic.mjs restart` only after a yes (Joe, 2026-12-06). Never open with "a restart is
+   coming" and never start one unasked for the player's own request. A `/dont-restart` hold is still
+   honored without asking Joe. ImMijo (2026-12-06): "I say something and it immediately restarts
+   without telling me anything", "it keeps saying it will come back but never answers" - replies had
+   been sent only after the build, test and deploy finished, and an earlier stretch with no armed
+   listener (02:48Z to 11:52Z) left his "jesi tu?" unanswered for hours.
 4. Nothing is lost while the hub is down or busy: events wait in `hub-events.jsonl` until the next `wait`.
    After a hub restart or /respawn, arm `wait` first.
 5. A quiet hub sends Joe nothing (no "no new messages" bubbles). On every start or respawn it runs `/auto-respawn` first, which opts the hub into Conductor's "Context cap" note (fires past 150k tokens). When that note arrives, it finishes the event in hand and respawns (the `respawn` tool, with a full handoff that starts by running `/auto-respawn` again). Never judge the size yourself: a percentage rule here was read both as used and as left.
