@@ -63,10 +63,10 @@ class CosmeticLooksTest {
     }
 
     @Test
-    void theJarsLooksFileMapsWingsToTheirAssetAndTheHaloToNone() throws Exception {
+    void theJarsLooksFileMapsWingsToTheirAssetAndTheHelmetsToNone() throws Exception {
         try (InputStream stream = Objects.requireNonNull(getClass().getResourceAsStream("/cosmetic-looks.yml"))) {
             Map<Integer, Optional<NamespacedKey>> loaded = CosmeticLooks.load(stream, Logger.getAnonymousLogger());
-            assertEquals(Map.of(2, Optional.of(GOLDEN_WINGS), 3, Optional.empty()), loaded);
+            assertEquals(Map.of(2, Optional.of(GOLDEN_WINGS), 3, Optional.empty(), 5, Optional.empty()), loaded);
         }
     }
 

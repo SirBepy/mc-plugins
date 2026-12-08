@@ -6,3 +6,4 @@
 # test_golden_cosmetics.py checks every asset named here exists in the join pack.
 2: claudesmp:golden_wings   # dvolic21's Golden Wings (elytra), golden_wings.py
 3: none                     # dvolic21's Golden Halo (netherite helmet), golden_halo.py
+5: none                     # ImMijo's Samurai Kabuto (netherite helmet), samurai_kabuto.py
