@@ -7,6 +7,13 @@
 # /changelog, so add each restart's entry there (kinetic.mjs) and mirror it here in the same session.
 entries:
   - date: 2026-12-08
+    title: Samurai Kabuto
+    lines:
+      - New cosmetic look
+      - for a netherite
+      - helmet
+      - Asked by ImMijo
+  - date: 2026-12-08
     title: Quest sidebar
     lines:
       - /guild brief shows
