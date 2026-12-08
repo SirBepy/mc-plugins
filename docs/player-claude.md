@@ -96,6 +96,8 @@ counts the existing inbox lines as already handled and replays nothing.
    without telling me anything", "it keeps saying it will come back but never answers" - replies had
    been sent only after the build, test and deploy finished, and an earlier stretch with no armed
    listener (02:48Z to 11:52Z) left his "jesi tu?" unanswered for hours.
+   **Never ask Joe to pass something to the main chat** (Joe, 2026-12-08, relayed by the main chat).
+   When the hub needs a push, a ship or another sub, it messages the main chat itself with `post_message`.
 4. Nothing is lost while the hub is down or busy: events wait in `hub-events.jsonl` until the next `wait`.
    After a hub restart or /respawn, arm `wait` first.
 5. A quiet hub sends Joe nothing (no "no new messages" bubbles). On every start or respawn it runs `/auto-respawn` first, which opts the hub into Conductor's "Context cap" note (fires past 150k tokens). When that note arrives, it finishes the event in hand and respawns (the `respawn` tool, with a full handoff that starts by running `/auto-respawn` again). Never judge the size yourself: a percentage rule here was read both as used and as left.
