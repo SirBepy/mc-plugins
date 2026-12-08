@@ -221,6 +221,7 @@ in `/guild`, or a right-click on Silas the treasurer) has:
 - `/guild` (everyone): the Guild menu (register, board, profile, commissions, office). Anywhere but the
   hall's desk it is for looking only: see "Taking and turning in work" below.
 - `/guild profile [player]`, `/guild board`, `/guild announce`, `/guild commission ...`, `/guild cancel <id>`, `/guild feature <id>`.
+- `/guild brief` (members): turns the contracts sidebar on or off (see "Contracts sidebar" below).
 - `/guild titles` (the title picker), `/guild titles show|hide`: whether the worn title shows as a tag
   beside the member's name (see "Title tags" below). Off until the member turns it on.
 - `/guildadmin` (ops, console, RCON): `status`, `member <player>`, `rep <player> <n>`, `contracts <player> <n>`,
@@ -432,6 +433,23 @@ button leads to the board, also at the desk). The desk is memory only; a restart
 player just talks to a staff member again. The Guildmaster's own office functions (Treasury withdrawals,
 posting, cancelling and featuring commissions, announcements, activities) work anywhere, unchanged.
 Caps, ranks and rewards are unchanged.
+
+## Contracts sidebar (`gui/QuestBrief.java`)
+
+Asked by ImMijo: the Spirit Requests brief, for Guild contracts. `/guild brief`, or the sign button at the
+bottom left of the chest `/guild` board (the mod's board has no button; use the command). Off until the
+member turns it on, and the choice is saved with the member. It is a plain scoreboard sidebar for everyone,
+modded or not, redrawn once a second.
+
+It lists the unclaimed trial, weekly and dailies, plus open commissions the member has started (gather
+ones count what is carried). Every part is its own line with its own count, green once met; a contract with
+several parts has its title above them. The client shows 15 lines: titles are dropped first, and past that
+the last line says how many parts are left out. Bounties, Grand Quests and activities are not listed.
+
+Only one sidebar fits. It never takes the spot from the Spirit Requests sidebar or `/tag board`: it says so
+when turned on, and appears once the spot is free. While it is showing, those two stay hidden. The Spirit
+Requests brief redraws only on a change, so after `/guild brief` off, toggle it again to bring it back at
+once. A modded owner's Spirit Requests brief is a mod panel, not a scoreboard, so both show.
 
 ## The mod screens (`guild:ui`, treemod)
 

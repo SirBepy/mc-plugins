@@ -40,6 +40,7 @@ public final class Member {
     private final Set<String> titles = new LinkedHashSet<>();
     private String activeTitle;
     private boolean showTitle;
+    private boolean questBrief;
     private String lastClaimDay;
     private int streak;
     private long weeklyDrawnAt;
@@ -223,6 +224,15 @@ public final class Member {
 
     public void setShowTitle(boolean showTitle) {
         this.showTitle = showTitle;
+    }
+
+    /** Whether the contracts sidebar ({@code /guild brief}) is on; opt-in, off by default. */
+    public boolean questBrief() {
+        return questBrief;
+    }
+
+    public void setQuestBrief(boolean questBrief) {
+        this.questBrief = questBrief;
     }
 
     public String lastClaimDay() {

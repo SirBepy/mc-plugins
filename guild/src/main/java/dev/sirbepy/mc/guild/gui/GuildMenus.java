@@ -49,6 +49,7 @@ public final class GuildMenus {
     static final int COMMISSIONS_SLOT = 40;
     static final int INFO_SLOT = 42;
     static final int OFFICE_SLOT = 49;
+    static final int BRIEF_SLOT = 45;
     static final int REGISTER_SLOT = 22;
     static final int BACK_SLOT = 49;
 
@@ -58,6 +59,7 @@ public final class GuildMenus {
     private final CommissionMenus commissionMenus;
     private final TrialMenus trialMenus;
     private final HallDesk desk = new HallDesk();
+    private final QuestBrief brief;
     /** Set once by {@code GuildPlugin} after the channel registers; null means no mod screen exists
      * yet, so every player gets the chest (safe during startup, before the channel is wired). */
     private GuildChannel channel;
@@ -68,6 +70,11 @@ public final class GuildMenus {
         this.office = new OfficeMenus(guild);
         this.commissionMenus = new CommissionMenus(guild, desk);
         this.trialMenus = new TrialMenus(guild);
+        this.brief = new QuestBrief(guild);
+    }
+
+    public QuestBrief brief() {
+        return brief;
     }
 
     public HallDesk desk() {
@@ -225,6 +232,15 @@ public final class GuildMenus {
                 "",
                 "!Click to view"), (shown, click) -> refresh(player, shown, Screen.COMMISSIONS, 0));
         menu.set(INFO_SLOT, info(), (shown, click) -> refresh(player, shown, Screen.HALL_OF_FAME, 0));
+        menu.set(BRIEF_SLOT, Icons.icon(Material.OAK_SIGN, "Contracts sidebar: " + (member.questBrief() ? "on" : "off"), Chat.BRONZE,
+                "Your open contracts at the side of the",
+                "screen, every part with its count.",
+                "Same as /guild brief.",
+                "",
+                "!Click to turn it " + (member.questBrief() ? "off" : "on")), (shown, click) -> {
+            brief.toggle(player);
+            refresh(player, shown, Screen.MAIN, 0);
+        });
         if (guild.isGuildmaster(player)) {
             menu.set(OFFICE_SLOT, Icons.glint(Icons.icon(Material.LECTERN, "Guildmaster's Office", NamedTextColor.GOLD,
                     "Treasury, members, ledger, statistics,",
@@ -334,9 +350,7 @@ public final class GuildMenus {
         }
         for (int i = 0; i < def.objectives().size(); i++) {
             Objective o = def.objectives().get(i);
-            // The claim took the gathered items, so a claimed contract can't read its parts off the inventory.
-            int value = active.claimed() ? o.amount()
-                    : o.kind() == Objective.Kind.GATHER ? Guild.carried(player, o) : active.progress(i);
+            int value = partValue(player, active, i);
             boolean done = value >= o.amount();
             ready &= done;
             // In a list of parts every line carries the same kind of count; only a lone visit reads as found or not.
@@ -345,6 +359,14 @@ public final class GuildMenus {
             lore.add((done ? "!" : "") + (multi ? "- " : "") + label + progress);
         }
         return ready;
+    }
+
+    /** How far one part of a contract is: gather parts count what the player carries. */
+    static int partValue(Player player, ActiveContract active, int part) {
+        Objective o = active.def().objectives().get(part);
+        // The claim took the gathered items, so a claimed contract can't read its parts off the inventory.
+        return active.claimed() ? o.amount()
+                : o.kind() == Objective.Kind.GATHER ? Guild.carried(player, o) : active.progress(part);
     }
 
     static String rewardLine(Reward reward) {

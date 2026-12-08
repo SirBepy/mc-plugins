@@ -1,6 +1,7 @@
 package dev.sirbepy.mc.guild;
 
 import dev.sirbepy.mc.guild.fame.TitleTags;
+import dev.sirbepy.mc.guild.gui.QuestBrief;
 import dev.sirbepy.mc.names.api.NamesApi;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Server;
@@ -28,6 +29,14 @@ final class NamesTitleSink implements TitleTags.Sink {
     static TitleTags.Sink load(Server server) {
         NamesApi names = server.getServicesManager().load(NamesApi.class);
         return names == null ? null : new NamesTitleSink(names);
+    }
+
+    /** Keeps vanilla nametags hidden for a player viewing the contracts sidebar's own scoreboard. */
+    static void attachBrief(Server server, QuestBrief brief) {
+        NamesApi names = server.getServicesManager().load(NamesApi.class);
+        if (names != null) {
+            brief.onScoreboards(names::registerScoreboard, names::unregisterScoreboard);
+        }
     }
 
     @Override

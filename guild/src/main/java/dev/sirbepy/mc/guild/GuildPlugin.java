@@ -69,8 +69,10 @@ public final class GuildPlugin extends JavaPlugin {
         pm.registerEvents(new StaffListener(staff, guild, menus, new Dialogue(guild, new Random())), this);
         pm.registerEvents(staff.viewers(), this);
         pm.registerEvents(new TitleListener(guild), this);
+        pm.registerEvents(menus.brief(), this);
         if (pm.isPluginEnabled("Names")) {
             guild.titleTags().attach(NamesTitleSink.load(getServer()));
+            NamesTitleSink.attachBrief(getServer(), menus.brief());
             guild.titleTags().updateAll(store.members());
         } else {
             getLogger().info("Names isn't enabled; Guild title tags won't show beside names.");
@@ -80,6 +82,7 @@ public final class GuildPlugin extends JavaPlugin {
         scheduler.runTaskTimer(this, () -> explore.tick(getServer().getOnlinePlayers()), 40L, 40L);
         scheduler.runTaskTimer(this, bosses::sweep, 1200L, 1200L);
         scheduler.runTaskTimer(this, farms::sweep, 1200L, 1200L);
+        scheduler.runTaskTimer(this, () -> menus.brief().tick(getServer().getOnlinePlayers()), 20L, 20L);
         scheduler.runTaskTimer(this, store::flush, 600L, 600L);
         scheduler.runTaskTimer(this, staff::ensure, 60L, 100L);
         scheduler.runTaskTimer(this, staff::lookAtVisitors, 20L, 10L);

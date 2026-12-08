@@ -54,6 +54,13 @@ public final class GuildCommand {
                 .then(Commands.literal("titles").executes(c -> open(c, GuildMenus.Screen.TITLES))
                         .then(Commands.literal("show").executes(c -> showTitle(c, true)))
                         .then(Commands.literal("hide").executes(c -> showTitle(c, false))))
+                .then(Commands.literal("brief").executes(c -> {
+                    Player player = player(c);
+                    if (player != null) {
+                        menus.brief().toggle(player);
+                    }
+                    return Command.SINGLE_SUCCESS;
+                }))
                 .then(Commands.literal("halloffame").executes(c -> {
                     Player player = player(c);
                     if (player != null) {
