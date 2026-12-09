@@ -99,7 +99,8 @@ public final class TitleStatues implements Listener {
     @EventHandler
     public void onClick(PlayerInteractEntityEvent event) {
         Entity clicked = event.getRightClicked();
-        if (!isStatue(clicked)) {
+        // The event fires once per hand; answering both made the statue repeat itself.
+        if (!isStatue(clicked) || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
             return;
         }
         for (Statue statue : statues.values()) {
