@@ -15,6 +15,7 @@ import dev.sirbepy.mc.guild.staff.Dialogue;
 import dev.sirbepy.mc.core.npc.NpcProtectionListener;
 import dev.sirbepy.mc.guild.staff.StaffListener;
 import dev.sirbepy.mc.guild.staff.StaffNpcs;
+import dev.sirbepy.mc.guild.staff.TitleStatues;
 import dev.sirbepy.mc.guild.listener.BossCredit;
 import dev.sirbepy.mc.guild.listener.DragonSlayers;
 import dev.sirbepy.mc.guild.listener.ExploreTracker;
@@ -57,6 +58,8 @@ public final class GuildPlugin extends JavaPlugin {
         BedrockForms bedrock = BedrockForms.create(this);
         StaffNpcs staff = new StaffNpcs(this, store, bedrock::isBedrock);
 
+        TitleStatues statues = new TitleStatues(this, store);
+
         var pm = getServer().getPluginManager();
         pm.registerEvents(new MenuListener(), this);
         pm.registerEvents(bosses, this);
@@ -65,9 +68,10 @@ public final class GuildPlugin extends JavaPlugin {
         pm.registerEvents(new HallGuard(store), this);
         pm.registerEvents(dragons, this);
         getServer().getWorlds().forEach(dragons::checkEarlierKill);
-        pm.registerEvents(new NpcProtectionListener(entity -> staff.staffOf(entity) != null), this);
+        pm.registerEvents(new NpcProtectionListener(entity -> staff.staffOf(entity) != null || statues.isStatue(entity)), this);
         pm.registerEvents(new StaffListener(staff, guild, menus, new Dialogue(guild, new Random())), this);
         pm.registerEvents(staff.viewers(), this);
+        pm.registerEvents(statues, this);
         pm.registerEvents(new TitleListener(guild), this);
         pm.registerEvents(menus.brief(), this);
         if (pm.isPluginEnabled("Names")) {
@@ -85,12 +89,13 @@ public final class GuildPlugin extends JavaPlugin {
         scheduler.runTaskTimer(this, () -> menus.brief().tick(getServer().getOnlinePlayers()), 20L, 20L);
         scheduler.runTaskTimer(this, store::flush, 600L, 600L);
         scheduler.runTaskTimer(this, staff::ensure, 60L, 100L);
+        scheduler.runTaskTimer(this, statues::ensure, 80L, 100L);
         scheduler.runTaskTimer(this, staff::lookAtVisitors, 20L, 10L);
         scheduler.runTaskTimer(this, guild.events()::tick, 100L, 100L);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             new GuildCommand(guild, menus).registerInto(event.registrar());
-            new GuildAdminCommand(guild, this::setGuildmaster, this::reload, staff).registerInto(event.registrar());
+            new GuildAdminCommand(guild, this::setGuildmaster, this::reload, staff, statues).registerInto(event.registrar());
         });
     }
 

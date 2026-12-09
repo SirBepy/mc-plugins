@@ -11,6 +11,7 @@ import dev.sirbepy.mc.guild.Guild;
 import dev.sirbepy.mc.guild.data.Place;
 import dev.sirbepy.mc.guild.staff.Staff;
 import dev.sirbepy.mc.guild.staff.StaffNpcs;
+import dev.sirbepy.mc.guild.staff.TitleStatues;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.Component;
@@ -29,12 +30,45 @@ public final class StaffAdminCommand {
     private final Guild guild;
     private final StaffNpcs staff;
 
+    private final TitleStatues statues;
+
     public StaffAdminCommand(Guild guild, StaffNpcs staff) {
+        this(guild, staff, null);
+    }
+
+    public StaffAdminCommand(Guild guild, StaffNpcs staff, TitleStatues statues) {
         this.guild = guild;
         this.staff = staff;
+        this.statues = statues;
     }
 
     public LiteralArgumentBuilder<CommandSourceStack> attach(LiteralArgumentBuilder<CommandSourceStack> root) {
+        if (statues != null) {
+            root.then(Commands.literal("statue")
+                    .then(Commands.literal("place")
+                            .then(Commands.argument("player", StringArgumentType.word())
+                                    .then(Commands.argument("world", StringArgumentType.word())
+                                            .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                                    .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                            .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                                    .then(Commands.argument("yaw", FloatArgumentType.floatArg())
+                                                                            .executes(c -> placeStatue(c, 0.0))
+                                                                            .then(Commands.argument("lift", DoubleArgumentType.doubleArg(-2, 2))
+                                                                                    .executes(c -> placeStatue(c,
+                                                                                            DoubleArgumentType.getDouble(c, "lift")))))))))))
+                    .then(Commands.literal("say")
+                            .then(Commands.argument("player", StringArgumentType.word())
+                                    .then(Commands.argument("text", StringArgumentType.greedyString())
+                                            .executes(c -> {
+                                                String name = StringArgumentType.getString(c, "player");
+                                                boolean ok = statues.setLine(Bukkit.getOfflinePlayer(name).getUniqueId(),
+                                                        StringArgumentType.getString(c, "text"));
+                                                send(c, ok ? name + "'s statue will say that when clicked." : name + " has no statue.");
+                                                return Command.SINGLE_SUCCESS;
+                                            }))))
+                    .then(Commands.literal("remove")
+                            .then(Commands.argument("player", StringArgumentType.word()).executes(this::removeStatue))));
+        }
         return root
                 .then(Commands.literal("staff")
                         .then(Commands.literal("list").executes(this::staffList))
@@ -71,6 +105,28 @@ public final class StaffAdminCommand {
                                                                         .then(Commands.argument("y1", IntegerArgumentType.integer())
                                                                                 .then(Commands.argument("z1", IntegerArgumentType.integer())
                                                                                         .executes(this::setGuard))))))))));
+    }
+
+    private int placeStatue(CommandContext<CommandSourceStack> c, double lift) {
+        String name = StringArgumentType.getString(c, "player");
+        String world = StringArgumentType.getString(c, "world");
+        if (Bukkit.getWorld(world) == null) {
+            send(c, "No loaded world by that name.");
+            return Command.SINGLE_SUCCESS;
+        }
+        java.util.UUID id = Bukkit.getOfflinePlayer(name).getUniqueId();
+        statues.place(id, new Location(Bukkit.getWorld(world), DoubleArgumentType.getDouble(c, "x"),
+                DoubleArgumentType.getDouble(c, "y"), DoubleArgumentType.getDouble(c, "z"),
+                FloatArgumentType.getFloat(c, "yaw"), 0), lift);
+        send(c, "The statue of " + name + " (" + id + ") sits there now (appears once that chunk is loaded).");
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private int removeStatue(CommandContext<CommandSourceStack> c) {
+        String name = StringArgumentType.getString(c, "player");
+        boolean gone = statues.remove(Bukkit.getOfflinePlayer(name).getUniqueId());
+        send(c, gone ? "The statue of " + name + " is gone." : name + " has no statue.");
+        return Command.SINGLE_SUCCESS;
     }
 
     private int staffList(CommandContext<CommandSourceStack> c) {

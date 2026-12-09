@@ -38,10 +38,15 @@ public final class GuildAdminCommand {
     private final StaffAdminCommand staffAdmin;
 
     public GuildAdminCommand(Guild guild, Consumer<String> setGuildmaster, Runnable reload, StaffNpcs staff) {
+        this(guild, setGuildmaster, reload, staff, null);
+    }
+
+    public GuildAdminCommand(Guild guild, Consumer<String> setGuildmaster, Runnable reload, StaffNpcs staff,
+                             dev.sirbepy.mc.guild.staff.TitleStatues statues) {
         this.guild = guild;
         this.setGuildmaster = setGuildmaster;
         this.reload = reload;
-        this.staffAdmin = new StaffAdminCommand(guild, staff);
+        this.staffAdmin = new StaffAdminCommand(guild, staff, statues);
     }
 
     public void registerInto(Commands registrar) {
