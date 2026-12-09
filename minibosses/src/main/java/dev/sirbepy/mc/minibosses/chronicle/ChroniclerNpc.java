@@ -10,6 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -47,8 +48,8 @@ public final class ChroniclerNpc {
 
     static final NpcSkin SKIN = NpcSkin.pack("claudesmp:entity/chronicler", "", true);
     private static final double TITLE_HEIGHT = 2.45;
-    private static final int VILLAGER = 0, TITLE = 1, MANNEQUIN = 2;
-    private static final String[] SLOT_KEYS = {"villager", "title", "mannequin"};
+    private static final int VILLAGER = 0, TITLE = 1, MANNEQUIN = 2, SEAT = 3;
+    private static final String[] SLOT_KEYS = {"villager", "title", "mannequin", "seat"};
 
     private final Plugin plugin;
     private final File file;
@@ -59,7 +60,9 @@ public final class ChroniclerNpc {
     private String title = "";
     private TextColor color = TextColor.color(0xC9A25A);
     private Location home;
-    private final UUID[] ids = new UUID[3];
+    private final UUID[] ids = new UUID[4];
+    /** Seat height above {@code home} while she sits, or null while she stands. */
+    private Double seatLift;
     private Consumer<TextDisplay> titleLook = ChroniclerNpc::styleTitle;
     private Consumer<Mannequin> dress = this::dress;
     private Predicate<Mannequin> undressed = SKIN::undressed;
@@ -107,7 +110,30 @@ public final class ChroniclerNpc {
     public void remove() {
         removeBodies();
         home = null;
+        seatLift = null;
         save();
+    }
+
+    /**
+     * Sits her on an invisible stand {@code lift} blocks above her spot (a rider's legs bend on any
+     * vehicle), or stands her again when {@code lift} is null.
+     */
+    public void sit(Double lift) {
+        seatLift = lift;
+        Entity stand = body(SEAT);
+        if (stand != null) {
+            stand.remove();
+        }
+        ids[SEAT] = null;
+        for (int slot : new int[]{VILLAGER, MANNEQUIN}) {
+            Entity body = body(slot);
+            if (body != null && home != null) {
+                body.leaveVehicle();
+                body.teleport(home);
+            }
+        }
+        save();
+        ensure();
     }
 
     private void removeBodies() {
@@ -138,17 +164,23 @@ public final class ChroniclerNpc {
         if (!(body(VILLAGER) instanceof Villager villager) || villager.isDead()) {
             ids[VILLAGER] = spawnVillager(home).getUniqueId();
             changed = true;
-        } else {
+        } else if (villager.getVehicle() == null) {
             MannequinViewers.snapBack(villager, home);
         }
         if (!(body(MANNEQUIN) instanceof Mannequin mannequin) || mannequin.isDead()) {
             ids[MANNEQUIN] = spawnMannequin(home).getUniqueId();
             changed = true;
         } else {
-            MannequinViewers.snapBack(mannequin, home);
+            // A rider is moved by its stand, so snapping it back would throw her off the seat.
+            if (mannequin.getVehicle() == null) {
+                MannequinViewers.snapBack(mannequin, home);
+            }
             if (undressed.test(mannequin)) {
                 dress.accept(mannequin);
             }
+        }
+        if (seatLift != null) {
+            changed |= seat(world);
         }
         Location titleSpot = home.clone().add(0, TITLE_HEIGHT, 0);
         if (!(body(TITLE) instanceof TextDisplay display) || display.isDead()) {
@@ -162,6 +194,33 @@ public final class ChroniclerNpc {
             save();
         }
         applyVisibilityToAll();
+    }
+
+    /** Keeps the invisible stand under her and both bodies riding it; true when a stand was spawned. */
+    private boolean seat(World world) {
+        Location seatSpot = home.clone().add(0, seatLift, 0);
+        boolean spawned = false;
+        ArmorStand stand = body(SEAT) instanceof ArmorStand existing && !existing.isDead() ? existing : null;
+        if (stand == null) {
+            stand = world.spawn(seatSpot, ArmorStand.class, s -> {
+                s.setInvisible(true);
+                s.setMarker(true);
+                s.setGravity(false);
+                s.setInvulnerable(true);
+                s.setPersistent(true);
+                s.getPersistentDataContainer().set(marker, PersistentDataType.STRING, "seat");
+            });
+            ids[SEAT] = stand.getUniqueId();
+            spawned = true;
+        } else {
+            MannequinViewers.snapBack(stand, seatSpot);
+        }
+        for (int slot : new int[]{VILLAGER, MANNEQUIN}) {
+            if (body(slot) instanceof LivingEntity rider && !stand.getPassengers().contains(rider)) {
+                stand.addPassenger(rider);
+            }
+        }
+        return spawned;
     }
 
     /** Removes marked entities that are not her recorded bodies (a duplicate from a restore). */
@@ -292,6 +351,7 @@ public final class ChroniclerNpc {
             String id = yaml.getString("bodies." + SLOT_KEYS[slot]);
             ids[slot] = id == null ? null : UUID.fromString(id);
         }
+        seatLift = yaml.contains("seat-lift") ? yaml.getDouble("seat-lift") : null;
     }
 
     private void save() {
@@ -303,6 +363,7 @@ public final class ChroniclerNpc {
             yaml.set("z", home.getZ());
             yaml.set("yaw", (double) home.getYaw());
         }
+        yaml.set("seat-lift", seatLift);
         for (int slot = 0; slot < ids.length; slot++) {
             yaml.set("bodies." + SLOT_KEYS[slot], ids[slot] == null ? null : ids[slot].toString());
         }

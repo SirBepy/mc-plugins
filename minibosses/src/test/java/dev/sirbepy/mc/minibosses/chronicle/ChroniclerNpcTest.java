@@ -17,6 +17,7 @@ import org.mockbukkit.mockbukkit.plugin.PluginMock;
 import java.nio.file.Path;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,5 +52,23 @@ class ChroniclerNpcTest {
 
         assertFalse(leftover.isValid(), "a marked body she does not own is swept");
         assertTrue(bystander.isValid(), "an unmarked entity is left alone");
+    }
+
+    @Test
+    void herSeatHeightIsRememberedAcrossARestartUntilSheStands(@TempDir Path dir) {
+        // MockBukkit cannot spawn her bodies (no loaded entity chunks), so this covers the saved state
+        // that decides whether the guard tick seats her; the mounting itself is checked on a live server.
+        ChroniclerNpc npc = new ChroniclerNpc(plugin, dir.toFile(), Logger.getLogger("chronicler-test"), id -> false);
+        npc.place(new Location(world, 10.5, 64, 10.5));
+
+        npc.sit(0.25);
+        assertTrue(java.nio.file.Files.exists(dir.resolve("chronicler.yml")));
+        assertEquals(0.25, org.bukkit.configuration.file.YamlConfiguration
+                .loadConfiguration(dir.resolve("chronicler.yml").toFile()).getDouble("seat-lift"), 1e-9);
+
+        npc.sit(null);
+        assertFalse(org.bukkit.configuration.file.YamlConfiguration
+                .loadConfiguration(dir.resolve("chronicler.yml").toFile()).contains("seat-lift"),
+                "standing clears the saved seat height");
     }
 }

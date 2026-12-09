@@ -55,6 +55,14 @@ public final class ChronicleCommand {
                             send(c, "The Chronicler is gone.");
                             return Command.SINGLE_SUCCESS;
                         }))
+                        .then(Commands.literal("sit").executes(c -> sit(c, 0.0))
+                                .then(Commands.argument("lift", DoubleArgumentType.doubleArg(-2, 2))
+                                        .executes(c -> sit(c, DoubleArgumentType.getDouble(c, "lift")))))
+                        .then(Commands.literal("stand").executes(c -> {
+                            npc.sit(null);
+                            send(c, "The Chronicler stands.");
+                            return Command.SINGLE_SUCCESS;
+                        }))
                         .then(Commands.literal("status").then(player().executes(this::status)))
                         .then(Commands.literal("stage").then(player()
                                 .then(Commands.argument("stage", IntegerArgumentType.integer(0)).executes(this::setStage))))
@@ -101,6 +109,13 @@ public final class ChronicleCommand {
         npc.place(new Location(world, DoubleArgumentType.getDouble(c, "x"), DoubleArgumentType.getDouble(c, "y"),
                 DoubleArgumentType.getDouble(c, "z"), FloatArgumentType.getFloat(c, "yaw"), 0));
         send(c, "The Chronicler is placed.");
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** Her seat sits {@code lift} blocks above the spot she was placed at; tune it until her legs rest on the cushion. */
+    private int sit(CommandContext<CommandSourceStack> c, double lift) {
+        npc.sit(lift);
+        send(c, "The Chronicler sits (seat " + lift + " above her spot).");
         return Command.SINGLE_SUCCESS;
     }
 
