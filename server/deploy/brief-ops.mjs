@@ -8,6 +8,7 @@
 
 import { randomBytes } from "node:crypto";
 import { ROUND_CAP, isSafeId } from "./brief-requests.mjs";
+import { FirestoreError } from "./brief-firestore.mjs";
 
 export const LINK_BASE = process.env.BRIEF_LINK_BASE || "https://mc.sirbepy.dev/cosmetics/";
 export const itemLink = (k) => `${LINK_BASE}?k=${k}`;
@@ -65,25 +66,54 @@ export function playerKey(name) {
 export async function syncPlayer(client, player, now = new Date()) {
   const key = playerKey(player);
   if (!key) return { synced: false };
-  try {
-    const mine = (await client.listDocs("items")).filter((d) => playerKey(d.data.player) === key);
-    const items = [];
-    for (const d of mine) {
-      const current = Number.isFinite(d.data.currentVersion) ? d.data.currentVersion : 0;
-      const v = current > 0 ? await client.getDoc(`items/${d.id}/versions/${current}`) : null;
-      items.push({
-        name: String(d.data.name ?? ""), status: d.data.status === "approved" ? "approved" : "active",
-        version: current, previewUrl: typeof v?.data.previewUrl === "string" ? v.data.previewUrl : "", building: v?.data.building === true,
-      });
+  // Two syncs for one player can overlap (new-item then version); the loser's precondition fails, and
+  // a re-run reads the winner's data, so one retry leaves the doc current.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const mine = (await client.listDocs("items")).filter((d) => playerKey(d.data.player) === key);
+      const items = [];
+      for (const d of mine) {
+        const current = Number.isFinite(d.data.currentVersion) ? d.data.currentVersion : 0;
+        const v = current > 0 ? await client.getDoc(`items/${d.id}/versions/${current}`) : null;
+        items.push({
+          name: String(d.data.name ?? ""), status: d.data.status === "approved" ? "approved" : "active",
+          version: current, previewUrl: publicPreviewUrl(v?.data.previewUrl), building: v?.data.building === true,
+        });
+      }
+      items.sort((a, b) => a.name.localeCompare(b.name));
+      const existing = await client.getDoc(`players/${key}`);
+      await client.commit([client.updateWrite(`players/${key}`, { player: String(player).trim(), items, updatedAt: now }, existing ? { updateTime: existing.updateTime } : { exists: false })]);
+      return { synced: true, items: items.length };
+    } catch (err) {
+      if (attempt === 1 && err instanceof FirestoreError && err.isPrecondition) continue;
+      console.error(`warning: public player list for ${player} not updated: ${err.message}`);
+      return { synced: false };
     }
-    items.sort((a, b) => a.name.localeCompare(b.name));
-    const existing = await client.getDoc(`players/${key}`);
-    await client.commit([client.updateWrite(`players/${key}`, { player: String(player).trim(), items, updatedAt: now }, existing ? { updateTime: existing.updateTime } : { exists: false })]);
-    return { synced: true, items: items.length };
+  }
+}
+
+/**
+ * A stored previewUrl is safe to publish only if it cannot carry an edit link: the link is
+ * LINK_BASE?k=<secret>, so anything with a k= query or pointing at the builder page is dropped.
+ * Different spellings that share a key (".Bob", "Bob", "bob_") share one public list; names are not
+ * secret, so that is accepted.
+ */
+export function publicPreviewUrl(url) {
+  if (typeof url !== "string") return "";
+  if (/[?&]k=/i.test(url) || url.startsWith(LINK_BASE) || /\/cosmetics\/?(\?|$)/i.test(url)) return "";
+  return url;
+}
+
+/** syncPlayer for the player who owns item k. Never throws, like syncPlayer. */
+async function syncPlayerOfItem(client, k) {
+  let player;
+  try {
+    player = (await client.getDoc(`items/${k}`))?.data.player;
   } catch (err) {
-    console.error(`warning: public player list for ${player} not updated: ${err.message}`);
+    console.error(`warning: public player list for item ${k} not updated: ${err.message}`);
     return { synced: false };
   }
+  return syncPlayer(client, player);
 }
 
 /** Rebuilds every player's public doc (first run after the feature shipped, or after a manual fix). */
@@ -181,7 +211,7 @@ export async function updateVersion(client, k, n, fields) {
   const version = await client.getDoc(`items/${k}/versions/${n}`);
   need(version, `no version ${n} on item ${k}`);
   await client.commit([client.updateWrite(`items/${k}/versions/${n}`, patch, { updateTime: version.updateTime })]);
-  await syncPlayer(client, (await client.getDoc(`items/${k}`))?.data.player);
+  await syncPlayerOfItem(client, k);
   return patch;
 }
 
@@ -203,7 +233,7 @@ export async function markDone(client, k, requestId, now = new Date()) {
     if (version?.data.building) writes.push(client.updateWrite(`items/${k}/versions/${req.data.builtVersion}`, { building: false }, { updateTime: version.updateTime }));
   }
   await client.commit(writes);
-  if (writes.length > 1) await syncPlayer(client, (await client.getDoc(`items/${k}`))?.data.player);
+  if (writes.length > 1) await syncPlayerOfItem(client, k);
 }
 
 /** The player approved the look: the item stops taking versions. */
