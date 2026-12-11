@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import {
   daemonHealth, ensureStateDir, listenerAlertStep, listenerHealth, readJsonOrNull, writeJson,
 } from "./player-claude-events.mjs";
+import { hasCredentials } from "./brief-firestore.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -23,12 +24,14 @@ const repoFlag = args.indexOf("--repo");
 const REPO = repoFlag === -1 ? join(HERE, "..", "..") : resolve(args[repoFlag + 1]);
 const STATE = process.env.PLAYER_CLAUDE_STATE ?? join(REPO, ".for_bepy", "player-claude");
 const DAEMON_ARGS = ["server/deploy/player-claude.mjs", "daemon"];
+const BRIEF_ARGS = ["server/deploy/brief-watch.mjs", "daemon"];
 const SUPERVISOR = join(homedir(), ".claude", "skills", "supervised-run", "sv.ps1");
 // The daemon writes its first heartbeat after one panel request.
 const START_WAIT_MS = 45_000;
 
 const MESSAGES = {
   daemon: ["Player Claude daemon is down", "Restarting it failed. /shenron and /claude go nowhere. Log: .for_bepy/player-claude/watchdog.log"],
+  brief: ["Cosmetic brief poller is down", "Web requests from the cosmetic page are not arriving. Restarting it failed. Log: .for_bepy/player-claude/watchdog.log"],
   listener: ["Player Claude listener is not armed", "Nobody is answering /shenron or /claude. Open the listener chat in Conductor and send: arm the listener"],
 };
 
@@ -58,21 +61,21 @@ function powershell(argv) {
 const firstLine = (r) => (r.stderr || r.stdout || r.error?.message || "").trim().split("\n")[0];
 
 /** Server Supervisor first, so the daemon shows in its dashboard with logs; a bare process if it is not there. */
-function startDaemon() {
+function startDaemon(args = DAEMON_ARGS, label = "daemon") {
   if (existsSync(SUPERVISOR)) {
-    const r = powershell(["-File", SUPERVISOR, "ensure", "-Project", "mc_plugins_tag", "-Root", REPO, "-Cmd", `node ${DAEMON_ARGS.join(" ")}`, "-NoDynamicPort", "-Restart"]);
+    const r = powershell(["-File", SUPERVISOR, "ensure", "-Project", "mc_plugins_tag", "-Root", REPO, "-Cmd", `node ${args.join(" ")}`, "-NoDynamicPort", "-Restart"]);
     if (r.status === 0) {
-      log(`daemon started through Server Supervisor: ${r.stdout.trim()}`);
+      log(`${label} started through Server Supervisor: ${r.stdout.trim()}`);
       return;
     }
     log(`Server Supervisor start failed: ${firstLine(r)}`);
   }
-  const out = openSync(join(STATE, "daemon-fallback.log"), "a");
-  const child = spawn(process.execPath, DAEMON_ARGS, { cwd: REPO, detached: true, stdio: ["ignore", out, out], windowsHide: true });
+  const out = openSync(join(STATE, `${label}-fallback.log`), "a");
+  const child = spawn(process.execPath, args, { cwd: REPO, detached: true, stdio: ["ignore", out, out], windowsHide: true });
   // Unhandled, a failed spawn would kill this pass before it could notify.
-  child.on("error", (err) => log(`daemon spawn failed: ${err.message}`));
+  child.on("error", (err) => log(`${label} spawn failed: ${err.message}`));
   child.unref();
-  log(`daemon started without a supervisor, pid ${child.pid}`);
+  log(`${label} started without a supervisor, pid ${child.pid}`);
 }
 
 function notify(part) {
@@ -95,6 +98,27 @@ async function checkDaemon() {
   notify("daemon");
 }
 
+// The brief poller (web requests from the cosmetic page) runs only where its Firebase key file is.
+// No key: nothing to restart and nothing to say.
+async function checkBriefWatch() {
+  if (!hasCredentials()) return;
+  const alive = () => {
+    const d = readJsonOrNull(join(STATE, "brief-watch.json"));
+    return daemonHealth(d, Date.now()).ok && isAlive(d.pid);
+  };
+  if (alive()) return;
+  log("brief watcher is not running; starting it");
+  startDaemon(BRIEF_ARGS, "brief-watch");
+  for (const end = Date.now() + START_WAIT_MS; Date.now() < end; ) {
+    await sleep(1000);
+    if (alive()) {
+      log("brief watcher is back");
+      return;
+    }
+  }
+  notify("brief");
+}
+
 function checkListener() {
   const waiter = readJsonOrNull(join(STATE, "waiter.json"));
   const health = listenerHealth(waiter, Date.now());
@@ -112,6 +136,10 @@ if (!existsSync(join(STATE, "watchdog.off"))) {
     await checkDaemon().catch((err) => {
       log(`daemon check failed: ${err.stack}`);
       notify("daemon");
+    });
+    await checkBriefWatch().catch((err) => {
+      log(`brief watcher check failed: ${err.stack}`);
+      notify("brief");
     });
     checkListener();
   } catch (err) {

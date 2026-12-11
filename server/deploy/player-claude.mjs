@@ -15,6 +15,7 @@
 
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { hasCredentials } from "./brief-firestore.mjs";
 import { PANEL, api, serverIdentifier, filesContents, cmdConsole, wait as sleep } from "./kinetic.mjs";
 import {
   appendEvents, cosmeticFromConsole, cosmeticFromLogLine, daemonHealth, ensureStateDir, formatEvent,
@@ -32,6 +33,8 @@ const files = {
   cosmeticSeen: join(STATE, "cosmetic-seen.json"),
   waiter: join(STATE, "waiter.json"),
   waiterOwner: join(STATE, "waiter-owner.json"),
+  briefWatch: join(STATE, "brief-watch.json"),
+  briefDownNoted: join(STATE, "brief-down-noted.json"),
 };
 
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -241,6 +244,21 @@ function isAlive(pid) {
 }
 
 const WAITER_BEAT_MS = 5_000;
+// Web requests only matter when the brief poller is set up (key file present) and has run before.
+// Reported at most every 30 minutes, so a poller that cannot come back does not make `wait` return in a loop.
+const BRIEF_DOWN_REPEAT_MS = 30 * 60_000;
+
+function briefWatchDown() {
+  if (!hasCredentials()) return null;
+  const beat = readJsonOrNull(files.briefWatch);
+  if (!beat) return null;
+  const health = daemonHealth(beat, Date.now());
+  if (health.ok) return null;
+  const noted = readJsonOrNull(files.briefDownNoted);
+  if (noted && Date.now() - noted.at < BRIEF_DOWN_REPEAT_MS) return null;
+  writeJson(files.briefDownNoted, { at: Date.now() });
+  return `${health.reason}: web requests from the cosmetic brief are not arriving; start it with node server/deploy/player-claude-watchdog.mjs`;
+}
 
 async function wait() {
   ensureStateDir(STATE);
@@ -266,6 +284,11 @@ async function wait() {
       console.log(`DAEMON ${health.reason}`);
       return;
     }
+    const briefDown = briefWatchDown();
+    if (briefDown) {
+      console.log(`DAEMON brief watcher ${briefDown}`);
+      return;
+    }
     // A local file check, not a panel request: the daemon is what talks to live.
     await sleep(1000);
   }
@@ -280,6 +303,8 @@ function status() {
   console.log(`inbox cursor: ${readJsonOrNull(files.cursor)?.lines ?? "not seeded"} lines`);
   const listener = listenerHealth(readJsonOrNull(files.waiter), Date.now());
   console.log(`listener: ${listener.ok ? "armed" : listener.reason}`);
+  const brief = daemonHealth(readJsonOrNull(files.briefWatch), Date.now());
+  console.log(`brief watcher: ${hasCredentials() ? (brief.ok ? "running" : brief.reason) : "off (no Firebase key file)"}`);
 }
 
 const sub = process.argv[2];

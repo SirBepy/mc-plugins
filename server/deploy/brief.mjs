@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// The listener's way back to the cosmetic brief page (docs/player-claude.md "Web requests").
+//
+//   node server/deploy/brief.mjs new-item <player> <name> [--spec JSON]
+//       creates an item and prints its secret link
+//   node server/deploy/brief.mjs show <k>
+//   node server/deploy/brief.mjs version <k> --note "..." [--preview-url URL] [--spec JSON] [--building] [--request <id>]
+//       next version; --request counts a round (cap 5), without it the version is free (v1)
+//   node server/deploy/brief.mjs update-version <k> <n> [--note ..] [--preview-url ..] [--spec JSON] [--building | --done-building]
+//   node server/deploy/brief.mjs done <k> <requestId>
+//   node server/deploy/brief.mjs approve <k>
+//
+// Needs the Firebase service-account key (brief-firestore.mjs). Output is one JSON object.
+
+import { parseArgs } from "node:util";
+import { clientFromKeyFile } from "./brief-firestore.mjs";
+import { BriefError, addVersion, approveItem, itemLink, markDone, newItem, showItem, updateVersion } from "./brief-ops.mjs";
+
+const USAGE = "usage: node server/deploy/brief.mjs new-item|show|version|update-version|done|approve ...";
+
+function json(text, flag) {
+  if (text === undefined) return undefined;
+  try {
+    const v = JSON.parse(text);
+    if (v && typeof v === "object" && !Array.isArray(v)) return v;
+  } catch {
+    /* falls through */
+  }
+  throw new BriefError(`${flag} must be a JSON object`);
+}
+
+async function main(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      spec: { type: "string" }, note: { type: "string" }, "preview-url": { type: "string" },
+      building: { type: "boolean" }, "done-building": { type: "boolean" }, request: { type: "string" },
+    },
+  });
+  const [cmd, ...pos] = positionals;
+  // --building sets the flag, --done-building clears it (update-version); neither leaves it alone.
+  const buildingFlag = values.building ? true : values["done-building"] ? false : undefined;
+  const client = clientFromKeyFile();
+  switch (cmd) {
+    case "new-item": {
+      if (pos.length !== 2) throw new BriefError("new-item <player> <name> [--spec JSON]");
+      return newItem(client, { player: pos[0], name: pos[1], spec: json(values.spec, "--spec") });
+    }
+    case "show":
+      return showItem(client, pos[0]);
+    case "version": {
+      const r = await addVersion(client, pos[0], {
+        note: values.note, previewUrl: values["preview-url"], spec: json(values.spec, "--spec"),
+        building: buildingFlag ?? false, requestId: values.request ?? null,
+      });
+      return { ...r, link: itemLink(pos[0]) };
+    }
+    case "update-version":
+      return updateVersion(client, pos[0], Number(pos[1]), {
+        note: values.note, previewUrl: values["preview-url"], spec: json(values.spec, "--spec"), building: buildingFlag,
+      });
+    case "done":
+      await markDone(client, pos[0], pos[1]);
+      return { done: pos[1] };
+    case "approve":
+      await approveItem(client, pos[0]);
+      return { approved: pos[0] };
+    default:
+      throw new BriefError(USAGE);
+  }
+}
+
+try {
+  console.log(JSON.stringify(await main(process.argv.slice(2))));
+} catch (err) {
+  console.error(err.message);
+  process.exit(err instanceof BriefError ? 2 : 1);
+}

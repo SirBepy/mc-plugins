@@ -17,6 +17,8 @@ server/dist/
 server/local/
 server/pregen/
 server/secrets.properties
+# Firebase service-account key for the cosmetic brief poller (server/deploy/brief-firestore.mjs).
+server/brief-firebase-key.json
 server/bundle/
 **/key.pem
 

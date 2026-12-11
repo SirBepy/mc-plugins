@@ -1,0 +1,99 @@
+// What the listener writes back to the cosmetic brief: new items, versions, request results, approval.
+// Every function takes the Firestore client from brief-firestore.mjs so brief-ops.test.mjs runs on a
+// fake. The 5-round cap lives here, not on the page, so a page bug cannot grant a sixth round.
+//
+// Rounds: v1 is Claude's first build and is free. Each version built from a player's request counts
+// one round (`rounds` on the item); at ROUND_CAP the next one is refused.
+
+import { randomBytes } from "node:crypto";
+import { ROUND_CAP, isSafeId } from "./brief-requests.mjs";
+
+export const LINK_BASE = process.env.BRIEF_LINK_BASE || "https://mc.sirbepy.dev/cosmetics/";
+export const itemLink = (k) => `${LINK_BASE}?k=${k}`;
+
+export class BriefError extends Error {}
+
+const need = (cond, msg) => {
+  if (!cond) throw new BriefError(msg);
+};
+
+const requireKey = (k) => need(isSafeId(k), `item key ${JSON.stringify(k)} is not a valid key`);
+
+async function loadItem(client, k) {
+  requireKey(k);
+  const doc = await client.getDoc(`items/${k}`);
+  need(doc, `no item ${k}`);
+  return doc;
+}
+
+/** A new item for a player, with a secret random key. Returns {k, link}. */
+export async function newItem(client, { player, name, spec = {}, now = new Date() }) {
+  need(typeof player === "string" && player.trim(), "player is required");
+  need(typeof name === "string" && name.trim(), "name is required");
+  const k = randomBytes(16).toString("base64url");
+  await client.commit([
+    client.updateWrite(`items/${k}`, {
+      name: name.trim(), player: player.trim(), status: "active", rounds: 0,
+      claudeSpec: spec, tweaks: spec, currentVersion: 0, createdAt: now,
+    }, { exists: false }),
+  ]);
+  return { k, link: itemLink(k) };
+}
+
+/**
+ * The next version of an item. `requestId` marks it as a round (counts toward the cap); without it
+ * the version is a free build such as v1. The version and the item's currentVersion/rounds are one
+ * atomic commit, so two builds racing cannot both take the same number.
+ * `spec` also becomes the item's claudeSpec: the page shows what Claude's build looks like.
+ */
+export async function addVersion(client, k, { note = "", previewUrl = "", spec = {}, building = false, requestId = null, now = new Date() }) {
+  const item = await loadItem(client, k);
+  need(item.data.status !== "approved", `item ${k} is approved; no more versions`);
+  const rounds = Number.isFinite(item.data.rounds) ? item.data.rounds : 0;
+  const counts = requestId !== null;
+  if (counts) need(isSafeId(requestId), `request id ${JSON.stringify(requestId)} is not valid`);
+  need(!counts || rounds < ROUND_CAP, `round cap reached (${rounds}/${ROUND_CAP}): tell the player this item is out of rounds`);
+  const n = (Number.isFinite(item.data.currentVersion) ? item.data.currentVersion : 0) + 1;
+  const itemUpdate = { currentVersion: n, claudeSpec: spec, ...(counts ? { rounds: rounds + 1 } : {}) };
+  await client.commit([
+    client.updateWrite(`items/${k}/versions/${n}`, { n, note, previewUrl, spec, building, createdAt: now }, { exists: false }),
+    client.updateWrite(`items/${k}`, itemUpdate, { updateTime: item.updateTime }),
+  ]);
+  return { n, rounds: counts ? rounds + 1 : rounds };
+}
+
+/** Patches an existing version, typically previewUrl + building:false once the preview is pushed. */
+export async function updateVersion(client, k, n, fields) {
+  requireKey(k);
+  need(Number.isInteger(n) && n > 0, "version number must be a positive integer");
+  const allowed = ["note", "previewUrl", "spec", "building"];
+  const patch = Object.fromEntries(Object.entries(fields).filter(([key, v]) => allowed.includes(key) && v !== undefined));
+  need(Object.keys(patch).length > 0, `nothing to update (allowed: ${allowed.join(", ")})`);
+  const version = await client.getDoc(`items/${k}/versions/${n}`);
+  need(version, `no version ${n} on item ${k}`);
+  await client.commit([client.updateWrite(`items/${k}/versions/${n}`, patch, { updateTime: version.updateTime })]);
+  return patch;
+}
+
+/** Marks a picked request done. A request still pending (never picked) is refused: nobody saw it. */
+export async function markDone(client, k, requestId, now = new Date()) {
+  requireKey(k);
+  need(isSafeId(requestId), `request id ${JSON.stringify(requestId)} is not valid`);
+  const req = await client.getDoc(`items/${k}/requests/${requestId}`);
+  need(req, `no request ${requestId} on item ${k}`);
+  need(req.data.status === "picked", `request is ${req.data.status}, expected picked`);
+  await client.commit([client.updateWrite(`items/${k}/requests/${requestId}`, { status: "done", doneAt: now }, { updateTime: req.updateTime })]);
+}
+
+/** The player approved the look: the item stops taking versions. */
+export async function approveItem(client, k) {
+  const item = await loadItem(client, k);
+  await client.commit([client.updateWrite(`items/${k}`, { status: "approved" }, { updateTime: item.updateTime })]);
+}
+
+/** The item with its versions, for the listener to read before building. */
+export async function showItem(client, k) {
+  const item = await loadItem(client, k);
+  const versions = (await client.listDocs(`items/${k}/versions`)).map((v) => v.data).sort((a, b) => a.n - b.n);
+  return { k, link: itemLink(k), ...item.data, versions };
+}
