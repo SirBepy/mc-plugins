@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import { createVerify, generateKeyPairSync } from "node:crypto";
 import { createFakeFirestore } from "./brief-fake-firestore.mjs";
 import { BriefError, addVersion, approveItem, markDone, newItem, showItem, updateVersion } from "./brief-ops.mjs";
+import { ROUND_CAP } from "./brief-requests.mjs";
 import { FirestoreError, createClient, signAssertion, tokenSource } from "./brief-firestore.mjs";
 
-const spec = { size: 1, h: 0, t: 0, main: "#aa0000", trim: "#ffd700" };
+const spec = { size: 100, h: 0, t: 0, main: "#aa0000", trim: "#ffd700" };
 
 async function withItem(over = {}) {
   const fake = createFakeFirestore();
@@ -34,9 +35,9 @@ test("the first version is free; a version built from a request counts one round
   const fake = await withItem();
   seedPicked(fake, "r1");
   assert.deepEqual(await addVersion(fake.client, "k1", { note: "first", previewUrl: "https://x/1", spec }), { n: 1, rounds: 0 });
-  assert.deepEqual(await addVersion(fake.client, "k1", { note: "bigger", spec: { ...spec, size: 1.2 }, building: true, requestId: "r1" }), { n: 2, rounds: 1 });
+  assert.deepEqual(await addVersion(fake.client, "k1", { note: "bigger", spec: { ...spec, size: 120 }, building: true, requestId: "r1" }), { n: 2, rounds: 1 });
   const item = fake.get("items/k1");
-  assert.deepEqual([item.currentVersion, item.rounds, item.claudeSpec.size], [2, 1, 1.2]);
+  assert.deepEqual([item.currentVersion, item.rounds, item.claudeSpec.size], [2, 1, 120]);
   const v2 = fake.get("items/k1/versions/2");
   assert.deepEqual([v2.n, v2.note, v2.building, v2.previewUrl], [2, "bigger", true, ""]);
   assert.equal(fake.get("items/k1/requests/r1").builtVersion, 2);
@@ -47,28 +48,28 @@ test("an item made without a spec gets its tweaks from the first full spec, so A
   await addVersion(fake.client, "k1", { note: "first", spec });
   assert.deepEqual(fake.get("items/k1").tweaks, spec);
   // A player's own tweaks are never overwritten by a later build.
-  const mine = { ...spec, size: 1.4 };
+  const mine = { ...spec, size: 140 };
   const kept = await withItem({ tweaks: mine, currentVersion: 1 });
   seedPicked(kept, "r1");
   await addVersion(kept.client, "k1", { note: "next", spec, requestId: "r1" });
   assert.deepEqual(kept.get("items/k1").tweaks, mine);
   // A partial spec cannot seed tweaks the rules would reject anyway.
   const partial = await withItem({ tweaks: {} });
-  await addVersion(partial.client, "k1", { note: "first", spec: { size: 1 } });
+  await addVersion(partial.client, "k1", { note: "first", spec: { size: 100 } });
   assert.deepEqual(partial.get("items/k1").tweaks, {});
 });
 
-test("the sixth round is refused and nothing is written", async () => {
-  const fake = await withItem({ rounds: 5, currentVersion: 6 });
+test("a round past the cap is refused and nothing is written", async () => {
+  const fake = await withItem({ rounds: ROUND_CAP, currentVersion: ROUND_CAP + 1 });
   seedPicked(fake, "r9");
   await assert.rejects(addVersion(fake.client, "k1", { note: "more", requestId: "r9" }), /round cap reached/);
-  assert.equal(fake.get("items/k1/versions/7"), undefined);
-  assert.equal(fake.get("items/k1").currentVersion, 6);
+  assert.equal(fake.get(`items/k1/versions/${ROUND_CAP + 2}`), undefined);
+  assert.equal(fake.get("items/k1").currentVersion, ROUND_CAP + 1);
   assert.equal(fake.get("items/k1/requests/r9").builtVersion, undefined);
 });
 
 test("the cap cannot be skipped by leaving the request off, or by reusing or faking a request", async () => {
-  const fake = await withItem({ rounds: 5, currentVersion: 6 });
+  const fake = await withItem({ rounds: ROUND_CAP, currentVersion: ROUND_CAP + 1 });
   await assert.rejects(addVersion(fake.client, "k1", { note: "free" }), /must answer a player request/);
   await assert.rejects(addVersion(fake.client, "k1", { note: "x", requestId: "ghost" }), /round cap reached|no request/);
   const open = await withItem({ rounds: 1, currentVersion: 2 });
@@ -121,6 +122,34 @@ test("done only closes a request that was picked", async () => {
   await markDone(fake.client, "k1", "r1");
   assert.equal(fake.get("items/k1/requests/r1").status, "done");
   assert.equal(fake.get("items/k1/requests/r1").text, "t");
+});
+
+test("done also clears the building flag of the version the request produced", async () => {
+  const fake = await withItem({ currentVersion: 2 });
+  fake.seed("items/k1/versions/2", { n: 2, building: true });
+  fake.seed("items/k1/requests/r1", { text: "t", status: "picked", builtVersion: 2 });
+  await markDone(fake.client, "k1", "r1");
+  assert.equal(fake.get("items/k1/versions/2").building, false);
+  assert.equal(fake.get("items/k1/requests/r1").status, "done");
+});
+
+test("a spec outside the page's ranges is refused before anything is written", async () => {
+  const fake = await withItem();
+  for (const bad of [{ ...spec, size: 1 }, { ...spec, size: 200 }, { ...spec, h: 50 }, { ...spec, t: -40 }, { ...spec, main: "red" }, { ...spec, trim: "#fff" }]) {
+    await assert.rejects(addVersion(fake.client, "k1", { note: "x", spec: bad }), /spec\./);
+    await assert.rejects(newItem(fake.client, { player: "ImMijo", name: "x", spec: bad }), /spec\./);
+  }
+  assert.equal(fake.get("items/k1/versions/1"), undefined);
+  await assert.rejects(updateVersion(fake.client, "k1", 1, { spec: { size: 1 } }), /spec\.size/);
+});
+
+test("a version can name its 3D model, and a junk model id is refused", async () => {
+  const fake = await withItem();
+  await addVersion(fake.client, "k1", { note: "first", spec, model: "samurai-chestplate-lacing" });
+  assert.equal(fake.get("items/k1/versions/1").model, "samurai-chestplate-lacing");
+  await updateVersion(fake.client, "k1", 1, { model: "samurai-kabuto" });
+  assert.equal(fake.get("items/k1/versions/1").model, "samurai-kabuto");
+  await assert.rejects(updateVersion(fake.client, "k1", 1, { model: "../x" }), /model must be/);
 });
 
 test("keys that could escape the item path are refused", async () => {

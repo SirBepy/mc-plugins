@@ -1,6 +1,6 @@
 // What the listener writes back to the cosmetic brief: new items, versions, request results, approval.
 // Every function takes the Firestore client from brief-firestore.mjs so brief-ops.test.mjs runs on a
-// fake. The 5-round cap lives here, not on the page, so a page bug cannot grant a sixth round.
+// fake. The round cap (ROUND_CAP) lives here, not on the page, so a page bug cannot grant an extra round.
 //
 // Rounds: v1 is Claude's first build and is free. Every later version must answer a picked request
 // (it records builtVersion on that request, so one request makes one version) and counts one round
@@ -13,6 +13,30 @@ export const LINK_BASE = process.env.BRIEF_LINK_BASE || "https://mc.sirbepy.dev/
 export const itemLink = (k) => `${LINK_BASE}?k=${k}`;
 
 const SPEC_KEYS = ["size", "h", "t", "main", "trim"];
+// The page's Approve is checked by firestore.rules against the stored tweaks, so a spec outside these
+// ranges (size is a percent: 100, not 1) would make Approve fail with a 403 the player cannot explain.
+const SPEC_RANGES = { size: [50, 150], h: [-20, 20], t: [-30, 30] };
+
+/**
+ * Which 3D model the page draws for a version (the ids in the site's cosmetics/models/, e.g.
+ * samurai-kabuto, samurai-chestplate-shogun). Optional: the page guesses from the item name.
+ */
+function checkModel(model) {
+  need(model === undefined || (typeof model === "string" && /^[a-z0-9-]{1,40}$/.test(model)), "model must be a model id like samurai-kabuto");
+}
+
+/** Throws on a spec the page and its rules would reject. Missing keys are allowed (partial specs). */
+export function checkSpec(spec) {
+  need(spec && typeof spec === "object" && !Array.isArray(spec), "spec must be an object");
+  for (const [key, [lo, hi]] of Object.entries(SPEC_RANGES)) {
+    if (spec[key] === undefined) continue;
+    need(Number.isFinite(spec[key]) && spec[key] >= lo && spec[key] <= hi, `spec.${key} must be a number from ${lo} to ${hi} (size is a percent: 100 is normal)`);
+  }
+  for (const key of ["main", "trim"]) {
+    if (spec[key] === undefined) continue;
+    need(typeof spec[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(spec[key]), `spec.${key} must be a #rrggbb colour`);
+  }
+}
 
 export class BriefError extends Error {}
 
@@ -33,6 +57,7 @@ async function loadItem(client, k) {
 export async function newItem(client, { player, name, spec = {}, now = new Date() }) {
   need(typeof player === "string" && player.trim(), "player is required");
   need(typeof name === "string" && name.trim(), "name is required");
+  checkSpec(spec);
   const k = randomBytes(16).toString("base64url");
   await client.commit([
     client.updateWrite(`items/${k}`, {
@@ -49,7 +74,9 @@ export async function newItem(client, { player, name, spec = {}, now = new Date(
  * atomic commit, so two builds racing cannot both take the same number.
  * `spec` also becomes the item's claudeSpec: the page shows what Claude's build looks like.
  */
-export async function addVersion(client, k, { note = "", previewUrl = "", spec = {}, building = false, requestId = null, now = new Date() }) {
+export async function addVersion(client, k, { note = "", previewUrl = "", spec = {}, building = false, requestId = null, model, now = new Date() }) {
+  checkSpec(spec);
+  checkModel(model);
   const item = await loadItem(client, k);
   need(item.data.status !== "approved", `item ${k} is approved; no more versions`);
   const rounds = Number.isFinite(item.data.rounds) ? item.data.rounds : 0;
@@ -74,7 +101,7 @@ export async function addVersion(client, k, { note = "", previewUrl = "", spec =
   // full spec seeds them; a player's own tweaks are never overwritten.
   const seedTweaks = !SPEC_KEYS.every((key) => item.data.tweaks?.[key] !== undefined) && SPEC_KEYS.every((key) => spec[key] !== undefined);
   await client.commit([
-    client.updateWrite(`items/${k}/versions/${n}`, { n, note, previewUrl, spec, building, createdAt: now }, { exists: false }),
+    client.updateWrite(`items/${k}/versions/${n}`, { n, note, previewUrl, spec, building, ...(model ? { model } : {}), createdAt: now }, { exists: false }),
     client.updateWrite(`items/${k}`, { currentVersion: n, claudeSpec: spec, ...(seedTweaks ? { tweaks: spec } : {}), ...(counts ? { rounds: rounds + 1 } : {}) }, { updateTime: item.updateTime }),
     ...writes.map((w) => client.updateWrite(w.path, w.data, w.pre)),
   ]);
@@ -85,23 +112,35 @@ export async function addVersion(client, k, { note = "", previewUrl = "", spec =
 export async function updateVersion(client, k, n, fields) {
   requireKey(k);
   need(Number.isInteger(n) && n > 0, "version number must be a positive integer");
-  const allowed = ["note", "previewUrl", "spec", "building"];
+  const allowed = ["note", "previewUrl", "spec", "building", "model"];
   const patch = Object.fromEntries(Object.entries(fields).filter(([key, v]) => allowed.includes(key) && v !== undefined));
   need(Object.keys(patch).length > 0, `nothing to update (allowed: ${allowed.join(", ")})`);
+  if (patch.spec !== undefined) checkSpec(patch.spec);
+  checkModel(patch.model);
   const version = await client.getDoc(`items/${k}/versions/${n}`);
   need(version, `no version ${n} on item ${k}`);
   await client.commit([client.updateWrite(`items/${k}/versions/${n}`, patch, { updateTime: version.updateTime })]);
   return patch;
 }
 
-/** Marks a picked request done. A request still pending (never picked) is refused: nobody saw it. */
+/**
+ * Marks a picked request done. A request still pending (never picked) is refused: nobody saw it.
+ * The version it produced stops building in the same commit: the page shows "Claude is building" for
+ * as long as the flag is set, and a build that is done must never leave it on (a stale flag on v1 made
+ * the page say "still building" for finished work).
+ */
 export async function markDone(client, k, requestId, now = new Date()) {
   requireKey(k);
   need(isSafeId(requestId), `request id ${JSON.stringify(requestId)} is not valid`);
   const req = await client.getDoc(`items/${k}/requests/${requestId}`);
   need(req, `no request ${requestId} on item ${k}`);
   need(req.data.status === "picked", `request is ${req.data.status}, expected picked`);
-  await client.commit([client.updateWrite(`items/${k}/requests/${requestId}`, { status: "done", doneAt: now }, { updateTime: req.updateTime })]);
+  const writes = [client.updateWrite(`items/${k}/requests/${requestId}`, { status: "done", doneAt: now }, { updateTime: req.updateTime })];
+  if (Number.isInteger(req.data.builtVersion)) {
+    const version = await client.getDoc(`items/${k}/versions/${req.data.builtVersion}`);
+    if (version?.data.building) writes.push(client.updateWrite(`items/${k}/versions/${req.data.builtVersion}`, { building: false }, { updateTime: version.updateTime }));
+  }
+  await client.commit(writes);
 }
 
 /** The player approved the look: the item stops taking versions. */

@@ -4,10 +4,12 @@
 //   node server/deploy/brief.mjs new-item <player> <name> [--spec JSON]
 //       creates an item and prints its secret link
 //   node server/deploy/brief.mjs show <k>
-//   node server/deploy/brief.mjs version <k> --note "..." [--preview-url URL] [--spec JSON] [--building] [--request <id>]
+//   node server/deploy/brief.mjs version <k> --note "..." [--preview-url URL] [--spec JSON] [--building] [--request <id>] [--model <id>]
 //       next version. The first one (v1) needs no request and is free; every later one needs --request
-//       <id> of a picked request, counts a round (cap 5) and uses that request up
-//   node server/deploy/brief.mjs update-version <k> <n> [--note ..] [--preview-url ..] [--spec JSON] [--building | --done-building]
+//       <id> of a picked request, counts a round (cap 8) and uses that request up. --spec is
+//       {size 50..150 (percent), h -20..20, t -30..30, main "#rrggbb", trim "#rrggbb"}.
+//       --model names the page's 3D model (samurai-kabuto, samurai-chestplate-shogun, samurai-chestplate-lacing)
+//   node server/deploy/brief.mjs update-version <k> <n> [--note ..] [--preview-url ..] [--spec JSON] [--model <id>] [--building | --done-building]
 //   node server/deploy/brief.mjs done <k> <requestId>
 //   node server/deploy/brief.mjs approve <k>
 //
@@ -36,7 +38,7 @@ async function main(argv) {
     allowPositionals: true,
     options: {
       spec: { type: "string" }, note: { type: "string" }, "preview-url": { type: "string" },
-      building: { type: "boolean" }, "done-building": { type: "boolean" }, request: { type: "string" },
+      building: { type: "boolean" }, "done-building": { type: "boolean" }, request: { type: "string" }, model: { type: "string" },
     },
   });
   const [cmd, ...pos] = positionals;
@@ -53,13 +55,13 @@ async function main(argv) {
     case "version": {
       const r = await addVersion(client, pos[0], {
         note: values.note, previewUrl: values["preview-url"], spec: json(values.spec, "--spec"),
-        building: buildingFlag ?? false, requestId: values.request ?? null,
+        building: buildingFlag ?? false, requestId: values.request ?? null, model: values.model,
       });
       return { ...r, link: itemLink(pos[0]) };
     }
     case "update-version":
       return updateVersion(client, pos[0], Number(pos[1]), {
-        note: values.note, previewUrl: values["preview-url"], spec: json(values.spec, "--spec"), building: buildingFlag,
+        note: values.note, previewUrl: values["preview-url"], spec: json(values.spec, "--spec"), building: buildingFlag, model: values.model,
       });
     case "done":
       await markDone(client, pos[0], pos[1]);

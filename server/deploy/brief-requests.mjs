@@ -17,7 +17,9 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSyn
 import { join } from "node:path";
 import { readJsonOrNull, writeJson } from "./player-claude-events.mjs";
 
-export const ROUND_CAP = 5;
+// Same number as MAX_ROUNDS in the site's cosmetics/logic.js and the round check in firebase/firestore.rules.
+// The page only recommends 5 rounds; 8 is the hard stop.
+export const ROUND_CAP = 8;
 export const MAX_IMAGES = 5;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 export const MAX_TEXT = 4000;
@@ -151,6 +153,7 @@ export function briefEvent(record) {
     revision: record.revision,
     fromVersion: record.fromVersion,
     round: Math.min(record.rounds + 1, ROUND_CAP),
+    cap: ROUND_CAP,
     capReached: record.capReached,
     approve: record.approve,
     text: record.text,

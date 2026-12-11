@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFakeFirestore } from "./brief-fake-firestore.mjs";
 import { pollOnce } from "./brief-poll.mjs";
-import { briefDir, decodeDataUrl, markClaiming, parseRequest, saveRequest } from "./brief-requests.mjs";
+import { ROUND_CAP, briefDir, decodeDataUrl, markClaiming, parseRequest, saveRequest } from "./brief-requests.mjs";
 import { formatEvent, takeNewEvents, ensureStateDir } from "./player-claude-events.mjs";
 import { decodeFields, encodeFields } from "./brief-firestore.mjs";
 
@@ -213,7 +213,7 @@ test("the listener's wait reads brief events the same way it reads the others", 
     await t.run();
     const [e] = takeNewEvents(t.stateDir);
     assert.equal(e.type, "brief");
-    assert.match(formatEvent(e), /^BRIEF player="ImMijo" item="Red helm" \(k=k1\) request=r1 from v2 round 2\/5:/);
+    assert.match(formatEvent(e), /^BRIEF player="ImMijo" item="Red helm" \(k=k1\) request=r1 from v2 round 2\/8:/);
     assert.deepEqual(takeNewEvents(t.stateDir), []);
   } finally {
     t.done();
@@ -241,12 +241,12 @@ test("player text can not break out of its quoted data in the event line", async
 test("the event says when the item is out of rounds", async () => {
   const t = setup();
   try {
-    t.fake.seed("items/k1", { name: "Helm", player: "ImMijo", status: "active", rounds: 5 });
+    t.fake.seed("items/k1", { name: "Helm", player: "ImMijo", status: "active", rounds: ROUND_CAP });
     t.fake.seed("items/k1/requests/r1", request());
     await t.run();
     const [e] = t.events();
     assert.equal(e.capReached, true);
-    assert.equal(e.round, 5);
+    assert.equal(e.round, ROUND_CAP);
     assert.match(formatEvent(e), /\[ROUND CAP REACHED\]/);
   } finally {
     t.done();
