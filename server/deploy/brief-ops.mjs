@@ -28,6 +28,8 @@ function checkModel(model) {
 /** Throws on a spec the page and its rules would reject. Missing keys are allowed (partial specs). */
 export function checkSpec(spec) {
   need(spec && typeof spec === "object" && !Array.isArray(spec), "spec must be an object");
+  // The rules allow exactly these five keys on tweaks, so an extra one would 403 the player's Approve.
+  for (const key of Object.keys(spec)) need(SPEC_KEYS.includes(key), `spec.${key} is not a spec key (allowed: ${SPEC_KEYS.join(", ")})`);
   for (const [key, [lo, hi]] of Object.entries(SPEC_RANGES)) {
     if (spec[key] === undefined) continue;
     need(Number.isFinite(spec[key]) && spec[key] >= lo && spec[key] <= hi, `spec.${key} must be a number from ${lo} to ${hi} (size is a percent: 100 is normal)`);
@@ -58,11 +60,14 @@ export async function newItem(client, { player, name, spec = {}, now = new Date(
   need(typeof player === "string" && player.trim(), "player is required");
   need(typeof name === "string" && name.trim(), "name is required");
   checkSpec(spec);
+  // Stored tweaks must be a full spec or empty: the rules validate the stored copy on Approve, and the
+  // first full `version --spec` seeds an empty one (see addVersion).
+  const stored = SPEC_KEYS.every((key) => spec[key] !== undefined) ? spec : {};
   const k = randomBytes(16).toString("base64url");
   await client.commit([
     client.updateWrite(`items/${k}`, {
       name: name.trim(), player: player.trim(), status: "active", rounds: 0,
-      claudeSpec: spec, tweaks: spec, currentVersion: 0, createdAt: now,
+      claudeSpec: stored, tweaks: stored, currentVersion: 0, createdAt: now,
     }, { exists: false }),
   ]);
   return { k, link: itemLink(k) };
@@ -116,6 +121,7 @@ export async function updateVersion(client, k, n, fields) {
   const patch = Object.fromEntries(Object.entries(fields).filter(([key, v]) => allowed.includes(key) && v !== undefined));
   need(Object.keys(patch).length > 0, `nothing to update (allowed: ${allowed.join(", ")})`);
   if (patch.spec !== undefined) checkSpec(patch.spec);
+  need(patch.building === undefined || typeof patch.building === "boolean", "building must be true or false");
   checkModel(patch.model);
   const version = await client.getDoc(`items/${k}/versions/${n}`);
   need(version, `no version ${n} on item ${k}`);

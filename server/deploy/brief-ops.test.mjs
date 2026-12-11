@@ -143,6 +143,15 @@ test("a spec outside the page's ranges is refused before anything is written", a
   await assert.rejects(updateVersion(fake.client, "k1", 1, { spec: { size: 1 } }), /spec\.size/);
 });
 
+test("unknown spec keys and a partial item spec cannot strand the page's Approve", async () => {
+  const fake = await withItem();
+  await assert.rejects(addVersion(fake.client, "k1", { note: "x", spec: { ...spec, foo: 1 } }), /spec\.foo/);
+  await assert.rejects(updateVersion(fake.client, "k1", 1, { building: "false" }), /building must be/);
+  const made = await newItem(fake.client, { player: "ImMijo", name: "Helm", spec: { size: 100 } });
+  assert.deepEqual(fake.get(`items/${made.k}`).tweaks, {});
+  assert.deepEqual(fake.get(`items/${made.k}`).claudeSpec, {});
+});
+
 test("a version can name its 3D model, and a junk model id is refused", async () => {
   const fake = await withItem();
   await addVersion(fake.client, "k1", { note: "first", spec, model: "samurai-chestplate-lacing" });
