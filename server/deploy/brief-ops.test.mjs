@@ -28,23 +28,42 @@ test("a new item gets a secret key, the starting spec and a link", async () => {
   await assert.rejects(newItem(fake.client, { player: "", name: "x" }), BriefError);
 });
 
+const seedPicked = (fake, id, extra = {}) => fake.seed(`items/k1/requests/${id}`, { text: "t", status: "picked", pickedAt: new Date(), ...extra });
+
 test("the first version is free; a version built from a request counts one round", async () => {
   const fake = await withItem();
+  seedPicked(fake, "r1");
   assert.deepEqual(await addVersion(fake.client, "k1", { note: "first", previewUrl: "https://x/1", spec }), { n: 1, rounds: 0 });
   assert.deepEqual(await addVersion(fake.client, "k1", { note: "bigger", spec: { ...spec, size: 1.2 }, building: true, requestId: "r1" }), { n: 2, rounds: 1 });
   const item = fake.get("items/k1");
   assert.deepEqual([item.currentVersion, item.rounds, item.claudeSpec.size], [2, 1, 1.2]);
   const v2 = fake.get("items/k1/versions/2");
   assert.deepEqual([v2.n, v2.note, v2.building, v2.previewUrl], [2, "bigger", true, ""]);
+  assert.equal(fake.get("items/k1/requests/r1").builtVersion, 2);
 });
 
 test("the sixth round is refused and nothing is written", async () => {
   const fake = await withItem({ rounds: 5, currentVersion: 6 });
+  seedPicked(fake, "r9");
   await assert.rejects(addVersion(fake.client, "k1", { note: "more", requestId: "r9" }), /round cap reached/);
   assert.equal(fake.get("items/k1/versions/7"), undefined);
   assert.equal(fake.get("items/k1").currentVersion, 6);
-  // A free build is not a round.
-  assert.deepEqual(await addVersion(fake.client, "k1", { note: "fix" }), { n: 7, rounds: 5 });
+  assert.equal(fake.get("items/k1/requests/r9").builtVersion, undefined);
+});
+
+test("the cap cannot be skipped by leaving the request off, or by reusing or faking a request", async () => {
+  const fake = await withItem({ rounds: 5, currentVersion: 6 });
+  await assert.rejects(addVersion(fake.client, "k1", { note: "free" }), /must answer a player request/);
+  await assert.rejects(addVersion(fake.client, "k1", { note: "x", requestId: "ghost" }), /round cap reached|no request/);
+  const open = await withItem({ rounds: 1, currentVersion: 2 });
+  seedPicked(open, "r1");
+  seedPicked(open, "pend", { status: "pending" });
+  await addVersion(open.client, "k1", { note: "a", requestId: "r1" });
+  await assert.rejects(addVersion(open.client, "k1", { note: "b", requestId: "r1" }), /already produced version 3/);
+  await assert.rejects(addVersion(open.client, "k1", { note: "c", requestId: "pend" }), /expected picked/);
+  await assert.rejects(addVersion(open.client, "k1", { note: "d", requestId: "nope" }), /no request nope/);
+  assert.equal(open.get("items/k1").currentVersion, 3);
+  assert.equal(open.get("items/k1").rounds, 2);
 });
 
 test("an approved item takes no more versions", async () => {
@@ -56,6 +75,8 @@ test("an approved item takes no more versions", async () => {
 
 test("two builds racing for the same version number: one wins, the other fails and writes nothing", async () => {
   const fake = await withItem();
+  seedPicked(fake, "r1");
+  seedPicked(fake, "r2");
   const results = await Promise.allSettled([
     addVersion(fake.client, "k1", { note: "a", requestId: "r1" }),
     addVersion(fake.client, "k1", { note: "b", requestId: "r2" }),
@@ -94,8 +115,9 @@ test("keys that could escape the item path are refused", async () => {
 
 test("show lists versions in order", async () => {
   const fake = await withItem();
+  seedPicked(fake, "r1");
   await addVersion(fake.client, "k1", { note: "one" });
-  await addVersion(fake.client, "k1", { note: "two" });
+  await addVersion(fake.client, "k1", { note: "two", requestId: "r1" });
   const item = await showItem(fake.client, "k1");
   assert.deepEqual(item.versions.map((v) => v.n), [1, 2]);
   assert.match(item.link, /\?k=k1$/);

@@ -2,8 +2,9 @@
 // Every function takes the Firestore client from brief-firestore.mjs so brief-ops.test.mjs runs on a
 // fake. The 5-round cap lives here, not on the page, so a page bug cannot grant a sixth round.
 //
-// Rounds: v1 is Claude's first build and is free. Each version built from a player's request counts
-// one round (`rounds` on the item); at ROUND_CAP the next one is refused.
+// Rounds: v1 is Claude's first build and is free. Every later version must answer a picked request
+// (it records builtVersion on that request, so one request makes one version) and counts one round
+// (`rounds` on the item); at ROUND_CAP the next one is refused.
 
 import { randomBytes } from "node:crypto";
 import { ROUND_CAP, isSafeId } from "./brief-requests.mjs";
@@ -50,14 +51,26 @@ export async function addVersion(client, k, { note = "", previewUrl = "", spec =
   const item = await loadItem(client, k);
   need(item.data.status !== "approved", `item ${k} is approved; no more versions`);
   const rounds = Number.isFinite(item.data.rounds) ? item.data.rounds : 0;
+  const current = Number.isFinite(item.data.currentVersion) ? item.data.currentVersion : 0;
   const counts = requestId !== null;
-  if (counts) need(isSafeId(requestId), `request id ${JSON.stringify(requestId)} is not valid`);
-  need(!counts || rounds < ROUND_CAP, `round cap reached (${rounds}/${ROUND_CAP}): tell the player this item is out of rounds`);
-  const n = (Number.isFinite(item.data.currentVersion) ? item.data.currentVersion : 0) + 1;
-  const itemUpdate = { currentVersion: n, claudeSpec: spec, ...(counts ? { rounds: rounds + 1 } : {}) };
+  // Only the first build is free. Every later version answers a request, so the cap cannot be skipped
+  // by leaving the flag off; a fix to an existing version goes through updateVersion.
+  need(counts || current === 0, `version ${current + 1} must answer a player request: pass --request <id> (a fix to an existing version is update-version)`);
+  const writes = [];
+  if (counts) {
+    need(isSafeId(requestId), `request id ${JSON.stringify(requestId)} is not valid`);
+    need(rounds < ROUND_CAP, `round cap reached (${rounds}/${ROUND_CAP}): tell the player this item is out of rounds`);
+    const req = await client.getDoc(`items/${k}/requests/${requestId}`);
+    need(req, `no request ${requestId} on item ${k}`);
+    need(req.data.status === "picked", `request is ${req.data.status}, expected picked`);
+    need(!Number.isFinite(req.data.builtVersion), `request ${requestId} already produced version ${req.data.builtVersion}`);
+    writes.push({ path: `items/${k}/requests/${requestId}`, data: { builtVersion: current + 1 }, pre: { updateTime: req.updateTime } });
+  }
+  const n = current + 1;
   await client.commit([
     client.updateWrite(`items/${k}/versions/${n}`, { n, note, previewUrl, spec, building, createdAt: now }, { exists: false }),
-    client.updateWrite(`items/${k}`, itemUpdate, { updateTime: item.updateTime }),
+    client.updateWrite(`items/${k}`, { currentVersion: n, claudeSpec: spec, ...(counts ? { rounds: rounds + 1 } : {}) }, { updateTime: item.updateTime }),
+    ...writes.map((w) => client.updateWrite(w.path, w.data, w.pre)),
   ]);
   return { n, rounds: counts ? rounds + 1 : rounds };
 }

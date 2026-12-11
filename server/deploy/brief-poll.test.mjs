@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFakeFirestore } from "./brief-fake-firestore.mjs";
 import { pollOnce } from "./brief-poll.mjs";
-import { briefDir, decodeDataUrl, parseRequest, saveRequest } from "./brief-requests.mjs";
+import { briefDir, decodeDataUrl, markClaiming, parseRequest, saveRequest } from "./brief-requests.mjs";
 import { formatEvent, takeNewEvents, ensureStateDir } from "./player-claude-events.mjs";
 import { decodeFields, encodeFields } from "./brief-firestore.mjs";
 
@@ -134,6 +134,64 @@ test("crash after claiming but before the event: the next poll recovers it from 
   }
 });
 
+test("crash between the Firestore claim and the picked marker: the next poll adopts the claimed request", async () => {
+  const t = setup();
+  try {
+    t.fake.seed("items/k1/requests/r1", request({ text: "claimed then crashed" }));
+    const doc = await t.fake.client.getDoc("items/k1/requests/r1");
+    const parsed = parseRequest(doc);
+    const record = saveRequest(t.stateDir, t.fake.get("items/k1"), parsed.request);
+    markClaiming(record);
+    await t.fake.client.commit([t.fake.client.updateWrite(doc.path, { status: "picked", pickedAt: new Date() }, { updateTime: doc.updateTime })]);
+    // Firestore says picked, so no query returns it; only the disk can still deliver it.
+    assert.equal((await t.run()).delivered, 1);
+    assert.deepEqual(t.events().map((e) => e.text), ["claimed then crashed"]);
+    assert.equal((await t.run()).delivered, 0);
+  } finally {
+    t.done();
+  }
+});
+
+test("a claim that never landed before the crash is simply redone", async () => {
+  const t = setup();
+  try {
+    t.fake.seed("items/k1/requests/r1", request());
+    const doc = await t.fake.client.getDoc("items/k1/requests/r1");
+    markClaiming(saveRequest(t.stateDir, t.fake.get("items/k1"), parseRequest(doc).request));
+    assert.equal((await t.run()).delivered, 1);
+    assert.equal(t.events().length, 1);
+  } finally {
+    t.done();
+  }
+});
+
+test("a delivered request that the player edits and sends again is delivered again", async () => {
+  const t = setup();
+  try {
+    t.fake.seed("items/k1/requests/r1", request({ text: "first" }));
+    await t.run();
+    t.fake.seed("items/k1/requests/r1", request({ text: "edited" }));
+    assert.equal((await t.run()).delivered, 1);
+    assert.deepEqual(t.events().map((e) => e.text), ["first", "edited"]);
+    assert.equal((await t.run()).delivered, 0);
+  } finally {
+    t.done();
+  }
+});
+
+test("oversized tweaks are dropped with a note instead of flooding the event line", async () => {
+  const t = setup();
+  try {
+    t.fake.seed("items/k1/requests/r1", request({ tweaks: { size: 1, junk: "x".repeat(5000) } }));
+    await t.run();
+    const [e] = t.events();
+    assert.deepEqual(e.tweaks, {});
+    assert.match(e.notes[0], /tweaks were over/);
+  } finally {
+    t.done();
+  }
+});
+
 test("crash after the event but before the emitted marker does not double the event", async () => {
   const t = setup();
   try {
@@ -231,6 +289,7 @@ test("a request with an unusable id is claimed and reported, not saved and not r
     const [e] = t.events();
     assert.equal(e.type, "daemon");
     assert.match(e.text, /could not be read/);
+    assert.match(e.text, /look at "items\/k1\/requests\/bad id" in Firestore/);
     assert.equal((await t.run()).delivered, 0);
   } finally {
     t.done();

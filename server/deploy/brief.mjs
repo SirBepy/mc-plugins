@@ -5,7 +5,8 @@
 //       creates an item and prints its secret link
 //   node server/deploy/brief.mjs show <k>
 //   node server/deploy/brief.mjs version <k> --note "..." [--preview-url URL] [--spec JSON] [--building] [--request <id>]
-//       next version; --request counts a round (cap 5), without it the version is free (v1)
+//       next version. The first one (v1) needs no request and is free; every later one needs --request
+//       <id> of a picked request, counts a round (cap 5) and uses that request up
 //   node server/deploy/brief.mjs update-version <k> <n> [--note ..] [--preview-url ..] [--spec JSON] [--building | --done-building]
 //   node server/deploy/brief.mjs done <k> <requestId>
 //   node server/deploy/brief.mjs approve <k>

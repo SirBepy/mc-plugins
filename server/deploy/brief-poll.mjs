@@ -3,13 +3,16 @@
 // drives it with a fake Firestore.
 //
 // Order per request (exactly once, also across crashes):
-//   1. save to disk (idempotent)      -> a crash here leaves the request pending in Firestore; next poll redoes it
-//   2. flip to "picked" with an updateTime precondition -> only one poller can win a request
+//   1. save to disk (same revision = no-op)  -> a crash here leaves the request pending in Firestore; next poll redoes it
+//   2. "claiming" marker, then flip to "picked" with an updateTime precondition -> only one poller wins a request
 //   3. mark the disk copy picked, append the hub event, mark emitted
-//      -> a crash after 2 is repaired by recoverUnemitted() at the start of every poll
+//      -> a crash between 2 and the picked marker is settled by asking Firestore (claimingRecords);
+//         a crash after the marker is repaired by recoverUnemitted(); both run at the start of every poll
 
 import { appendEvents } from "./player-claude-events.mjs";
-import { emitRequest, markPicked, parseRequest, recoverUnemitted, saveRequest, sortPending } from "./brief-requests.mjs";
+import {
+  claimingRecords, clearClaiming, emitRequest, markClaiming, markPicked, parseRequest, recoverUnemitted, saveRequest, sortPending,
+} from "./brief-requests.mjs";
 
 const PENDING = (parentPath) => ({
   from: [{ collectionId: "requests", ...(parentPath ? {} : { allDescendants: true }) }],
@@ -52,6 +55,18 @@ export async function pollOnce({ client, stateDir, ctx = { polls: 0 }, log = () 
   const result = { delivered: 0, skipped: 0, failed: 0 };
   ctx.polls++;
 
+  // A claim that may have landed right before a crash: Firestore decides. Picked there means it is ours
+  // and no poll will ever return it; still pending means the claim never happened and the poll below redoes it.
+  for (const record of claimingRecords(stateDir)) {
+    try {
+      const doc = await client.getDoc(`items/${record.itemKey}/requests/${record.requestId}`);
+      if (doc && doc.data.status !== "pending" && doc.data.pickedAt) markPicked(record);
+      clearClaiming(record);
+    } catch (err) {
+      log(`could not check claim of ${record.itemKey}/${record.requestId}, will retry: ${err.message}`);
+    }
+  }
+
   for (const record of recoverUnemitted(stateDir)) {
     if (emitRequest(stateDir, record)) {
       result.delivered++;
@@ -78,7 +93,7 @@ async function handleRequest(client, stateDir, doc, result, log) {
   if (!parsed.ok) {
     // Nothing usable to save. Claim it anyway so it is not retried forever, and tell the hub it existed.
     if (!(await claim(client, pick))) return void result.skipped++;
-    appendEvents(stateDir, [{ type: "daemon", text: `a web request could not be read and was marked picked (${parsed.reason}); look at ${doc.path} in Firestore` }]);
+    appendEvents(stateDir, [{ type: "daemon", text: `a web request could not be read and was marked picked (${parsed.reason}); look at ${JSON.stringify(doc.path).slice(0, 120)} in Firestore` }]);
     result.delivered++;
     return;
   }
@@ -86,13 +101,16 @@ async function handleRequest(client, stateDir, doc, result, log) {
   const { itemKey, requestId } = parsed.request;
   const item = (await client.getDoc(`items/${itemKey}`))?.data ?? null;
   const record = saveRequest(stateDir, item, parsed.request);
+  markClaiming(record);
   if (!(await claim(client, pick))) {
+    clearClaiming(record);
     // Another poller got it, or the player edited it meanwhile (then it is pending again with a new updateTime).
     result.skipped++;
     log(`request ${itemKey}/${requestId} was claimed elsewhere or changed; skipping`);
     return;
   }
   markPicked(record);
+  clearClaiming(record);
   if (emitRequest(stateDir, record)) result.delivered++;
   log(`request ${itemKey}/${requestId} from ${record.player} handed to the hub`);
 }

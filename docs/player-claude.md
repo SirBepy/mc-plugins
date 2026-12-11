@@ -219,7 +219,9 @@ cost gate and "ask the player, not Joe" rules above apply, no card to Joe about 
    `request.json`, the images. `fromVersion` says which version the player was looking at.
 3. **Round cap.** `ROUND CAP REACHED` in the line means the item already used its 5 rounds: build
    nothing, mark the request done, tell the player in game. The CLI enforces it too (`version --request`
-   fails past 5). v1 (the first build, no `--request`) is free; each version built from a request is one round.
+   fails past 5). v1 (the first build, no `--request`) is free; every later version needs a picked request's
+   `--request <id>`, is one round, and uses that request up (one request, one version; a fix to a version
+   already made is `update-version`).
 4. **Apply the tweaks, then the text.** The request's `tweaks` (size, height `h`, tilt `t`, `main` and
    `trim` colors) are the player's target values: applying them is part of the next build, before
    anything their text asks for. The resulting spec is what `--spec` records.

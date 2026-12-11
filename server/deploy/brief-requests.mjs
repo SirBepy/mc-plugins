@@ -13,7 +13,7 @@
 //   emitted        marker: the hub event was appended
 // A crash between any two steps repeats work, never loses a request (see recoverUnemitted).
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readJsonOrNull, writeJson } from "./player-claude-events.mjs";
 
@@ -21,6 +21,7 @@ export const ROUND_CAP = 5;
 export const MAX_IMAGES = 5;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 export const MAX_TEXT = 4000;
+export const MAX_TWEAKS = 2000;
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 export const isSafeId = (s) => typeof s === "string" && SAFE_ID.test(s);
@@ -67,12 +68,21 @@ export function parseRequest(doc) {
     notes.push(`text was ${text.length} characters, cut to ${MAX_TEXT}`);
     text = text.slice(0, MAX_TEXT);
   }
+  let tweaks = asObject(d.tweaks);
+  // The tweaks object goes onto the hub's event line whole; a few numbers and colors fit in far less.
+  if (JSON.stringify(tweaks).length > MAX_TWEAKS) {
+    notes.push(`tweaks were over ${MAX_TWEAKS} characters and were dropped`);
+    tweaks = {};
+  }
   return {
     ok: true,
     request: {
       ...ids,
+      // The pending document's updateTime: an edited request that goes pending again has a new one,
+      // so it is a new delivery rather than a repeat of one already handed over.
+      revision: typeof doc.updateTime === "string" ? doc.updateTime : null,
       text,
-      tweaks: asObject(d.tweaks),
+      tweaks,
       fromVersion: Number.isFinite(d.fromVersion) ? d.fromVersion : null,
       approve: d.approve === true,
       createdAt: typeof d.createdAt === "string" ? d.createdAt : null,
@@ -85,10 +95,19 @@ export function parseRequest(doc) {
 export const briefDir = (stateDir) => join(stateDir, "brief", "requests");
 const folder = (stateDir, itemKey, requestId) => join(briefDir(stateDir), `${itemKey}__${requestId}`);
 
-/** Writes the request to disk (idempotent: a re-save overwrites). Returns the saved record. */
+const MARKERS = ["claiming", "picked", "emitted"];
+
+/**
+ * Writes the request to disk and returns the saved record. The same revision twice is a no-op, so a
+ * poller that lost the claim cannot rewrite what the winner already handed over. A different revision
+ * (the player edited a request that went pending again) is a new delivery: the old markers go.
+ */
 export function saveRequest(stateDir, item, request) {
   const dir = folder(stateDir, request.itemKey, request.requestId);
   mkdirSync(dir, { recursive: true });
+  const existing = readJsonOrNull(join(dir, "request.json"));
+  if (existing && existing.revision === request.revision) return existing;
+  for (const m of MARKERS) rmSync(join(dir, m), { force: true });
   const imageFiles = request.images.map((img, i) => {
     const name = `img-${i + 1}.${img.ext}`;
     writeFileSync(join(dir, name), img.bytes);
@@ -112,6 +131,10 @@ export function saveRequest(stateDir, item, request) {
   return record;
 }
 
+// "claiming" is written just before the Firestore claim. A crash between the claim and the "picked"
+// marker leaves Firestore saying picked while the disk says nothing; recoverClaiming() asks Firestore.
+export const markClaiming = (record) => writeFileSync(join(record.dir, "claiming"), new Date().toISOString());
+export const clearClaiming = (record) => rmSync(join(record.dir, "claiming"), { force: true });
 export const markPicked = (record) => writeFileSync(join(record.dir, "picked"), new Date().toISOString());
 const isPicked = (dir) => existsSync(join(dir, "picked"));
 const isEmitted = (dir) => existsSync(join(dir, "emitted"));
@@ -125,6 +148,7 @@ export function briefEvent(record) {
     itemKey: record.itemKey,
     itemName: record.itemName,
     requestId: record.requestId,
+    revision: record.revision,
     fromVersion: record.fromVersion,
     round: Math.min(record.rounds + 1, ROUND_CAP),
     capReached: record.capReached,
@@ -144,7 +168,7 @@ function eventAlreadyThere(stateDir, record) {
     if (!line.includes(record.requestId)) continue;
     try {
       const e = JSON.parse(line);
-      if (e.type === "brief" && e.itemKey === record.itemKey && e.requestId === record.requestId) return true;
+      if (e.type === "brief" && e.itemKey === record.itemKey && e.requestId === record.requestId && e.revision === record.revision) return true;
     } catch {
       /* a torn line is not this event */
     }
@@ -181,6 +205,20 @@ export function recoverUnemitted(stateDir) {
     if (record) records.push(record);
   }
   return records.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || a.requestId.localeCompare(b.requestId));
+}
+
+/** Saved records whose claim may have gone through without the "picked" marker landing (a crash in between). */
+export function claimingRecords(stateDir) {
+  const root = briefDir(stateDir);
+  if (!existsSync(root)) return [];
+  const records = [];
+  for (const name of readdirSync(root)) {
+    const dir = join(root, name);
+    if (!existsSync(join(dir, "claiming")) || isPicked(dir) || isEmitted(dir)) continue;
+    const record = readJsonOrNull(join(dir, "request.json"));
+    if (record) records.push(record);
+  }
+  return records;
 }
 
 /** Oldest first, ties by id, so two requests in one poll reach the hub in the order the player sent them. */
