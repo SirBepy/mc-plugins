@@ -13,6 +13,8 @@ export const LINK_BASE = process.env.BRIEF_LINK_BASE || "https://mc.sirbepy.dev/
 export const itemLink = (k) => `${LINK_BASE}?k=${k}`;
 
 const SPEC_KEYS = ["size", "h", "t", "main", "trim"];
+// Optional colours (the dark seams between plates, the silk cord, the mask teeth); firestore.rules allows them.
+const OPTIONAL_COLORS = ["seam", "cord", "teeth"];
 // The page's Approve is checked by firestore.rules against the stored tweaks, so a spec outside these
 // ranges (size is a percent: 100, not 1) would make Approve fail with a 403 the player cannot explain.
 const SPEC_RANGES = { size: [50, 150], h: [-20, 20], t: [-30, 30] };
@@ -29,12 +31,13 @@ function checkModel(model) {
 export function checkSpec(spec) {
   need(spec && typeof spec === "object" && !Array.isArray(spec), "spec must be an object");
   // The rules allow exactly these five keys on tweaks, so an extra one would 403 the player's Approve.
-  for (const key of Object.keys(spec)) need(SPEC_KEYS.includes(key), `spec.${key} is not a spec key (allowed: ${SPEC_KEYS.join(", ")})`);
+  const allowed = [...SPEC_KEYS, ...OPTIONAL_COLORS];
+  for (const key of Object.keys(spec)) need(allowed.includes(key), `spec.${key} is not a spec key (allowed: ${allowed.join(", ")})`);
   for (const [key, [lo, hi]] of Object.entries(SPEC_RANGES)) {
     if (spec[key] === undefined) continue;
     need(Number.isFinite(spec[key]) && spec[key] >= lo && spec[key] <= hi, `spec.${key} must be a number from ${lo} to ${hi} (size is a percent: 100 is normal)`);
   }
-  for (const key of ["main", "trim"]) {
+  for (const key of ["main", "trim", ...OPTIONAL_COLORS]) {
     if (spec[key] === undefined) continue;
     need(typeof spec[key] === "string" && /^#[0-9a-fA-F]{6}$/.test(spec[key]), `spec.${key} must be a #rrggbb colour`);
   }

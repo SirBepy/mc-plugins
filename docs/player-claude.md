@@ -243,7 +243,7 @@ cost gate and "ask the player, not Joe" rules above apply, no card to Joe about 
    - `node server/deploy/brief.mjs update-version <k> <n> --preview-url <url> --done-building`
      (always clear `building`: the page shows "Claude is building" while it is set. `done` also clears
      it on the version that request produced.) `--spec` must be `size` 50..150 (a percent, 100 is
-     normal), `h` -20..20, `t` -30..30, `main`/`trim` `#rrggbb`; the CLI refuses anything else because
+     normal), `h` -20..20, `t` -30..30, `main`/`trim` `#rrggbb`, and optionally `seam`/`cord`/`teeth` `#rrggbb` (dark seams, silk cord, mask teeth; the page offers a swatch for each); the CLI refuses anything else because
      the page's Approve would fail on it. Add `--model samurai-kabuto|samurai-chestplate-shogun|samurai-chestplate-lacing`
      so the page draws the right 3D model (it guesses from the item name otherwise).
    - `node server/deploy/brief.mjs done <k> <id>`

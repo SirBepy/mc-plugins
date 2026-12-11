@@ -146,6 +146,8 @@ test("a spec outside the page's ranges is refused before anything is written", a
 test("unknown spec keys and a partial item spec cannot strand the page's Approve", async () => {
   const fake = await withItem();
   await assert.rejects(addVersion(fake.client, "k1", { note: "x", spec: { ...spec, foo: 1 } }), /spec\.foo/);
+  await assert.rejects(addVersion(fake.client, "k1", { note: "x", spec: { ...spec, cord: "red" } }), /spec\.cord/);
+  await addVersion(fake.client, "k1", { note: "ok", spec: { ...spec, seam: "#101010", cord: "#aa0000", teeth: "#ffffff" } });
   await assert.rejects(updateVersion(fake.client, "k1", 1, { building: "false" }), /building must be/);
   const made = await newItem(fake.client, { player: "ImMijo", name: "Helm", spec: { size: 100 } });
   assert.deepEqual(fake.get(`items/${made.k}`).tweaks, {});
