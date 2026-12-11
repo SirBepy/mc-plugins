@@ -42,6 +42,22 @@ test("the first version is free; a version built from a request counts one round
   assert.equal(fake.get("items/k1/requests/r1").builtVersion, 2);
 });
 
+test("an item made without a spec gets its tweaks from the first full spec, so Approve passes the page rules", async () => {
+  const fake = await withItem({ tweaks: {}, claudeSpec: {} });
+  await addVersion(fake.client, "k1", { note: "first", spec });
+  assert.deepEqual(fake.get("items/k1").tweaks, spec);
+  // A player's own tweaks are never overwritten by a later build.
+  const mine = { ...spec, size: 1.4 };
+  const kept = await withItem({ tweaks: mine, currentVersion: 1 });
+  seedPicked(kept, "r1");
+  await addVersion(kept.client, "k1", { note: "next", spec, requestId: "r1" });
+  assert.deepEqual(kept.get("items/k1").tweaks, mine);
+  // A partial spec cannot seed tweaks the rules would reject anyway.
+  const partial = await withItem({ tweaks: {} });
+  await addVersion(partial.client, "k1", { note: "first", spec: { size: 1 } });
+  assert.deepEqual(partial.get("items/k1").tweaks, {});
+});
+
 test("the sixth round is refused and nothing is written", async () => {
   const fake = await withItem({ rounds: 5, currentVersion: 6 });
   seedPicked(fake, "r9");

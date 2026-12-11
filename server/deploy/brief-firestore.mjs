@@ -8,8 +8,13 @@
 
 import { createSign } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Node's default 250 ms per-address connect attempt (IPv4 then IPv6) intermittently ends in ETIMEDOUT
+// to Google on this PC even though curl connects; 5 s makes one poll reliable (seen 2026-12-11).
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_KEY_FILE = join(HERE, "..", "brief-firebase-key.json");

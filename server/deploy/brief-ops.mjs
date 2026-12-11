@@ -12,6 +12,8 @@ import { ROUND_CAP, isSafeId } from "./brief-requests.mjs";
 export const LINK_BASE = process.env.BRIEF_LINK_BASE || "https://mc.sirbepy.dev/cosmetics/";
 export const itemLink = (k) => `${LINK_BASE}?k=${k}`;
 
+const SPEC_KEYS = ["size", "h", "t", "main", "trim"];
+
 export class BriefError extends Error {}
 
 const need = (cond, msg) => {
@@ -67,9 +69,13 @@ export async function addVersion(client, k, { note = "", previewUrl = "", spec =
     writes.push({ path: `items/${k}/requests/${requestId}`, data: { builtVersion: current + 1 }, pre: { updateTime: req.updateTime } });
   }
   const n = current + 1;
+  // The page's rules read the item's stored tweaks on every Approve (it patches status only), so an
+  // item made without --spec (tweaks {}) could never be approved: 403 at the last step. The first
+  // full spec seeds them; a player's own tweaks are never overwritten.
+  const seedTweaks = !SPEC_KEYS.every((key) => item.data.tweaks?.[key] !== undefined) && SPEC_KEYS.every((key) => spec[key] !== undefined);
   await client.commit([
     client.updateWrite(`items/${k}/versions/${n}`, { n, note, previewUrl, spec, building, createdAt: now }, { exists: false }),
-    client.updateWrite(`items/${k}`, { currentVersion: n, claudeSpec: spec, ...(counts ? { rounds: rounds + 1 } : {}) }, { updateTime: item.updateTime }),
+    client.updateWrite(`items/${k}`, { currentVersion: n, claudeSpec: spec, ...(seedTweaks ? { tweaks: spec } : {}), ...(counts ? { rounds: rounds + 1 } : {}) }, { updateTime: item.updateTime }),
     ...writes.map((w) => client.updateWrite(w.path, w.data, w.pre)),
   ]);
   return { n, rounds: counts ? rounds + 1 : rounds };

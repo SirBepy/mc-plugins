@@ -188,6 +188,14 @@ poller and the listener's own `wait` delivers the result, so the hub needs no po
    Without it the poller still works but falls back to one query per item, which costs a read per item
    per poll (a quiet poll with the index is 1 read, about 3,500 reads a day at the 25 s default against
    Spark's 50,000 free).
+   Done on Joe's PC 2026-12-11 for Firebase project `claude-smp-cosmetics`: a dedicated service account
+   `brief-poller@claude-smp-cosmetics.iam.gserviceaccount.com` (Firestore access) with its key at
+   `server/brief-firebase-key.json` in the main checkout, and the index below (state READY). A new key
+   is `gcloud iam service-accounts keys create server/brief-firebase-key.json --iam-account <that
+   account> --project claude-smp-cosmetics`. `gcloud firestore indexes fields update` cannot set the
+   collection group scope, so the exemption was made through the Admin REST API
+   (`PATCH .../collectionGroups/requests/fields/status?updateMask=indexConfig`, one COLLECTION and one
+   COLLECTION_GROUP ascending index on `status`) and takes about 3 minutes to build.
 3. Start `node server/deploy/brief-watch.mjs daemon` through `/supervised-run` (project `mc_plugins_tag`),
    or just run `node server/deploy/player-claude-watchdog.mjs`: it starts the poller whenever the key file
    exists. `node server/deploy/brief-watch.mjs status` shows the key file and heartbeat, `once` does a
@@ -241,7 +249,8 @@ cost gate and "ask the player, not Joe" rules above apply, no card to Joe about 
    restart". A web round on its own never restarts anything: the preview is a web page.
 
 **Giving a player their link.** `node server/deploy/brief.mjs new-item "<player>" "<item name>" [--spec '{"size":1,"h":0,"t":0,"main":"#aa0000","trim":"#ffd700"}']`
-prints `{"k": ..., "link": "https://mc.sirbepy.dev/cosmetics/?k=..."}`; send the link in game with
+prints `{"k": ..., "link": "https://mc.sirbepy.dev/cosmetics/?k=..."}` (without `--spec` the item's
+tweaks start empty and the first `version --spec` fills them; the page's Approve needs them valid); send the link in game with
 `claude-reply.mjs`. The link is a password: one per item, only to the player it is for, never posted
 publicly. Create the first version right after (step 5 without `--request`).
 
