@@ -12,14 +12,17 @@
 //   node server/deploy/brief.mjs update-version <k> <n> [--note ..] [--preview-url ..] [--spec JSON] [--model <id>] [--building | --done-building]
 //   node server/deploy/brief.mjs done <k> <requestId>
 //   node server/deploy/brief.mjs approve <k>
+//   node server/deploy/brief.mjs sync-players [<player>]
+//       rebuilds the public per-player lists behind mc.sirbepy.dev/cosmetics/find/ (every write above
+//       already does it for that player; this is for the first run and manual fixes). Holds no item key.
 //
 // Needs the Firebase service-account key (brief-firestore.mjs). Output is one JSON object.
 
 import { parseArgs } from "node:util";
 import { clientFromKeyFile } from "./brief-firestore.mjs";
-import { BriefError, addVersion, approveItem, itemLink, markDone, newItem, showItem, updateVersion } from "./brief-ops.mjs";
+import { BriefError, addVersion, approveItem, itemLink, markDone, newItem, showItem, syncAllPlayers, syncPlayer, updateVersion } from "./brief-ops.mjs";
 
-const USAGE = "usage: node server/deploy/brief.mjs new-item|show|version|update-version|done|approve ...";
+const USAGE = "usage: node server/deploy/brief.mjs new-item|show|version|update-version|done|approve|sync-players ...";
 
 function json(text, flag) {
   if (text === undefined) return undefined;
@@ -69,6 +72,8 @@ async function main(argv) {
     case "approve":
       await approveItem(client, pos[0]);
       return { approved: pos[0] };
+    case "sync-players":
+      return pos[0] ? syncPlayer(client, pos[0]) : syncAllPlayers(client);
     default:
       throw new BriefError(USAGE);
   }

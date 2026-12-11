@@ -45,6 +45,56 @@ export function checkSpec(spec) {
 
 export class BriefError extends Error {}
 
+/**
+ * The id of a player's public lookup doc (players/<key>): lowercase, so any capitalization finds it,
+ * and only [a-z0-9_] so a Bedrock ".Name" or "Name With Space" is still a safe document id. The
+ * site's find/logic.js has the same function; keep them identical.
+ */
+export function playerKey(name) {
+  return String(name ?? "").trim().toLowerCase().replace(/^\./, "").replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Rebuilds the public doc players/<key> that mc.sirbepy.dev/cosmetics/find/ reads: one entry per item
+ * of that player (name, status, latest version, its preview). It must NEVER carry the item key k or
+ * anything derived from it: the doc is readable by anyone who types the name, and k is the only secret
+ * guarding an item's edit page. Fields are copied one by one for that reason, not spread.
+ * A failure here never fails the write that triggered it (the item already exists; a thrown error
+ * would make the listener retry and lose the new key), so it only warns.
+ */
+export async function syncPlayer(client, player, now = new Date()) {
+  const key = playerKey(player);
+  if (!key) return { synced: false };
+  try {
+    const mine = (await client.listDocs("items")).filter((d) => playerKey(d.data.player) === key);
+    const items = [];
+    for (const d of mine) {
+      const current = Number.isFinite(d.data.currentVersion) ? d.data.currentVersion : 0;
+      const v = current > 0 ? await client.getDoc(`items/${d.id}/versions/${current}`) : null;
+      items.push({
+        name: String(d.data.name ?? ""), status: d.data.status === "approved" ? "approved" : "active",
+        version: current, previewUrl: typeof v?.data.previewUrl === "string" ? v.data.previewUrl : "", building: v?.data.building === true,
+      });
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name));
+    const existing = await client.getDoc(`players/${key}`);
+    await client.commit([client.updateWrite(`players/${key}`, { player: String(player).trim(), items, updatedAt: now }, existing ? { updateTime: existing.updateTime } : { exists: false })]);
+    return { synced: true, items: items.length };
+  } catch (err) {
+    console.error(`warning: public player list for ${player} not updated: ${err.message}`);
+    return { synced: false };
+  }
+}
+
+/** Rebuilds every player's public doc (first run after the feature shipped, or after a manual fix). */
+export async function syncAllPlayers(client) {
+  const players = new Map();
+  for (const d of await client.listDocs("items")) if (playerKey(d.data.player)) players.set(playerKey(d.data.player), d.data.player);
+  const out = [];
+  for (const name of players.values()) out.push({ player: name, ...(await syncPlayer(client, name)) });
+  return out;
+}
+
 const need = (cond, msg) => {
   if (!cond) throw new BriefError(msg);
 };
@@ -73,6 +123,7 @@ export async function newItem(client, { player, name, spec = {}, now = new Date(
       claudeSpec: stored, tweaks: stored, currentVersion: 0, createdAt: now,
     }, { exists: false }),
   ]);
+  await syncPlayer(client, player, now);
   return { k, link: itemLink(k) };
 }
 
@@ -113,6 +164,7 @@ export async function addVersion(client, k, { note = "", previewUrl = "", spec =
     client.updateWrite(`items/${k}`, { currentVersion: n, claudeSpec: spec, ...(seedTweaks ? { tweaks: spec } : {}), ...(counts ? { rounds: rounds + 1 } : {}) }, { updateTime: item.updateTime }),
     ...writes.map((w) => client.updateWrite(w.path, w.data, w.pre)),
   ]);
+  await syncPlayer(client, item.data.player, now);
   return { n, rounds: counts ? rounds + 1 : rounds };
 }
 
@@ -129,6 +181,7 @@ export async function updateVersion(client, k, n, fields) {
   const version = await client.getDoc(`items/${k}/versions/${n}`);
   need(version, `no version ${n} on item ${k}`);
   await client.commit([client.updateWrite(`items/${k}/versions/${n}`, patch, { updateTime: version.updateTime })]);
+  await syncPlayer(client, (await client.getDoc(`items/${k}`))?.data.player);
   return patch;
 }
 
@@ -150,12 +203,14 @@ export async function markDone(client, k, requestId, now = new Date()) {
     if (version?.data.building) writes.push(client.updateWrite(`items/${k}/versions/${req.data.builtVersion}`, { building: false }, { updateTime: version.updateTime }));
   }
   await client.commit(writes);
+  if (writes.length > 1) await syncPlayer(client, (await client.getDoc(`items/${k}`))?.data.player);
 }
 
 /** The player approved the look: the item stops taking versions. */
 export async function approveItem(client, k) {
   const item = await loadItem(client, k);
   await client.commit([client.updateWrite(`items/${k}`, { status: "approved" }, { updateTime: item.updateTime })]);
+  await syncPlayer(client, item.data.player);
 }
 
 /** The item with its versions, for the listener to read before building. */
