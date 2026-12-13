@@ -39,6 +39,27 @@ class SamuraiChestplateTest(unittest.TestCase):
         import samurai_kabuto as k
         self.assertIs(c.BASE, k.BASE)
 
+    def test_final_mixes_shogun_layout_with_lacing_and_thin_gold(self):
+        gold, dark, cord = (c.BASE[k] for k in ("gold", "gold_dark", "cord"))
+        final, shogun = c.humanoid("final"), c.humanoid("shogun")
+        self.assertNotEqual(final.tobytes(), shogun.tobytes())
+        self.assertNotEqual(final.tobytes(), c.humanoid("lacing").tobytes())
+
+        def count(img, box, colour):
+            x0, y0, w, h = box
+            near = lambda p: p[3] and max(abs(a - b) for a, b in zip(p[:3], colour)) <= 30
+            return sum(near(img.getpixel((x, y))) for y in range(y0, y0 + h) for x in range(x0, x0 + w))
+
+        # less bright gold than shogun on the chest; the black forearm (arm rows 8..11) carries only a rivet
+        self.assertLess(count(final, c.BODY_FACES["front"], gold), count(shogun, c.BODY_FACES["front"], gold))
+        arm = c.ARM_FACES["front"]
+        fore = (arm[0], arm[1] + 8, arm[2], 4)
+        self.assertLessEqual(count(final, fore, gold), 1)  # one small rivet, never a gold guard
+        self.assertGreater(count(final, fore, c.BASE["lacquer"]), 4)
+        self.assertGreater(count(final, c.BODY_FACES["front"], cord), count(shogun, c.BODY_FACES["front"], cord))
+        # the chest crest is still bright gold
+        self.assertGreater(count(final, c.BODY_FACES["front"], gold), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

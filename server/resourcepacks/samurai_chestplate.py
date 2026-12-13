@@ -7,11 +7,13 @@ Unlike the Kabuto (a 3D head model) a chestplate is only ever drawn from its wor
 64x32 texture on vanilla's armor boxes, so the cuirass, shoulder guards (sode) and forearms (kote)
 are painted into the body and arm faces of that sheet; there is no geometry to add. Colours are the
 Kabuto's own (samurai_kabuto.BASE) so the two read as one set. The worn sheet is painted only inside
-vanilla netherite's humanoid silhouette (dragonscale_armor.HUMANOID_MASK), and the icon inside its
+vanilla netherite's humanoid silhouette (except `final`'s forearm guards) (dragonscale_armor.HUMANOID_MASK), and the icon inside its
 chestplate silhouette, so every piece keeps vanilla's UV footprint.
 
-Two variants, `shogun` (heavy gold, three-tier pauldrons) and `lacing` (sleeker, red silk lacing
-everywhere, gold only as thin edging). Not wired into the pack yet: `main(out_dir)` writes
+Three variants, `shogun` (heavy gold, three-tier pauldrons), `lacing` (sleeker, red silk lacing
+everywhere, gold only as thin edging) and `final`, ImMijo's pick: the shogun layout (three shoulder
+tiers, gold chest crest) with the lacing variant's dark red silk lacing, thin dark-gold edging only
+and black forearm guards with small gold details. Not wired into the pack yet: `main(out_dir)` writes
 <variant>_humanoid.png and <variant>_icon.png into a scratch directory for the preview renders.
 
     python server/resourcepacks/samurai_chestplate.py <out dir>
@@ -38,7 +40,7 @@ ARM_FACES = {
     "top": (44, 16, 4, 4),
     "outer": (40, 20, 4, 12), "front": (44, 20, 4, 12), "inner": (48, 20, 4, 12), "back": (52, 20, 4, 12),
 }
-VARIANTS = ("shogun", "lacing")
+VARIANTS = ("shogun", "lacing", "final")
 
 
 def _band(y, height, first=1):
@@ -49,13 +51,22 @@ def _band(y, height, first=1):
 def body_front(variant, x, y):
     """Cuirass (do): lamellar rows with red kebiki lacing, a gold crest on the chest, tassets below."""
     if y == 0:
-        return "gold"
+        return "gold_dark" if variant == "final" else "gold"
     if y >= 9:  # kusazuri, the segmented skirt, split into plates by dark seams
         if y == 11:
             return "gold" if variant == "shogun" else "gold_dark"
         if x in (2, 5):
             return "dark_seam"
         return "cord" if x in (1, 6) and variant == "lacing" else ("lacquer_hi" if y == 9 else "lacquer")
+    if variant == "final":
+        row, lame = _band(y, 3)
+        if lame == 0 and y in (2, 3) and x in (3, 4):
+            return "gold"  # mon, the crest over the sternum
+        if row == 2:
+            return "gold_dark"  # one thin edge row per lame
+        if x in (1, 6) or (row == 1 and x in (2, 5)):
+            return "cord"  # silk lacing: two vertical runs with a bow on each lame
+        return "lacquer_hi" if row == 0 else "lacquer"
     if variant == "shogun":
         row, lame = _band(y, 3)
         if lame == 0 and y in (2, 3) and x in (3, 4):
@@ -75,15 +86,17 @@ def body_front(variant, x, y):
 
 def body_back(variant, x, y):
     if y == 0:
-        return "gold"
+        return "gold_dark" if variant == "final" else "gold"
     if y >= 9:
         return body_front(variant, x, y)
     if x in (3, 4):
         return "cord" if y % 2 else "gold_dark"  # the agemaki bow down the spine
     if y in (4, 7) and variant == "lacing":
         return "cord"
-    if variant == "shogun":
+    if variant in ("shogun", "final"):
         row, _ = _band(y, 3)
+        if variant == "final" and row == 1:
+            return "cord" if x in (1, 6) else "lacquer"
         return "gold_dark" if row == 2 else ("lacquer_hi" if row == 0 else "lacquer")
     row, _ = _band(y, 2)
     return "cord" if row == 1 and x % 2 == 0 else "lacquer"
@@ -91,9 +104,14 @@ def body_back(variant, x, y):
 
 def body_side(variant, x, y):
     if y == 0:
-        return "gold"
+        return "gold_dark" if variant == "final" else "gold"
     if y == 11:
         return "gold" if variant == "shogun" else "gold_dark"
+    if variant == "final":
+        row, _ = _band(y, 3) if y < 9 else (y % 3, 0)
+        if row == 2:
+            return "gold_dark"
+        return "cord" if x == 1 else "lacquer"
     if variant == "shogun":
         row, _ = _band(y, 3) if y < 9 else (y % 2, 0)
         if row == 2 and y < 9:
@@ -104,6 +122,18 @@ def body_side(variant, x, y):
 
 def arm_face(variant, face, x, y):
     """Shoulder guard (sode) lames over the top rows, a red silk wrap, then the forearm guard (kote)."""
+    if variant == "final":
+        if y < 6:  # three tiers: laced upper row, one thin dark-gold edge row
+            if y % 2 == 1:
+                return "gold_dark"
+            return "cord" if x == 1 + (y // 2) % 2 else ("lacquer_hi" if y == 0 else "lacquer")
+        if y == 6:
+            return "cord"  # red silk wrap above the forearm
+        if y == 8 or y == 11:
+            return "gold_dark"  # thin cuff and wrist edges, the only gold on the black guard
+        if y == 9 and x == 1 and face in ("front", "outer"):
+            return "gold"  # small rivet
+        return "lacquer_hi" if y == 10 and x == 1 else "lacquer"
     if variant == "shogun":
         if y < 6:  # three tiers, each laced and gold edged
             row = y % 2
@@ -157,7 +187,10 @@ def humanoid(variant):
             fn = painter.get(face) or (lambda v, x, y, face=face: arm_face(v, face, x, y))
             for y in range(h):
                 for x in range(w):
-                    if HUMANOID_MASK[y0 + y][x0 + x] == "#":
+                    # `final` also paints the forearm guard below vanilla's short sleeve (those texels are
+                    # free on the sheet and the arm box samples them), so ignore the mask there.
+                    forearm = variant == "final" and faces is ARM_FACES and face != "top"
+                    if forearm or HUMANOID_MASK[y0 + y][x0 + x] == "#":
                         img.putpixel((x0 + x, y0 + y), _colour(fn(variant, x, y), x0 + x, y0 + y) + (255,))
     return img
 
@@ -171,6 +204,12 @@ ICONS = {
         ".GGGGGG..GGGGGG.", ".KKHKDGGGGDKHKK.", ".RKKRKKGGKKRKKR.", ".DGGGGGGGGGGGGD.",
         "...KHKRGGRKHK...", "...KKKRGGRKKK...", "...GGGGGGGGGG...", "...KHKRKKRKHK...",
         "...KKKRKKRKKK...", "....GKRKKRKG....", ".....GDGGDG.....", "................",
+    ),
+    "final": (
+        "................", "................", ".DDDDD....DDDDD.", ".KRKRK....KRKRK.",
+        ".DDDDDD..DDDDDD.", ".KRKRKDGGDKRKRK.", ".RRRRKKGGKKRRRR.", ".DDDDDKGGKDDDDD.",
+        "...KRKRGGRKRK...", "...KKKRGGRKKK...", "...DDDDDDDDDD...", "...KRKRKKRKRK...",
+        "...KKKRKKRKKK...", "....DKRKKRKD....", ".....DDDDDD.....", "................",
     ),
     "lacing": (
         "................", "................", ".DKKKK....KKKKD.", ".KRRRK....KRRRK.",
