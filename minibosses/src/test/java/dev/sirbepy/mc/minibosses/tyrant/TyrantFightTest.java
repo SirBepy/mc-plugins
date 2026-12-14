@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.tyrant;
 
+import dev.sirbepy.mc.minibosses.kit.GuardianBalance;
 import dev.sirbepy.mc.core.dragon.DragonFighters;
 import dev.sirbepy.mc.guild.events.GuardianDefeatedEvent;
 import dev.sirbepy.mc.minibosses.arena.Arena;
@@ -161,9 +162,9 @@ class TyrantFightTest {
         assertEquals(420.0, def.tiers().get(Tier.NORMAL).health());
         assertEquals(900.0, def.tiers().get(Tier.HEROIC).health());
         assertEquals(1680.0, def.tiers().get(Tier.MYTHIC).health());
-        assertEquals(18.0, def.tiers().get(Tier.NORMAL).damage());
-        assertEquals(32.0, def.tiers().get(Tier.HEROIC).damage());
-        assertEquals(50.0, def.tiers().get(Tier.MYTHIC).damage());
+        assertEquals(25.0, def.tiers().get(Tier.NORMAL).damage());
+        assertEquals(45.0, def.tiers().get(Tier.HEROIC).damage());
+        assertEquals(70.0, def.tiers().get(Tier.MYTHIC).damage());
     }
 
     private LivingEntity spawnNormal() {
@@ -233,7 +234,7 @@ class TyrantFightTest {
         MockAttributes.give(boss, Attribute.MAX_HEALTH, 420.0);
         BossBar bar = barOf(boss);
 
-        melee(boss, 210);
+        melee(boss, 210 / GuardianBalance.DAMAGE_TAKEN);
 
         assertEquals(0.5, bar.getProgress(), 1e-9, "210 of 420 health is half the bar");
 

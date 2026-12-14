@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.sentinel.attack;
 
+import dev.sirbepy.mc.minibosses.kit.GuardianBalance;
 import dev.sirbepy.mc.minibosses.engine.BossAttack;
 import dev.sirbepy.mc.minibosses.engine.BossBrain;
 import dev.sirbepy.mc.minibosses.engine.EngineKeys;
@@ -353,7 +354,7 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         EntityDamageByEntityEvent bossHit = playerHit(boss, 8.0);
 
         assertFalse(bossHit.isCancelled());
-        assertEquals(2.0, bossHit.getDamage(), 1e-6, "a quarter of 8 gets through");
+        assertEquals(2.0 * GuardianBalance.DAMAGE_TAKEN, bossHit.getDamage(), 1e-6, "a quarter of 8 gets through");
         assertTrue(fight.fightersOf(boss).contains(alice.getUniqueId()), "and the hitter is credited as a fighter");
     }
 
@@ -420,13 +421,13 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         LivingEntity boss = ctx.boss();
         List<ArmorStand> stands = anchors(ctx).stands(Kind.HEARTGUARD);
 
-        assertEquals(2.0, playerHit(boss, 8.0).getDamage(), 1e-6, "shielded");
+        assertEquals(2.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6, "shielded");
         breakAll(stands.subList(0, 2), Tier.NORMAL);
         assertEquals(1, anchors(ctx).live(Kind.HEARTGUARD));
-        assertEquals(2.0, playerHit(boss, 8.0).getDamage(), 1e-6, "one anchor is enough to hold the shield");
+        assertEquals(2.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6, "one anchor is enough to hold the shield");
         breakAll(stands.subList(2, 3), Tier.NORMAL);
 
-        assertEquals(8.0, playerHit(boss, 8.0).getDamage(), 1e-6, "no anchor, no shield");
+        assertEquals(8.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6, "no anchor, no shield");
     }
 
     @Test
@@ -484,7 +485,7 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         breakAll(anchors(ctx).stands(Kind.HEARTGUARD), Tier.NORMAL);
         tickRuntime(1);
 
-        assertEquals(10.0, playerHit(boss, 8.0).getDamage(), 1e-6);
+        assertEquals(10.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6);
     }
 
     @ParameterizedTest
@@ -610,7 +611,7 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         FightContext resumed = ctx(boss);
         assertFalse(SentinelDefence.of(resumed).shielded());
         assertEquals(1.0, SentinelDefence.of(resumed).damageMultiplier(), 1e-6);
-        assertEquals(8.0, playerHit(boss, 8.0).getDamage(), 1e-6, "full damage again");
+        assertEquals(8.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6, "full damage again");
         assertFalse(isHeld(boss));
         assertEquals("idle", body(boss).rig().pose());
         assertFalse(leftover.isValid());
@@ -807,7 +808,7 @@ class SentinelAnchorTest extends SentinelKitTestBase {
         tickRuntime(60);
         assertEquals(healed, effects.heals.size(), "no more healing once it is cut");
         assertFalse(isHeld(boss));
-        assertEquals(10.0, playerHit(boss, 8.0).getDamage(), 1e-6, "a quarter more for the four seconds");
+        assertEquals(10.0 * GuardianBalance.DAMAGE_TAKEN, playerHit(boss, 8.0).getDamage(), 1e-6, "a quarter more for the four seconds");
     }
 
     @Test

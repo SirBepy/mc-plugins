@@ -1,5 +1,6 @@
 package dev.sirbepy.mc.minibosses.sovereign;
 
+import dev.sirbepy.mc.minibosses.kit.GuardianBalance;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import com.destroystokyo.paper.event.entity.EndermanAttackPlayerEvent;
 import com.destroystokyo.paper.event.entity.EndermanEscapeEvent;
@@ -196,9 +197,9 @@ class SovereignFightTest {
         assertEquals(390.0, def.tiers().get(Tier.NORMAL).health());
         assertEquals(840.0, def.tiers().get(Tier.HEROIC).health());
         assertEquals(1560.0, def.tiers().get(Tier.MYTHIC).health());
-        assertEquals(20.0, def.tiers().get(Tier.NORMAL).damage());
-        assertEquals(36.0, def.tiers().get(Tier.HEROIC).damage());
-        assertEquals(56.0, def.tiers().get(Tier.MYTHIC).damage());
+        assertEquals(28.0, def.tiers().get(Tier.NORMAL).damage());
+        assertEquals(50.0, def.tiers().get(Tier.HEROIC).damage());
+        assertEquals(78.0, def.tiers().get(Tier.MYTHIC).damage());
     }
 
     // --- the spawn ---
@@ -257,7 +258,7 @@ class SovereignFightTest {
         MockAttributes.give(boss, Attribute.MAX_HEALTH, 390.0);
         BossBar bar = barOf(boss);
 
-        melee(boss, 195);
+        melee(boss, 195 / GuardianBalance.DAMAGE_TAKEN);
 
         assertEquals(0.5, bar.getProgress(), 1e-9, "195 of 390 health is half the bar");
 
@@ -634,7 +635,7 @@ class SovereignFightTest {
 
         assertTrue(hit.isCancelled(), "the arrow does not bounce off and trigger the Enderman's dodge");
         assertFalse(arrow.isValid(), "it is spent");
-        assertEquals(before - 6.0, boss.getHealth(), 1e-6, "speed 3 times damage 2, as vanilla deals");
+        assertEquals(before - 6.0 * GuardianBalance.RANGED_DAMAGE_TAKEN, boss.getHealth(), 1e-6, "speed 3 times damage 2, as vanilla deals");
         assertTrue(fight.fightersOf(boss).contains(alice.getUniqueId()), "the shooter is credited as a fighter");
     }
 
@@ -648,7 +649,7 @@ class SovereignFightTest {
 
         server.getPluginManager().callEvent(new ProjectileHitEvent(trident, boss));
 
-        assertEquals(before - trident.getDamage(), boss.getHealth(), 1e-6, "speed does not scale a trident");
+        assertEquals(before - trident.getDamage() * GuardianBalance.RANGED_DAMAGE_TAKEN, boss.getHealth(), 1e-6, "speed does not scale a trident");
 
         Arrow skeletonArrow = (Arrow) world.spawnEntity(new Location(world, 0, 66, 4), org.bukkit.entity.EntityType.ARROW);
         ProjectileHitEvent unshot = new ProjectileHitEvent(skeletonArrow, boss);

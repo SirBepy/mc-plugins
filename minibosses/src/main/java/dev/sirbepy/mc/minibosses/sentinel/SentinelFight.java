@@ -12,6 +12,7 @@ import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.kit.BossBars;
+import dev.sirbepy.mc.minibosses.kit.GuardianBalance;
 import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
 import dev.sirbepy.mc.minibosses.registry.GuardianRegistry;
@@ -212,6 +213,7 @@ public final class SentinelFight implements Listener {
         if (scale != 1.0) {
             event.setDamage(event.getDamage() * scale);
         }
+        GuardianBalance.apply(event);
         fighters.onDamage(event, boss);
         if (event instanceof EntityDamageByEntityEvent byEntity && boss instanceof Mob mob
                 && byEntity.getDamager() instanceof Player player) {

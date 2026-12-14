@@ -9,13 +9,13 @@ summon-hook: "overgrown_sentinel_discovery"
 tiers:
   normal:
     health: 360.0
-    damage: 16.0
+    damage: 22.0
     loot-table: "overgrown_sentinel_normal"
   heroic:
     health: 780.0
-    damage: 28.0
+    damage: 39.0
     loot-table: "overgrown_sentinel_heroic"
   mythic:
     health: 1440.0
-    damage: 44.0
+    damage: 62.0
     loot-table: "overgrown_sentinel_mythic"

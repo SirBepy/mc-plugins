@@ -16,6 +16,7 @@ import dev.sirbepy.mc.minibosses.engine.GuardianRuntime;
 import dev.sirbepy.mc.minibosses.engine.TestFight;
 import dev.sirbepy.mc.minibosses.hof.HallOfFame;
 import dev.sirbepy.mc.minibosses.kit.BossBars;
+import dev.sirbepy.mc.minibosses.kit.GuardianBalance;
 import dev.sirbepy.mc.minibosses.kit.RigBodies;
 import dev.sirbepy.mc.minibosses.kit.ScriptedTeleport;
 import dev.sirbepy.mc.minibosses.registry.GuardianDef;
@@ -340,7 +341,8 @@ public final class SovereignFight implements Listener {
             return;
         }
         event.setCancelled(true);
-        double damage = arrowDamage(arrow);
+        // Lands as the shooter's melee blow, which no longer says it was a shot, so the ranged discount is applied here.
+        double damage = arrowDamage(arrow) * GuardianBalance.RANGED_DAMAGE_TAKEN;
         arrow.remove();
         // Credited and provoked here as well as through the damage event the server fires for the blow:
         // both are idempotent, and neither then depends on that event's shape.
@@ -402,6 +404,7 @@ public final class SovereignFight implements Listener {
             event.setCancelled(true); // water and rain hurt an Enderman; the Sovereign is not hurt by them
             return;
         }
+        GuardianBalance.apply(event);
         fighters.onDamage(event, boss);
         if (event instanceof EntityDamageByEntityEvent byEntity && boss instanceof Mob mob
                 && byEntity.getDamager() instanceof Player player) {

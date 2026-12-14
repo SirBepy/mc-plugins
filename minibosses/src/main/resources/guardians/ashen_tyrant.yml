@@ -11,13 +11,13 @@ summon-hook: "ashen_tyrant_discovery"
 tiers:
   normal:
     health: 420.0
-    damage: 18.0
+    damage: 25.0
     loot-table: "ashen_tyrant_normal"
   heroic:
     health: 900.0
-    damage: 32.0
+    damage: 45.0
     loot-table: "ashen_tyrant_heroic"
   mythic:
     health: 1680.0
-    damage: 50.0
+    damage: 70.0
     loot-table: "ashen_tyrant_mythic"
