@@ -13,7 +13,7 @@ chestplate silhouette, so every piece keeps vanilla's UV footprint.
 Three variants, `shogun` (heavy gold, three-tier pauldrons), `lacing` (sleeker, red silk lacing
 everywhere, gold only as thin edging) and `final`, ImMijo's pick: the shogun layout (three shoulder
 tiers, gold chest crest) with the lacing variant's dark red silk lacing, thin dark-gold edging only
-and black forearm guards with small gold details. Only `final` ships (cosmetic_6, asset claudesmp:samurai_chestplate): `write_pack()` writes its
+and black forearm guards with small gold details. ImMijo then dropped that mix and picked `shogun`, so only `shogun` ships (cosmetic_6, asset claudesmp:samurai_chestplate): `write_pack()` writes its
 worn sheet and icon into the join pack. `main(out_dir)` writes <variant>_humanoid.png and
 <variant>_icon.png into a scratch directory for the preview renders.
 
@@ -44,7 +44,7 @@ ARM_FACES = {
     "outer": (40, 20, 4, 12), "front": (44, 20, 4, 12), "inner": (48, 20, 4, 12), "back": (52, 20, 4, 12),
 }
 VARIANTS = ("shogun", "lacing", "final")
-SHIPPED = "final"
+SHIPPED = "shogun"
 PACK_NAME = "samurai_chestplate"
 
 

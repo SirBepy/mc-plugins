@@ -72,13 +72,15 @@ class SamuraiChestplateTest(unittest.TestCase):
         model = json.loads((assets / "claudesmp" / "models" / "item" / "samurai_chestplate.json").read_text(encoding="utf-8"))
         self.assertEqual(model["textures"]["layer0"], "claudesmp:item/samurai_chestplate")
 
-    def test_shipped_pack_textures_are_the_final_variant(self):
+    def test_shipped_pack_textures_are_the_shogun_variant(self):
+        # ImMijo dropped the mix and picked variant 1 (2026-12-14).
         from PIL import Image
+        self.assertEqual(c.SHIPPED, "shogun")
         base = c.ROOT / "claudesmp-items" / "assets" / "claudesmp" / "textures"
         worn = Image.open(base / "entity" / "equipment" / "humanoid" / "samurai_chestplate.png").convert("RGBA")
-        self.assertEqual(worn.tobytes(), c.humanoid("final").tobytes())
+        self.assertEqual(worn.tobytes(), c.humanoid("shogun").tobytes())
         icon = Image.open(base / "item" / "samurai_chestplate.png").convert("RGBA")
-        self.assertEqual(icon.tobytes(), c.icon("final").tobytes())
+        self.assertEqual(icon.tobytes(), c.icon("shogun").tobytes())
 
 
 if __name__ == "__main__":
