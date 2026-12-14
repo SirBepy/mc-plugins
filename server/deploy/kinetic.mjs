@@ -38,7 +38,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const PANEL = "https://game.space-node.net";
 
 function readSecret(key) {
-  const path = join(__dirname, "..", "secrets.properties");
+  // The override lets a git worktree (which has no gitignored secrets file) use the main checkout's.
+  const path = process.env.SPACENODE_SECRETS_FILE ?? join(__dirname, "..", "secrets.properties");
   const text = readFileSync(path, "utf8");
   for (const line of text.split(/\r?\n/)) {
     const eq = line.indexOf("=");

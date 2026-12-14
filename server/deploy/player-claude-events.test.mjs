@@ -250,6 +250,10 @@ test("events are formatted one line each for the hub", () => {
   assert.equal(formatEvent({ type: "wish", time: "12:00:00", kind: "WISH", text: "x" }), "DRAGONBALLS WISH [12:00:00] x");
   assert.equal(formatEvent({ type: "cosmetic", id: 2, player: "dvolic21", uuid: UUID, material: "diamond_sword", idea: "golden wings" }), `COSMETIC #2 dvolic21 (${UUID}): diamond_sword - golden wings`);
   assert.equal(formatEvent({ type: "daemon", text: "down" }), "DAEMON down");
+  assert.equal(
+    formatEvent({ type: "updates", summary: "1 new update for the live server: ViaVersion: 5.12.0 -> 5.13.0", file: "C:/r/report.md" }),
+    "UPDATES 1 new update for the live server: ViaVersion: 5.12.0 -> 5.13.0 report=C:/r/report.md",
+  );
 });
 
 test("daemon health follows the heartbeat", () => {

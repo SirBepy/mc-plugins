@@ -38,13 +38,14 @@ first /shenron (not on join, since most players online never use /shenron), with
   `inbox.jsonl` and reads `latest.log` once for wishes and cosmetic requests it missed. It writes
   events to `hub-events.jsonl` in the state dir and a heartbeat every 15 s.
 - **`player-claude.mjs wait`**: blocks on the local state dir until there are unread events, prints
-  one line each (`SHENRON ...`, `CLAUDE ...`, `DRAGONBALLS WISH|DRAGON ...`, `COSMETIC #<n> ...`, `DAEMON ...`) and exits. It also exits
+  one line each (`SHENRON ...`, `CLAUDE ...`, `DRAGONBALLS WISH|DRAGON ...`, `COSMETIC #<n> ...`, `UPDATES ...`, `DAEMON ...`) and exits. It also exits
   with a `DAEMON not running ...` line when the daemon's heartbeat is over 2 minutes old. While it
   blocks it leaves a heartbeat in `waiter.json`; only the `wait` that started last consumes events, and
   an older one exits with a `REPLACED ...` line.
 - **`player-claude.mjs status`**: daemon health, inbox cursor and whether a listener is armed.
 - **`player-claude-watchdog.mjs`** (Windows scheduled task, installed by
-  `player-claude-autostart.ps1`): starts a dead daemon and notifies Joe, see "Staying on".
+  `player-claude-autostart.ps1`): starts a dead daemon and notifies Joe, see "Staying on". Each hourly
+  pass also runs the daily plugin/mod version check (`docs/update-check.md`).
 - **`server/deploy/claude-reply.mjs [--mode shenron|claude] <player> <message>`**: the only way a reply reaches
   the game (one tellraw). `--mode` is the entry's mode: `shenron` (the default, also for an entry with no
   mode) shows "Shenron tells you: ..." in the dragon's dark green/green; `claude` shows a plain "Claude: ...".
@@ -94,6 +95,12 @@ counts the existing inbox lines as already handled and replays nothing.
    - `DAEMON ...`: restart the daemon if it says not running (step 1, or
      `node server/deploy/player-claude-watchdog.mjs`, which does it). Tell Joe only if it keeps failing.
      `DAEMON brief watcher ...` is the same for the brief poller (the watchdog starts it too).
+   - `UPDATES <n> new updates for the live server: <name>: <old> -> <new>, ... report=<file>`: the daily
+     version check (`docs/update-check.md`) found plugins or client mods that fell behind. Tell Joe in his
+     feed with `send_message`: one short report naming each one with current and latest version (read the
+     changelog links from `report=`). Never install, upload or restart anything for it: applying is Joe's
+     call, or part of a player-request restart flow. The check sends each new version once, so no repeat
+     handling is needed.
    - `REPLACED ...`: a newer `wait` took over. If this hub did not just start it, another chat is the
      listener: do not re-arm, and cancel this chat's listener nudge.
    **Answer in game before the work, then ask before a restart.** A request that takes more than a

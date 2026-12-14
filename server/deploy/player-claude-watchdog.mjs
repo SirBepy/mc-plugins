@@ -119,6 +119,18 @@ async function checkBriefWatch() {
   notify("brief");
 }
 
+// The daily third-party plugin/mod version check. update-check.mjs --if-due does nothing unless 20h
+// passed since its last notified run, so calling it on every hourly pass is cheap. A failure only
+// gets logged: a missed day is caught by the next pass, and it is not worth a toast.
+function checkUpdates() {
+  if (existsSync(join(STATE, "update-check.off")) || !existsSync(join(REPO, "server", "secrets.properties"))) return;
+  const r = spawnSync(process.execPath, ["server/deploy/update-check.mjs", "--notify", "--if-due"], {
+    cwd: REPO, encoding: "utf8", timeout: 10 * 60_000, windowsHide: true,
+  });
+  if (r.status !== 0) log(`update check failed: ${firstLine(r)}`);
+  else if (/told the hub chat/.test(r.stdout)) log(r.stdout.match(/told the hub chat.*/)[0]);
+}
+
 function checkListener() {
   const waiter = readJsonOrNull(join(STATE, "waiter.json"));
   const health = listenerHealth(waiter, Date.now());
@@ -142,6 +154,7 @@ if (!existsSync(join(STATE, "watchdog.off"))) {
       notify("brief");
     });
     checkListener();
+    checkUpdates();
   } catch (err) {
     log(`watchdog pass failed: ${err.stack}`);
     process.exit(1);

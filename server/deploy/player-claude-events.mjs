@@ -171,6 +171,9 @@ function describeEvent(e) {
       return `COSMETIC #${e.id} ${e.player} (${e.uuid}): ${e.material} - ${e.idea}`;
     case "brief":
       return describeBrief(e);
+    case "updates":
+      // Written by update-check.mjs --notify, once per new version; the hub tells Joe and installs nothing.
+      return `UPDATES ${e.summary} report=${e.file}`;
     default:
       return `DAEMON ${e.text}`;
   }
