@@ -30,6 +30,7 @@ const PLAYER_CLAUDE_STATE = process.env.PLAYER_CLAUDE_STATE ?? join(REPO, ".for_
 const MRPACK_INDEX = join(REPO, "client", "mrpack", "modrinth.index.json");
 const MC_VERSION = "26.3";
 const DUE_AFTER_MS = 20 * 60 * 60_000;
+const RETRY_AFTER_MS = 3 * 60 * 60_000;
 const SERVER_LOADERS = ["paper", "spigot", "bukkit"];
 // Not a secret and not personal: the API asks automated clients to identify themselves.
 const USER_AGENT = "claude-smp-update-check/1.0 (github.com/SirBepy/mc-plugins)";
@@ -191,7 +192,13 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const stateFile = join(OUT, "state.json");
   const state = { lastRun: null, notified: {}, jars: {}, ...readJson(stateFile, {}) };
-  if (args.has("--if-due") && state.lastRun && Date.now() - Date.parse(state.lastRun) < DUE_AFTER_MS) return;
+  const since = (iso) => (iso ? Date.now() - Date.parse(iso) : Infinity);
+  if (args.has("--if-due") && (since(state.lastRun) < DUE_AFTER_MS || since(state.lastAttempt) < RETRY_AFTER_MS)) return;
+  if (args.has("--notify")) {
+    // Written before the work, so a run that throws (panel down) backs off instead of retrying every hour.
+    state.lastAttempt = new Date().toISOString();
+    writeFileSync(stateFile, JSON.stringify(state, null, 2));
+  }
 
   const rows = await pluginRows(state);
   if (!args.has("--no-pack")) {
@@ -203,7 +210,7 @@ async function main() {
   }
 
   const outdated = rows.filter((r) => r.status === "outdated");
-  const { fresh, next } = selectFresh(outdated, state.notified);
+  const { fresh, next } = selectFresh(outdated, state.notified, rows.filter((r) => r.status === "current").map((r) => r.key));
   const freshKeys = new Set(fresh.map((r) => r.key));
   for (const r of rows) r.isNew = freshKeys.has(r.key);
 

@@ -146,11 +146,27 @@ test("a still newer version of the same plugin is announced again", () => {
 
 test("only the plugins that are new are announced, and an updated one is forgotten", () => {
   const memory = { "plugin:ViaVersion": "5.13.0", "plugin:Bolt": "1.2.37" };
-  const r = selectFresh([out("plugin:ViaVersion", "5.13.0"), out("plugin:Towny", "0.103.3.0")], memory);
+  const r = selectFresh([out("plugin:ViaVersion", "5.13.0"), out("plugin:Towny", "0.103.3.0")], memory, ["plugin:Bolt"]);
   assert.deepEqual(r.fresh.map((x) => x.key), ["plugin:Towny"]);
-  // Bolt was updated, so it is gone from memory and would be announced again if it fell behind later.
+  // Bolt was seen up to date, so it is gone from memory and would be announced again if it fell behind later.
   assert.deepEqual(r.next, { "plugin:ViaVersion": "5.13.0", "plugin:Towny": "0.103.3.0" });
   assert.deepEqual(selectFresh([], memory).fresh, []);
+});
+
+test("a failed lookup or a skipped group never makes an announced version come back", () => {
+  const memory = { "plugin:ViaVersion": "5.13.0", "pack:sodium": "0.9.4" };
+  // Neither key is outdated or positively current this run (lookup failed, pack skipped).
+  const r = selectFresh([], memory, []);
+  assert.deepEqual(r.next, memory);
+  assert.deepEqual(selectFresh([out("plugin:ViaVersion", "5.13.0")], r.next, []).fresh, []);
+});
+
+test("a hash suffix containing dev or pre is not a pre-release marker", () => {
+  assert.equal(parseVersion("4.11-xdevx").pre, false);
+  assert.equal(parseVersion("4.11-9ed80cc").pre, false);
+  assert.equal(parseVersion("2.0.0-rc1").pre, true);
+  assert.equal(parseVersion("2.0.0-dev").pre, true);
+  assert.equal(compareVersions("4.11-xdevx", "4.11"), 0);
 });
 
 test("the hub summary and the report read cleanly", () => {

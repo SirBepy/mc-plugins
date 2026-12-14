@@ -18,7 +18,8 @@ export function parseVersion(raw) {
   const build = /\bb(\d+)\b/.exec(rest) ?? /\+(\d+)$/.exec(rest);
   return {
     nums: m[1].split(".").map(Number),
-    pre: /snapshot|alpha|beta|\brc|dev|pre/i.test(rest),
+    // Whole words only, so a hash suffix like "-xdevx" is not a pre-release marker.
+    pre: /(?:^|[^a-z])(?:snapshot|alpha|beta|rc\d*|dev|pre(?:release)?)(?![a-z])/i.test(rest),
     build: build ? Number(build[1]) : null,
   };
 }
@@ -120,12 +121,15 @@ export function jarPluginMeta(buf) {
 /**
  * Splits the currently outdated entries into those never announced at this latest version and the
  * memory to store once they have been announced. `outdated` is [{key, latest}], `notified` is
- * {key: latest announced}. The memory keeps only keys that are still outdated, so a plugin that gets
- * updated and later falls behind again is announced again, while an unchanged one is never repeated.
+ * {key: latest announced}, `currentKeys` the keys positively seen up to date this run. Only those are
+ * forgotten (so a plugin that is updated and later falls behind again is announced again); a key whose
+ * lookup failed, or whose group was skipped, keeps its entry, so a flaky API never re-announces.
  */
-export function selectFresh(outdated, notified) {
+export function selectFresh(outdated, notified, currentKeys = []) {
   const fresh = outdated.filter((o) => notified?.[o.key] !== o.latest);
-  const next = Object.fromEntries(outdated.map((o) => [o.key, o.latest]));
+  const next = { ...notified };
+  for (const key of currentKeys) delete next[key];
+  for (const o of outdated) next[o.key] = o.latest;
   return { fresh, next };
 }
 
