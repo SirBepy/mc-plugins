@@ -13,10 +13,12 @@ chestplate silhouette, so every piece keeps vanilla's UV footprint.
 Three variants, `shogun` (heavy gold, three-tier pauldrons), `lacing` (sleeker, red silk lacing
 everywhere, gold only as thin edging) and `final`, ImMijo's pick: the shogun layout (three shoulder
 tiers, gold chest crest) with the lacing variant's dark red silk lacing, thin dark-gold edging only
-and black forearm guards with small gold details. Not wired into the pack yet: `main(out_dir)` writes
-<variant>_humanoid.png and <variant>_icon.png into a scratch directory for the preview renders.
+and black forearm guards with small gold details. Only `final` ships (cosmetic_6, asset claudesmp:samurai_chestplate): `write_pack()` writes its
+worn sheet and icon into the join pack. `main(out_dir)` writes <variant>_humanoid.png and
+<variant>_icon.png into a scratch directory for the preview renders.
 
-    python server/resourcepacks/samurai_chestplate.py <out dir>
+    python server/resourcepacks/samurai_chestplate.py <out dir>   # preview renders, all variants
+    python server/resourcepacks/samurai_chestplate.py --pack      # writes the shipped pack files
 
 Worn UV layout of the 64x32 sheet (armor body 8x12x4 at (16,16), arm 4x12x4 at (40,16), the left
 arm reuses the right arm's faces mirrored): per box, top (+d,0), bottom (+d+w,0), then the row below
@@ -27,7 +29,8 @@ bottom or the arm's bottom (never visible), so only the side faces and the arm t
 import sys
 from pathlib import Path
 
-from dragonscale_armor import HUMANOID_MASK
+from dragonscale_armor import EQUIP_HUMANOID, HUMANOID_MASK
+from dragonscale_armor import ICONS as ITEM_TEXTURES
 from PIL import Image
 from samurai_kabuto import BASE, shade
 
@@ -41,6 +44,8 @@ ARM_FACES = {
     "outer": (40, 20, 4, 12), "front": (44, 20, 4, 12), "inner": (48, 20, 4, 12), "back": (52, 20, 4, 12),
 }
 VARIANTS = ("shogun", "lacing", "final")
+SHIPPED = "final"
+PACK_NAME = "samurai_chestplate"
 
 
 def _band(y, height, first=1):
@@ -238,5 +243,15 @@ def main(out):
         icon(variant).save(out / f"{variant}_icon.png")
 
 
+def write_pack():
+    EQUIP_HUMANOID.mkdir(parents=True, exist_ok=True)
+    ITEM_TEXTURES.mkdir(parents=True, exist_ok=True)
+    humanoid(SHIPPED).save(EQUIP_HUMANOID / f"{PACK_NAME}.png")
+    icon(SHIPPED).save(ITEM_TEXTURES / f"{PACK_NAME}.png")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else ROOT / "samurai_chestplate_out")
+    if sys.argv[1:] == ["--pack"]:
+        write_pack()
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else ROOT / "samurai_chestplate_out")

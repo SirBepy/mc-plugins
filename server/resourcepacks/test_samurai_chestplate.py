@@ -60,6 +60,26 @@ class SamuraiChestplateTest(unittest.TestCase):
         # the chest crest is still bright gold
         self.assertGreater(count(final, c.BODY_FACES["front"], gold), 0)
 
+    def test_cosmetic_6_wires_the_final_look_into_the_pack(self):
+        import json
+        assets = c.ROOT / "claudesmp-items" / "assets"
+        definition = json.loads((assets / "minecraft" / "items" / "netherite_chestplate.json").read_text(encoding="utf-8"))
+        cases = {x["when"]: x["model"] for x in definition["model"]["cases"]}
+        self.assertEqual(cases["cosmetic_6"]["model"], "claudesmp:item/samurai_chestplate")
+        self.assertIn("dragonscale", cases)  # the dragonscale chestplate keeps its look
+        equipment = json.loads((assets / "claudesmp" / "equipment" / "samurai_chestplate.json").read_text(encoding="utf-8"))
+        self.assertEqual(equipment["layers"]["humanoid"], [{"texture": "claudesmp:samurai_chestplate"}])
+        model = json.loads((assets / "claudesmp" / "models" / "item" / "samurai_chestplate.json").read_text(encoding="utf-8"))
+        self.assertEqual(model["textures"]["layer0"], "claudesmp:item/samurai_chestplate")
+
+    def test_shipped_pack_textures_are_the_final_variant(self):
+        from PIL import Image
+        base = c.ROOT / "claudesmp-items" / "assets" / "claudesmp" / "textures"
+        worn = Image.open(base / "entity" / "equipment" / "humanoid" / "samurai_chestplate.png").convert("RGBA")
+        self.assertEqual(worn.tobytes(), c.humanoid("final").tobytes())
+        icon = Image.open(base / "item" / "samurai_chestplate.png").convert("RGBA")
+        self.assertEqual(icon.tobytes(), c.icon("final").tobytes())
+
 
 if __name__ == "__main__":
     unittest.main()

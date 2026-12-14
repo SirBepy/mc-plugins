@@ -136,7 +136,8 @@ class GoldenCosmeticsTest(unittest.TestCase):
             if line:
                 key, value = (part.strip() for part in line.split(":", 1))
                 looks[int(key)] = value
-        self.assertEqual(looks, {2: "claudesmp:golden_wings", 3: "none", 5: "none"})
+        self.assertEqual(looks, {2: "claudesmp:golden_wings", 3: "none", 5: "none",
+                                 6: "claudesmp:samurai_chestplate"})
         for value in looks.values():
             if value != "none":
                 namespace, path = value.split(":", 1)

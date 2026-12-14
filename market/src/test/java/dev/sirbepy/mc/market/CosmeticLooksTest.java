@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Cosmetic requests #2 (golden wings) and #3 (halo), dvolic21, 2026-10-10: the worn half. */
 class CosmeticLooksTest {
 
+    private static final NamespacedKey SAMURAI_CHESTPLATE = NamespacedKey.fromString("claudesmp:samurai_chestplate");
     private static final NamespacedKey GOLDEN_WINGS = NamespacedKey.fromString("claudesmp:golden_wings");
 
     private ServerMock server;
@@ -66,7 +67,8 @@ class CosmeticLooksTest {
     void theJarsLooksFileMapsWingsToTheirAssetAndTheHelmetsToNone() throws Exception {
         try (InputStream stream = Objects.requireNonNull(getClass().getResourceAsStream("/cosmetic-looks.yml"))) {
             Map<Integer, Optional<NamespacedKey>> loaded = CosmeticLooks.load(stream, Logger.getAnonymousLogger());
-            assertEquals(Map.of(2, Optional.of(GOLDEN_WINGS), 3, Optional.empty(), 5, Optional.empty()), loaded);
+            assertEquals(Map.of(2, Optional.of(GOLDEN_WINGS), 3, Optional.empty(), 5, Optional.empty(),
+                    6, Optional.of(SAMURAI_CHESTPLATE)), loaded);
         }
     }
 
