@@ -143,3 +143,126 @@ Plugins that are safe (all `Apply`): `AuraSkills-2.4.1`, `Chunky-Bukkit-1.5.120`
 Pack mod jars (all fourteen, plus the three held ones) are in the sibling `mods/` folder with a `deps.json`
 of each jar's declared dependencies. The `.mrpack` itself does not embed them; players download from the
 CDN URLs in the index.
+
+## Release 1.9.9: final scope and live deploy checklist
+
+Joe approved shipping on 2026-12-15 ("Ship it, then watch the boot"). Nothing below has been run against
+live; the branch work is finished and committed, nothing is pushed.
+
+**In:** the 10 safe plugins, the 14 pack mods as pack 1.9.9, Paper 26.3 build 277, the `minibosses` jar
+(Void Shove `ce979ee`, plus the Guardian balance `a66c23a` it already carried) and the `guild` jar (statue
+click speaks once, `cb2a42d`). **Out (held, unchanged):** Bolt, QuickShop-Hikari, Geyser, Simple Voice Chat,
+Iris, Controlify, Dungeons and Taverns.
+
+State of the repos when this was written:
+
+- `mc_plugins_tag`: `rc/2026-12-15` merged (pins and `client/mrpack/modrinth.index.json` at 1.9.9), plus a
+  commit that moves the Tweaks default `modpack.latest-version` and its test to `1.9.9`. `gradlew
+  :tweaks:test` and `python -m unittest discover -s client/mrpack` pass; `build.py` verified all 26 pinned
+  files against the CDN. `server/config/server.properties` still offers server pack `c47c0bb2`; the
+  client pack change does not alter it, nothing to update there.
+- `sirbepys-minecraft-server` (site repo), commit `13cb2e03` on `main`, unpushed: `site/downloads/Claude-SMP-26.3.mrpack`
+  (sha256 `78f9b0e76ae139e08465b997404436abaf80947963f6a922041d537f93d43d81`, identical to
+  `client/Claude-SMP-26.3.mrpack`), `site/updater/manifest.json` (version 1.9.9, `classes-tree-1.1.1.jar`
+  sha256 `4650c62eb1f61f048987cf5f94801d1e3e7c150ec6aae9071ece38a989f89688`), and the same-named
+  `classes-tree-1.1.1.jar`, which `build.py` restamps with the pack version so its bytes changed.
+  `manifest.py --check` and `npm test` (63) pass. No game client was launched against the new pack.
+- The `.mrpack` bundles no third-party jar, so the 14 mods reach players from the Modrinth CDN pins; only
+  the site push is needed to publish it.
+
+### Where the files are
+
+Durable copy (the other sub's worktree is not): `C:\Users\tecno\Desktop\Projects\mc_plugins_tag\.for_bepy\release-staging\2026-12-15\`
+(gitignored, dev PC only), with `plugins/safe/`, `plugins/review/` (held, do not upload), `paper/`, `mods/`
+and `own/`. Every `plugins/safe` and `paper` sha256 in the "Staged files" table above was re-checked after
+the copy and matches. Our own jars were built with `gradlew :minibosses:shadowJar :guild:shadowJar` on this
+branch:
+
+| File | sha256 |
+| --- | --- |
+| `own/minibosses-0.1.0.jar` | `0264d623be462047c30ac1b4d6ad3ead18ec42d0d6179a1fff5cc6a00e5a1934` |
+| `own/guild-0.1.0.jar` | `e2fb8afb30250f1d02b5b30c35e91ba8ff3de2e2796b36cb106637eaeae3c39d` |
+
+These two were built from a CRLF checkout (`core.autocrlf=true`), so a build of the same commit from LF files
+differs by sha in bundled `.yml`/`.json` only. A `minibosses` jar with Void Shove is already staged on live in
+`/plugins/update` (decision D448): do not judge it by sha, compare zip entries with `\r\n` normalised, or
+simply overwrite it with the one above.
+
+### Order of operations
+
+Run `kinetic.mjs` from the main checkout (it reads the gitignored `server/secrets.properties`), with
+`MSYS_NO_PATHCONV=1` under Git Bash. `KINETIC.md` still says there is no delete subcommand; there is one now,
+`kinetic.mjs delete <path...>` (root `/`, paths relative to it).
+
+1. **Gates and holds.** `read_messages`; honor a player hold (ImMijo's `/dont-restart` or a message). Joe runs
+   the push gates for `mc_plugins_tag` (main) and the site repo (`main`, commit `13cb2e03`). Do not go on
+   until the site push is live: `python client/mrpack/manifest.py --check --url https://mc.sirbepy.dev/updater/manifest.json`
+   must print `manifest OK ... version 1.9.9` and the `.mrpack` must download from
+   `https://mc.sirbepy.dev/downloads/Claude-SMP-26.3.mrpack` with the sha256 above. Tweaks starts nagging
+   players the moment the step 6 config change boots, so this comes first.
+2. **Backups (the rollback).**
+   - Confirm a panel backup less than a few hours old with `kinetic.mjs backup-list`; if the newest is older
+     than the 04:00/16:00 schedule, take one in the panel UI first (no subcommand does this).
+   - `kinetic.mjs ls plugins` and `kinetic.mjs ls plugins/update`: write down the exact current jar names
+     (the table's "Current" versions say which; the filenames themselves are UNVERIFIED here).
+   - For every jar that step 5 deletes or overwrites, plus `minibosses-0.1.0.jar`, `guild-0.1.0.jar`,
+     `PvPManager.jar` and the live Paper jar: `kinetic.mjs download-url <path>` then
+     `curl -L -o D:/mc-restore/jar-backup-2026-12-15/<name>` (Windows curl needs `D:/`, not `/d/`). Keep them,
+     never delete this folder until the release has been stable for a few days.
+   - `plugins/LuckPerms/` and `plugins/Towny/`: copy aside through the panel file manager (compress, download)
+     or confirm the panel backup above contains them. Towny migrates its config on first boot and LuckPerms
+     holds every permission.
+   - `kinetic.mjs var SERVER_JARFILE` shows the current Paper jar name; write it down.
+3. **Tell the player.** Before the restart, say in game that it is coming now:
+   `node server/deploy/claude-reply.mjs --mode claude --all "<message>"`, then wait out any hold. Never
+   restart under a hold.
+4. **Stop cleanly** (the proven recipe, `live-deploy-via-kinetic-mjs-space-node`, avoids swapping a jar under a
+   running classloader): `kinetic.mjs cmd "save-all flush"`, `kinetic.mjs power stop`, poll `kinetic.mjs info`
+   until offline. `kinetic.mjs restart` runs the 120 s Tweaks countdown but restarts on its own, so for a
+   stop-upload-start sequence use the countdown as a warning (`cmd "restartcountdown start <token> <reason>"`
+   is the plugin's own command) or just tell the players and stop.
+5. **Upload, server stopped.**
+   - New name, delete the old jar (a second copy of a plugin would load twice and one would fail). The old
+     names come from step 2; the new files are all in `plugins/safe/`:
+     `ViaVersion-5.13.0.jar`, `ViaBackwards-5.13.0.jar`, `AuraSkills-2.4.1.jar`, `HuskHomes-Paper-4.11.2.jar`,
+     `LuckPerms-Bukkit-5.5.95.jar`, `Towny-0.103.3.0.jar`, `VaultUnlocked-2.21.0.jar`,
+     `packetevents-spigot-2.15.1.jar`, `Chunky-Bukkit-1.5.120.jar` (the Bukkit build, never the Paper link the
+     update check prints). For each: `kinetic.mjs upload <file> plugins`, then
+     `kinetic.mjs delete plugins/<old jar name>`.
+   - Same name, plain overwrite: `PvPManager.jar`, `minibosses-0.1.0.jar`, `guild-0.1.0.jar`
+     (`kinetic.mjs upload <file> plugins`). With the server stopped no `plugins/update` staging is needed;
+     if `plugins/update/minibosses-0.1.0.jar` is still sitting there from the earlier deploy, delete it so it
+     does not replace the new one with an older build on boot.
+   - Paper: `kinetic.mjs upload paper/paper-26.3-277.jar .` (use `.`, not `/`), then
+     `kinetic.mjs var SERVER_JARFILE paper-26.3-277.jar`. Leave the old Paper jar in place for rollback.
+   - Verify by sha256: `download-url` each uploaded file and compare against the tables above.
+6. **Tweaks live config.** `kinetic.mjs cat plugins/Tweaks/config.yml` to see the live value, then
+   `kinetic.mjs replace plugins/Tweaks/config.yml 'latest-version: "1.9.8"' 'latest-version: "1.9.9"'`
+   (it refuses unless the text occurs exactly once; the committed default only seeds a fresh server). The
+   Tweaks jar itself does not change for this release.
+7. **Start and watch the boot.** `kinetic.mjs power start`, poll `kinetic.mjs log 400` for `]: Done (`. Look
+   for: every plugin `Enabling`, no new `ERROR` or `Could not load` (Towny config migration, LuckPerms,
+   ViaBackwards depending on ViaVersion). Known benign boot noise: `[Essentials] unsupported server version`,
+   QuickShop display-item failures from packetevents 2.14.0 (whether 2.15.1 clears them is UNVERIFIED), and
+   a `/claudebridge heartbeat` NPE right after Done. Any other stack trace is new.
+8. **Post-boot checks.** Towny: `revert_on_unclaim.enabled` is still `false` and the town world file keeps
+   `usingPlotManagementRevert` false (Joe's rule, 2026-11-30). LuckPerms: `lp user SirBepy info`. Economy
+   (VaultUnlocked): `balance` plus one market sale. PvPManager: diff its `config.yml` against the old one. One
+   Java and one Bedrock join (ViaVersion, Floodgate untouched). Nameplates (`names`). Treecapitator and one
+   class spell (AuraSkills 2.4.1). A Guardian arena fight if a player is willing (Void Shove). A guild statue
+   click should print once. `kinetic.mjs ls plugins` shows no duplicate plugin jar. Then ask the player to
+   update the pack and join once: the modpack notice should be silent on 1.9.9 and stay for older packs.
+
+### Rollback
+
+- **Any single plugin misbehaves:** stop, delete its new jar, upload the old one back from
+  `D:/mc-restore/jar-backup-2026-12-15/`, start. LuckPerms, Towny and Chunky have data, restore their folders
+  from the step 2 copy as well (a downgraded LuckPerms or Towny against migrated data is not safe).
+- **Paper 277 breaks something:** `kinetic.mjs var SERVER_JARFILE <old name from step 2>`, restart. The old
+  Paper jar was never deleted. Everything else can stay.
+- **Boot loops or the world looks wrong:** stop, restore the panel backup from step 2 (it holds plugins and
+  world together), restore `SERVER_JARFILE`, start.
+- **Pack 1.9.9 is bad on clients:** the old `.mrpack` is in the site repo history (`git log -- site/downloads/Claude-SMP-26.3.mrpack`,
+  commit before `13cb2e03`); revert that commit, push, and set Tweaks `latest-version` back to `1.9.8` with
+  the same `replace` command in reverse. Server mods are not affected by client packs.
+- The held items (Bolt, QuickShop, Geyser, SVC) are never touched, so there is nothing to undo for them.
