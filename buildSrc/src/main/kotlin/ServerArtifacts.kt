@@ -10,22 +10,22 @@ object ServerArtifacts {
     // Modrinth CDN links, pinned. Bump a version by replacing its URL. Same list for both
     // testserver's run/ and run-e2e/, so they behave identically to each other.
     val thirdPartyPlugins = listOf(
-        "https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar",
-        "https://cdn.modrinth.com/data/J6U9o3JG/versions/eXHdkjXf/HuskHomes-Paper-4.11-9ed80cc.jar",
-        "https://cdn.modrinth.com/data/1Ffl2uIq/versions/rE8pwOLY/PvPManager.jar",
+        "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
+        "https://cdn.modrinth.com/data/J6U9o3JG/versions/RLBXWcoP/HuskHomes-Paper-4.11.2.jar",
+        "https://cdn.modrinth.com/data/1Ffl2uIq/versions/eKgXGdO2/PvPManager.jar",
         "https://cdn.modrinth.com/data/YqbUofZE/versions/j3QcPcdy/Bolt-1.2.22.jar",
-        "https://cdn.modrinth.com/data/HYKaKraK/versions/m78nFxYg/packetevents-spigot-2.14.0.jar",
+        "https://cdn.modrinth.com/data/HYKaKraK/versions/qayhOCO2/packetevents-spigot-2.15.1.jar",
         "https://cdn.modrinth.com/data/ijC5dDkD/versions/OxlW1jL5/QuickShop-Hikari-6.3.0.3.jar",
-        "https://cdn.modrinth.com/data/ayRaM8J7/versions/qZgRzoYs/VaultUnlocked-2.20.3.jar",
+        "https://cdn.modrinth.com/data/ayRaM8J7/versions/m3BBeOb5/VaultUnlocked-2.21.0.jar",
         "https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar",
-        "https://cdn.modrinth.com/data/P1OZGk5p/versions/FaishMnD/ViaVersion-5.12.0.jar",
-        "https://cdn.modrinth.com/data/NpvuJQoq/versions/SxGhdsPK/ViaBackwards-5.12.0.jar",
+        "https://cdn.modrinth.com/data/P1OZGk5p/versions/pUWEudRB/ViaVersion-5.13.0.jar",
+        "https://cdn.modrinth.com/data/NpvuJQoq/versions/LXAcsvtV/ViaBackwards-5.13.0.jar",
         // Land claims. Modrinth lists Towny up to 26.2 only; enabled cleanly on Paper 26.3 build 143
         // (checked 2026-10-03).
-        "https://cdn.modrinth.com/data/Vs77PB2W/versions/pra46LOM/Towny-0.103.2.0.jar",
+        "https://cdn.modrinth.com/data/Vs77PB2W/versions/6DqICdX3/Towny-0.103.3.0.jar",
         // Skills/XP in place of mcMMO, whose current builds are paid-only (no official free jar on
         // GitHub, Hangar or Modrinth, checked 2026-10-03). Modrinth lists 26.3 for this version.
-        "https://cdn.modrinth.com/data/uDdZAVls/versions/9rSJ3THD/AuraSkills-2.4.0.jar",
+        "https://cdn.modrinth.com/data/uDdZAVls/versions/hALUURBn/AuraSkills-2.4.1.jar",
     )
 
     // Worldgen datapacks must exist before the world is first generated.
@@ -83,9 +83,9 @@ object ServerArtifacts {
             sha256 = "21570aff9ce17d6983928e8552777760e1ede5050026b04c686b0ae112e6fd7e",
         ),
         PinnedJar(
-            url = "https://cdn.modrinth.com/data/fALzjamp/versions/MdY6JATr/Chunky-Bukkit-1.5.3.jar",
-            filename = "Chunky-Bukkit-1.5.3.jar",
-            sha256 = "530d2c7430a96a39957391b7088be144daa3108f7665896d1c23aa8dd4af32f3",
+            url = "https://cdn.modrinth.com/data/fALzjamp/versions/UwbYgUTo/Chunky-Bukkit-1.5.120.jar",
+            filename = "Chunky-Bukkit-1.5.120.jar",
+            sha256 = "7eeef05235e61f3d9651d37fcbaf32406ce19dccff7447ec2dc5fce91ca199e2",
         ),
     )
 
