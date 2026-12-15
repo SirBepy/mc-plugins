@@ -20,6 +20,8 @@ import java.util.List;
  * {@link SovereignTuning}. A phase pool with a single entry repeats that attack (see
  * {@link PhasePlan#pick}), and the boss walks and engages between attacks for as long as the phase's gap.
  *
+ * <p>Void Shove, a close-range circle round the boss that throws fighters outward, is in every phase's pool.
+ *
  * <p>The second phase adds the Gravity Well and the False Sovereigns, and the third adds the Dimensional
  * Fracture, which has a cooldown as Furnace Overload has the Tyrant's. The mark and the collapse chain into
  * a combo from Heroic on. The Sovereign's blink between attacks is not a pool entry: it is the
@@ -33,6 +35,7 @@ public final class SovereignPlans {
     private static final GravityWell WELL = new GravityWell();
     private static final FalseSovereigns FALSE_SOVEREIGNS = new FalseSovereigns();
     private static final DimensionalFracture FRACTURE = new DimensionalFracture();
+    private static final VoidShove SHOVE = new VoidShove();
 
     private SovereignPlans() {
     }
@@ -53,6 +56,7 @@ public final class SovereignPlans {
         if (tier != Tier.NORMAL) {
             pool.add(new Entry(COLLAPSE, SovereignTuning.CORE_WEIGHT));
         }
+        pool.add(new Entry(SHOVE, SovereignTuning.shoveWeight(tier)));
         return pool;
     }
 
@@ -66,6 +70,7 @@ public final class SovereignPlans {
         }
         pool.add(new Entry(WELL, SovereignTuning.wellWeight(tier)));
         pool.add(new Entry(FALSE_SOVEREIGNS, SovereignTuning.falseSovereignsWeight(tier)));
+        pool.add(new Entry(SHOVE, SovereignTuning.shoveWeight(tier)));
         return pool;
     }
 
@@ -80,6 +85,7 @@ public final class SovereignPlans {
         pool.add(new Entry(WELL, SovereignTuning.wellWeight(tier)));
         pool.add(new Entry(FALSE_SOVEREIGNS, SovereignTuning.falseSovereignsWeight(tier)));
         pool.add(new Entry(FRACTURE, SovereignTuning.fractureWeight(tier)));
+        pool.add(new Entry(SHOVE, SovereignTuning.shoveWeight(tier)));
         return pool;
     }
 

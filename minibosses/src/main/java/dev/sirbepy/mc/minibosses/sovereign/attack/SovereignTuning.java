@@ -154,6 +154,24 @@ public final class SovereignTuning {
         return tier == Tier.MYTHIC;
     }
 
+    // --- Void Shove ---
+
+    /** The circle round the boss's own body: a fighter in melee reach stands inside it. */
+    public static final double SHOVE_RADIUS = 4.5;
+    public static final double SHOVE_DAMAGE_MULTIPLE = 0.9;
+    /** How far the throw carries a fighter outward; clamped like every push. */
+    public static final double SHOVE_PUSH_STEP = 4.0;
+    public static final int SHOVE_RECOVERY_TICKS = 12;
+
+    /** Ticks the circle is warned before it lands; longer than a sprint out of it (radius over 0.28 blocks a tick). */
+    public static int shoveWarnTicks(Tier tier) {
+        return tier.by(28, 24, 20);
+    }
+
+    public static int shoveWeight(Tier tier) {
+        return tier.by(2, 3, 3);
+    }
+
     // --- Mark into Collapse ---
 
     /** Chance that a combo's mark is followed straight away by a collapse. */

@@ -56,17 +56,18 @@ class SovereignPlansTest extends SovereignKitTestBase {
         String well = GravityWell.ID;
         String decoys = FalseSovereigns.ID;
         String fracture = DimensionalFracture.ID;
+        String shove = VoidShove.ID;
         PhasePlan normal = SovereignPlans.forTier(Tier.NORMAL);
         PhasePlan heroic = SovereignPlans.forTier(Tier.HEROIC);
         PhasePlan mythic = SovereignPlans.forTier(Tier.MYTHIC);
 
-        assertEquals(List.of(mark), ids(normal, 0), "Normal opens with the mark alone");
-        assertEquals(List.of(mark, collapse, well, decoys), ids(normal, 1));
-        assertEquals(List.of(mark, collapse, well, decoys, fracture), ids(normal, 2));
+        assertEquals(List.of(mark, shove), ids(normal, 0), "Normal opens with the mark and the shove");
+        assertEquals(List.of(mark, collapse, well, decoys, shove), ids(normal, 1));
+        assertEquals(List.of(mark, collapse, well, decoys, fracture, shove), ids(normal, 2));
 
-        assertEquals(List.of(mark, collapse), ids(heroic, 0), "the rifts join from Heroic");
-        assertEquals(List.of(mark, collapse, combo, well, decoys), ids(heroic, 1));
-        assertEquals(List.of(mark, collapse, combo, well, decoys, fracture), ids(heroic, 2));
+        assertEquals(List.of(mark, collapse, shove), ids(heroic, 0), "the rifts join from Heroic");
+        assertEquals(List.of(mark, collapse, combo, well, decoys, shove), ids(heroic, 1));
+        assertEquals(List.of(mark, collapse, combo, well, decoys, fracture, shove), ids(heroic, 2));
 
         for (int phase = 0; phase < 3; phase++) {
             assertEquals(ids(heroic, phase), ids(mythic, phase), "Mythic gets everything Heroic does, harder");
