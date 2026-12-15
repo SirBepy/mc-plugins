@@ -34,31 +34,31 @@ ignores SRV, so it keeps host + port. The old Kinetic host is gone.
 | Mod | Version (Modrinth version id) | Channel | Why |
 | --- | --- | --- | --- |
 | Fabric Loader | 0.19.5 (stable, meta.fabricmc.net for 26.3) | stable | mod loader |
-| Fabric API | 0.161.0+26.3 (`bNnaTiuM`) | release | standard Fabric library |
+| Fabric API | 0.169.4+26.3 (`wlxCP3za`) | release | standard Fabric library |
 | Simple Voice Chat | fabric-2.6.24+26.3 (`OLnMVWXy`) | beta | matches server plugin `voicechat-bukkit-2.6.24` |
-| Sodium | 0.9.2+mc26.3 (`bAZQdGpg`) | release | FPS; also the exact version Iris 1.11.7 pins as its required Sodium |
+| Sodium | 0.9.4+mc26.3 (`WpLMZKBh`) | release | FPS; Iris 1.11.7 accepts any Sodium 0.9.x |
 | Reg's More Foods | 1.5.2+26.3+mod (`ebuLruaV`) | release | food textures for the server's RMF datapack |
 | Dungeons and Taverns | 6.0.2 fabric (`WilF7nqU`) | release | key textures for the server's D&T datapack |
 | Iris Shaders | 1.11.7+26.3-fabric (`vTN4NRGW`) | release | shader loader; ships OFF by default, see below |
 | Complementary Reimagined | r5.9.3 (`Bqen1mJX`) | release | the shader pack Iris preselects (still OFF by default) |
-| LambDynamicLights | 4.13.0+26.3 (`rylKnJ4M`) | release | held/dropped light-emitting items light up the area |
-| Entity Culling | 1.11.2 (`F4loCvYt`) | release | skips rendering entities fully hidden behind blocks; FPS |
-| ImmediatelyFast | 1.17.1+26.3 (`3MP9UR23`) | release | faster item/text rendering; author benchmarks show it still helps with Iris+Sodium active |
+| LambDynamicLights | 4.13.1+26.3 (`psn1Sf1S`) | release | held/dropped light-emitting items light up the area |
+| Entity Culling | 1.12.3 (`GhNW7PQ9`) | release | skips rendering entities fully hidden behind blocks; FPS |
+| ImmediatelyFast | 1.17.2+26.3 (`T5V2fmpY`) | release | faster item/text rendering; author benchmarks show it still helps with Iris+Sodium active |
 | FerriteCore | 9.0.0-fabric (`d5ddUdiB`) | release | reduces client RAM usage |
-| Lithium | 0.26.2+mc26.3 (`xS0Q8LSi`) | release | general game-logic optimizations; same org (CaffeineMC) as Sodium |
+| Lithium | 0.26.6+mc26.3 (`W9og9eYF`) | release | general game-logic optimizations; same org (CaffeineMC) as Sodium |
 | Continuity | 3.0.1+26.3 (`Jt2sCWTQ`) | release | lets resource packs use connected textures (glass, bookshelves, etc.) with Sodium |
 | Text Placeholder API | 3.2.0+26.3 (`lXytLqWj`) | release | required dependency of Mod Menu |
-| Mod Menu | 21.0.0 (`kyy7dbrZ`) | release | in-game screen to see/configure installed mods |
+| Mod Menu | 21.0.3 (`l3vdx2pJ`) | release | in-game screen to see/configure installed mods |
 | AppleSkin | 3.0.10+mc26.3 (`PHjDtQay`) | release | shows food/saturation/exhaustion values in the HUD |
 | Mouse Tweaks | 2.31 (`LeMuMhLv`) | release | drag-to-move/drag-to-split items across inventory slots |
 | Jade | 26.3.5 (`71CTWqdE`) | release | hover overlay with block/entity info |
-| Fabric Language Kotlin | 1.14.1+kotlin.2.4.20 (`eRRZzGMc`) | release | required dependency of libIPN/Inventory Profiles Next |
-| libIPN | fabric-26.3-6.9.0 (`aKBFonyQ`) | release | required dependency of Inventory Profiles Next |
-| Inventory Profiles Next | fabric-26.3-2.3.8 (`y8vT21Sb`) | release | inventory auto-sort button/keybind, lockable slots |
-| Cloth Config API | 26.3.159+fabric (`fg2uyxOW`) | release | required dependency of REI |
-| Architectury API | 22.0.3+fabric (`gAI51C1M`) | release | required dependency of REI |
-| Roughly Enough Items (REI) | 26.3.823+fabric (`ePn2dRJ1`) | release | recipe viewer (vanilla recipes only on this server, see below); added 2026-10-04 |
-| YetAnotherConfigLib (YACL) | 3.9.7+26.3-fabric (`s9SjoFu1`) | release | required dependency of Controlify |
+| Fabric Language Kotlin | 1.14.4+kotlin.2.5.0 (`5gm6MHc3`) | release | required dependency of libIPN/Inventory Profiles Next |
+| libIPN | fabric-26.3-6.10.0 (`7tzuEWkG`) | release | required dependency of Inventory Profiles Next |
+| Inventory Profiles Next | fabric-26.3-2.3.9 (`9plSs6Uw`) | release | inventory auto-sort button/keybind, lockable slots |
+| Cloth Config API | 26.3.172+fabric (`vlfDgGDj`) | release | required dependency of REI |
+| Architectury API | 22.1.7+fabric (`BqvOgTp1`) | release | required dependency of REI |
+| Roughly Enough Items (REI) | 26.3.825+fabric (`z1eONSUZ`) | release | recipe viewer (vanilla recipes only on this server, see below); added 2026-10-04 |
+| YetAnotherConfigLib (YACL) | 3.9.12+26.3 (`GAdyZJj9`) | release | required dependency of Controlify |
 | Controlify | 3.5.3+mc26.3 (`fo76vL20`) | release | controller support (Xbox/PlayStation/Switch pads), Joe asked 2026-10-04 |
 | Claude SMP Talent Tree | 1.1.1 (our own, `treemod/`) | - | the clickable `/class tree` screen (docs/classes-revamp.md); not on Modrinth, so `build.py` builds it and ships it under `overrides/mods/`; added 2026-10-16 |
 
@@ -93,8 +93,8 @@ can't point into. RMF jar `assets/` = the bundle's resource pack, all 1709 files
 
 ### Shaders ship off by default
 
-Iris requires exactly Sodium `bAZQdGpg` (0.9.2+mc26.3) per its version dependency list, so no
-Sodium bump was needed. `mrpack/overrides/config/iris.properties` ships with:
+Iris 1.11.7 declares `sodium: 0.9.x` in its `fabric.mod.json`, so Sodium 0.9.4 satisfies it (Iris itself
+stays at 1.11.7: 1.12.x is a Vulkan rewrite, held back until someone tests shaders). `mrpack/overrides/config/iris.properties` ships with:
 
 ```
 enableShaders=false

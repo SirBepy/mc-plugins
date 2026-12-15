@@ -8,7 +8,7 @@ repositories {
 
 dependencies {
     // Same Towny coordinates carry/build.gradle.kts already uses for its claim guard.
-    compileOnly("com.palmergames.bukkit.towny:towny:0.103.2.0")
+    compileOnly("com.palmergames.bukkit.towny:towny:0.103.3.0")
     // compileOnly isn't inherited by the test source set (same fix as tweaks/build.gradle.kts).
     testImplementation("io.papermc.paper:paper-api:26.2.build.+")
 }

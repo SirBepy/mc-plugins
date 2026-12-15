@@ -31,7 +31,7 @@ dependencies {
 
     // Same coordinates/version/repository carry already pulls Towny's API from; soft-depend, only
     // touched when Towny is actually enabled (see ScatterTownyGuard).
-    compileOnly("com.palmergames.bukkit.towny:towny:0.103.2.0")
+    compileOnly("com.palmergames.bukkit.towny:towny:0.103.3.0")
 }
 
 // The API is compiled against the same pinned, sha256-checked Geyser jar the server runs, so
