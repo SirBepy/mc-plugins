@@ -89,7 +89,7 @@ class PackNoticeTest {
     @Test
     void aCurrentOrNewerPackIsToldNothing() {
         helloPack("1.9.7");
-        helloPack("1.9.8");
+        helloPack("1.9.9");
 
         assertNull(player.nextComponentMessage());
     }
